@@ -14,14 +14,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@elyscreener">
 <meta name="theme-color" content="#0B0A14">
-<script>var t="light";try{t=localStorage.getItem("es-theme")||"light";}catch(e){}document.documentElement.setAttribute("data-theme",t);document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#F4F3FA":"#0B0A14";});</script>
+<script>if("scrollRestoration" in history)history.scrollRestoration="manual";var t="light";try{t=localStorage.getItem("es-theme")||"light";}catch(e){}document.documentElement.setAttribute("data-theme",t);document.addEventListener("DOMContentLoaded",function(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="light"?"#F4F3FA":"#0B0A14";});</script>
 <link rel="icon" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=12">
-<script src="/config.js?v=12"></script>
+<link rel="stylesheet" href="/styles.css?v=13">
+<script src="/config.js?v=13"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Live screener for every launchpad on Elysium. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
@@ -68,7 +68,7 @@
   <section class="hmap"><div class="bmap home" id="hbmap"><canvas id="hbmc"></canvas><div class="bm-tip" id="hbm-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-head" id="hbm-head"></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div><div class="bm-dots" id="hbm-dots"></div></div></section>
   <div class="chips" id="padchips"></div>
   <div class="htabs" id="htabs"><button class="on" data-t="trend">Trending</button><button data-t="fresh">New pairs</button><button data-t="gainers">Gainers</button><button data-t="losers">Losers</button><button data-t="smart">Smart buys</button><button data-t="whales">Whale buys</button><button data-t="devs">Dev sells</button></div>
-  <div class="cols3"><span>Coin · MC · holders</span><span>Price</span><span>24h</span></div>
+  <div class="cols3"><span>Coin · holders · volume</span><span>Market cap</span><span>24h</span></div>
   <div id="hlist"><div class="empty">Loading…</div></div>
   <button class="more" id="hmore" hidden>Show more</button>
   <div hidden><div id="hv-smart"></div><div id="hv-whales"></div><div id="hv-devs"></div><div id="hv-new"></div><div id="hv-gainers"></div><div id="hv-losers"></div><div id="wtape"><div></div></div><div id="padstrip"><div class="marq-in"></div></div><div id="trend"><div class="marq-in"></div></div><div id="pads"></div><div id="topcoins"></div></div>
@@ -159,9 +159,10 @@
 </main>
 
 <main id="wallets" class="wrap view" hidden>
-  <div class="ph"><div><h1>Wallets</h1><p>Smart money, whale buys and creator sells across every launchpad — or look up any address.</p></div></div>
+  <div class="ph"><div><h1>Wallets</h1><p>The most profitable wallets on Elysium and what they buy. Paste any address to see its trades.</p></div></div>
   <form class="wform" id="wform2"><input id="w-in2" placeholder="0x… paste any Elysium wallet" autocomplete="off" spellcheck="false"><button type="submit">Look up</button></form>
-  <div class="htabs" id="wtabs"><button class="on" data-w="board">Smart money</button><button data-w="buys">Latest smart buys</button><button data-w="whales">Whale buys</button><button data-w="devs">Dev sells</button></div>
+  <div class="wkpi" id="wkpi"></div>
+  <div class="htabs" id="wtabs"><button class="on" data-w="board">Top wallets</button><button data-w="buys">Smart buys</button><button data-w="whales">Whales</button><button data-w="devs">Dev sells</button></div>
   <p class="dim" id="wtabs-sub" style="font-size:12.5px;margin:2px 0 6px"></p>
   <div id="wlist2"></div>
 </main>
@@ -209,6 +210,6 @@
   <div class="foot-b"><span>© <span id="yr"></span> ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
 </footer>
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="/app.js?v=12"></script>
+<script type="module" src="/app.js?v=13"></script>
 </body>
 </html>
