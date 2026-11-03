@@ -22,4 +22,5 @@ window.ES = {
   x: "https://x.com/elyscreener",
   slippageBps: 200, // 2%
   quickBuy: "0.5",  // HYPE
+  whaleUsd: 500,    // "whale buys" = single buys above this, in USD
 };

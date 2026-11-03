@@ -24,24 +24,25 @@ const padName = (t) => t.launchpad || "Other";
 const toast = (html, ms = 6000) => { const el = $("toast"); el.innerHTML = html; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), ms); };
 
 /* ---------- theme + menu ---------- */
-$("theme").addEventListener("click", () => { const cur = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light"; document.documentElement.setAttribute("data-theme", cur); try { localStorage.setItem("es-theme", cur); } catch {} if (chart) { chart.remove(); chart = null; chartKey = ""; drawChart(); } bmDraw(); });
+function toggleTheme() { const cur = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light"; document.documentElement.setAttribute("data-theme", cur); try { localStorage.setItem("es-theme", cur); } catch {} if (chart) { chart.remove(); chart = null; chartKey = ""; drawChart(); } bmDraw(); }
+$("theme").addEventListener("click", toggleTheme); $("theme2").addEventListener("click", () => { toggleTheme(); openDrawer(false); });
 const drawer = $("drawer"); const openDrawer = (o) => { drawer.hidden = !o; document.body.style.overflow = o ? "hidden" : ""; };
 $("menu-btn").addEventListener("click", () => openDrawer(true)); $("drawer-x").addEventListener("click", () => openDrawer(false)); $("drawer-bg").addEventListener("click", () => openDrawer(false));
 drawer.addEventListener("click", (e) => { if (e.target.closest("a")) openDrawer(false); });
 
 /** Auto-scrolling strip: items are rendered twice; drifts right→left, pauses on hover, draggable with mouse/finger. */
 function marquee(el, html, speed = 0.4) {
-  const inner = el.firstElementChild; inner.innerHTML = html + html;
+  const inner = el.firstElementChild; if (inner.dataset.html !== html) { inner.innerHTML = html + html; inner.dataset.html = html; }
   const st = el._m || (el._m = { x: 0, drag: false, px: 0, moved: 0, paused: false, raf: 0, speed });
   st.speed = speed;
   if (!st.raf) {
     const tick = () => { const half = inner.scrollWidth / 2; if (!st.drag && !st.paused && half > 0) { st.x -= st.speed; if (st.x <= -half) st.x += half; if (st.x > 0) st.x -= half; } inner.style.transform = `translate3d(${st.x}px,0,0)`; st.raf = requestAnimationFrame(tick); };
     st.raf = requestAnimationFrame(tick);
     el.addEventListener("mouseenter", () => (st.paused = true)); el.addEventListener("mouseleave", () => (st.paused = false));
-    el.addEventListener("pointerdown", (e) => { st.drag = true; st.px = e.clientX; st.moved = 0; el.classList.add("drag"); el.setPointerCapture?.(e.pointerId); });
-    el.addEventListener("pointermove", (e) => { if (!st.drag) return; const dx = e.clientX - st.px; st.px = e.clientX; st.x += dx; st.moved += Math.abs(dx); const half = inner.scrollWidth / 2; if (st.x <= -half) st.x += half; if (st.x > 0) st.x -= half; });
-    const up = () => { st.drag = false; el.classList.remove("drag"); setTimeout(() => (st.moved = 0), 50); };
-    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    el.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button !== 0) return; st.drag = true; st.px = e.clientX; st.moved = 0; el.classList.add("drag"); });
+    window.addEventListener("pointermove", (e) => { if (!st.drag) return; const dx = e.clientX - st.px; st.px = e.clientX; st.x += dx; st.moved += Math.abs(dx); const half = inner.scrollWidth / 2; if (st.x <= -half) st.x += half; if (st.x > 0) st.x -= half; });
+    const up = () => { if (!st.drag) return; st.drag = false; el.classList.remove("drag"); setTimeout(() => (st.moved = 0), 80); };
+    window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     el.addEventListener("click", (e) => { if (st.moved > 6) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
 }
@@ -79,6 +80,7 @@ function renderHome() {
   const ps = pads(); const max = Math.max(1, ...ps.map((p) => p.vol)); const total = ps.reduce((s, p) => s + p.vol, 0);
   $("k-vol").textContent = usd(total); $("k-tx").textContent = num(tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0)); $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(tokens.length);
   const top = [...tokens].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 12);
+  if (!homeToken) homeBubble(0); renderHomeTabs(); loadWhales();
   marquee($("padstrip"), ps.filter((p) => p.name !== "Other").map((p) => { const pi = padInfo(p.name); return `<button class="pcard" data-pad="${esc(p.name)}"><span class="dot" style="background:${pi.color}">${esc(p.name.slice(0, 2).toUpperCase())}</span><span class="n">${esc(p.name)}${p.today ? `<i>+${p.today}</i>` : ""}</span><span class="s">${p.coins} coins · ${num(p.tx)} tx</span><span class="v"><b>${usd(p.vol)}</b><span>24h volume</span></span></button>`; }).join(""), 0.35);
   marquee($("trend"), top.map((t) => `<button class="tcard" data-coin="${t.address}">${avatar(t)}<span class="t">${esc(t.symbol)}<small>${esc(padName(t))}</small></span><span class="p">${price((t.price_hype || 0) * hypeUsd)}${pct(t.change24)}</span><span class="v">${usd(volUsd(t))} · 24h</span></button>`).join(""), 0.5);
   $("topcoins").innerHTML = top.map((t, i) => crow(t, i, true)).join("");
@@ -156,7 +158,7 @@ async function renderCoin() {
   $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => { trades = []; renderTrades(); drawChart(); });
-  bmRows = []; bmNodes = null;
+  bmRows = [];
   rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); }).catch(() => ($("holders").innerHTML = ""));
   rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
     const al = $("bots-alert"); al.hidden = false; al.className = "alert" + (p < 10 ? " ok" : ""); al.innerHTML = p > 0 ? `<span>${p >= 10 ? "⚠" : "✓"}</span><div><b>${p.toFixed(1)}% of supply in ${c.clusters} bot cluster${c.clusters === 1 ? "" : "s"}</b> · ${c.cluster_wallets} wallets bought in the same block. Biggest cluster ${Number(c.biggest_cluster_pct || 0).toFixed(1)}%.</div>` : `<span>✓</span><div><b>No bot clusters found</b> · no same-block bundle buys.</div>`; }).catch(() => ($("s-bots").textContent = "—"));
@@ -210,53 +212,93 @@ function drawChart() {
 }
 $("tf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tf = +b.dataset.tf; $("tf").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 
-/* ---------- bubble map ---------- */
-let bmRows = [], bmNodes = null, bmLinks = [], bmSim = null, bmView = { x: 0, y: 0, k: 1 }, bmHover = null;
+/* ---------- bubble map (reusable) ---------- */
 const PAL = ["#FF4FA3", "#4CC9FF", "#F5B53F", "#3DDC97", "#FF7A59", "#A8FF3E", "#FF5C5C", "#7CF2E6"];
-function bmBuild() {
-  const t = cur; if (!t || !bmRows.length) return;
-  const pool = (t.pool || "").toLowerCase(); const sup = Number(t.supply || 0) || 1;
-  // same-block buy bundles → cluster id per wallet
-  const byBlock = new Map(); for (const x of trades) if (x.side === "buy" && x.trader && x.block != null) { const k = x.block; (byBlock.get(k) || byBlock.set(k, new Set()).get(k)).add(x.trader.toLowerCase()); }
-  const clusterOf = new Map(); let cid = 0;
-  for (const ws of byBlock.values()) if (ws.size >= 2) { for (const w of ws) if (!clusterOf.has(w)) clusterOf.set(w, cid); cid++; }
-  const creator = (t.creator || "").toLowerCase();
-  const rows = bmRows.filter((r) => Number(r.amount) > 0 && r.holder.toLowerCase() !== "0x000000000000000000000000000000000000dead" && r.holder.toLowerCase() !== "0x0000000000000000000000000000000000000000").slice(0, 70);
-  const maxP = Math.max(...rows.map((r) => Number(r.amount) / sup), 1e-9);
-  bmNodes = rows.map((r) => { const w = r.holder.toLowerCase(); const p = Number(r.amount) / sup; const isPool = w === pool; const c = clusterOf.has(w) ? clusterOf.get(w) : -1;
-    return { id: w, p, r: Math.max(5, Math.sqrt(p / maxP) * 48), pool: isPool, dev: w === creator, c, color: isPool ? "#6B678C" : c >= 0 ? PAL[c % PAL.length] : w === creator ? "#FFFFFF" : "#9B5CFF" }; });
-  // links: wallets in the same cluster chain to the cluster's biggest holder
-  bmLinks = []; const first = new Map();
-  for (const n of bmNodes) if (n.c >= 0) { if (!first.has(n.c)) first.set(n.c, n); else bmLinks.push({ source: first.get(n.c), target: n }); }
-  const host = $("bmap"); const W = host.clientWidth || 600, H = host.clientHeight || 360;
-  bmView = { x: 0, y: 0, k: 1 };
-  if (bmSim) bmSim.stop();
-  bmSim = forceSimulation(bmNodes).force("charge", forceManyBody().strength(-6)).force("collide", forceCollide((d) => d.r + 2.5).iterations(2)).force("center", forceCenter(W / 2, H / 2)).force("link", forceLink(bmLinks).distance((l) => l.source.r + l.target.r + 6).strength(0.6)).alpha(1).on("tick", bmDraw);
-  const sub = $("bm-sub"); const cl = bmNodes.filter((n) => n.c >= 0).length; sub.textContent = `${rows.length} holders · ${cl} in ${cid ? new Set(bmNodes.filter((n) => n.c >= 0).map((n) => n.c)).size : 0} bot clusters · drag to pan, scroll to zoom`;
+class BubbleMap {
+  constructor(hostId, cvId, tipId) {
+    this.host = $(hostId); this.cv = $(cvId); this.tip = $(tipId); this.nodes = null; this.links = []; this.sim = null; this.view = { x: 0, y: 0, k: 1 }; this.hover = null;
+    if (!this.host) return;
+    const cv = this.cv; let drag = null, pinch = null; const pts = new Map();
+    const pt = (e) => { const r = this.host.getBoundingClientRect(); return { x: (e.clientX - r.left - this.view.x) / this.view.k, y: (e.clientY - r.top - this.view.y) / this.view.k, sx: e.clientX - r.left, sy: e.clientY - r.top }; };
+    const hit = (p) => this.nodes?.find((n) => (n.x - p.x) ** 2 + (n.y - p.y) ** 2 <= n.r * n.r);
+    cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, e); cv.setPointerCapture?.(e.pointerId); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), k: this.view.k, cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2, vx: this.view.x, vy: this.view.y }; drag = null; } else drag = { x: e.clientX, y: e.clientY, vx: this.view.x, vy: this.view.y }; });
+    cv.addEventListener("pointermove", (e) => { if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
+      if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); const k = Math.min(5, Math.max(0.3, pinch.k * d / pinch.d)); const r = this.host.getBoundingClientRect(); const cx = pinch.cx - r.left, cy = pinch.cy - r.top; this.view.x = cx - (cx - pinch.vx) * (k / pinch.k); this.view.y = cy - (cy - pinch.vy) * (k / pinch.k); this.view.k = k; this.draw(); return; }
+      if (drag) { this.view.x = drag.vx + e.clientX - drag.x; this.view.y = drag.vy + e.clientY - drag.y; this.draw(); return; }
+      const p = pt(e); const n = hit(p); if (n !== this.hover) { this.hover = n; this.draw(); }
+      if (n) { this.tip.hidden = false; this.tip.style.left = `${Math.min(p.sx + 12, this.host.clientWidth - 230)}px`; this.tip.style.top = `${p.sy + 12}px`; this.tip.innerHTML = `<b>${short(n.id)}</b>${(n.p * 100).toFixed(2)}% of supply${n.pool ? " · liquidity pool" : n.dev ? " · creator" : n.c >= 0 ? ` · bot cluster #${n.c + 1}` : ""}`; } else this.tip.hidden = true; });
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 0) drag = null; };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", (e) => { up(e); this.hover = null; this.tip.hidden = true; this.draw(); });
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); const p = pt(e); this.zoomAt(p.sx, p.sy, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+    this.host.querySelector(".bm-ctl")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const W = this.host.clientWidth, H = this.host.clientHeight; if (b.dataset.z === "fit") { this.view = { x: 0, y: 0, k: 1 }; this.draw(); } else this.zoomAt(W / 2, H / 2, b.dataset.z === "in" ? 1.25 : 0.8); });
+    addEventListener("resize", () => this.draw());
+  }
+  zoomAt(sx, sy, f) { const k = Math.min(5, Math.max(0.3, this.view.k * f)); this.view.x = sx - (sx - this.view.x) * (k / this.view.k); this.view.y = sy - (sy - this.view.y) * (k / this.view.k); this.view.k = k; this.draw(); }
+  /** rows: ely_balances rows; trades: with block+trader+side; t: token */
+  build(t, rows, trades, labels = false) {
+    if (!this.host || !t || !rows?.length) return;
+    const pool = (t.pool || "").toLowerCase(); const sup = Number(t.supply || 0) || 1;
+    const byBlock = new Map(); for (const x of trades || []) if (x.side === "buy" && x.trader && x.block != null) { const k = x.block; (byBlock.get(k) || byBlock.set(k, new Set()).get(k)).add(x.trader.toLowerCase()); }
+    const clusterOf = new Map(); let cid = 0; for (const ws of byBlock.values()) if (ws.size >= 2) { for (const w of ws) if (!clusterOf.has(w)) clusterOf.set(w, cid); cid++; }
+    const creator = (t.creator || "").toLowerCase();
+    const list = rows.filter((r) => Number(r.amount) > 0 && !/^0x0{39}[01]$|dead$/.test(r.holder.toLowerCase())).slice(0, 70);
+    const maxP = Math.max(...list.map((r) => Number(r.amount) / sup), 1e-9);
+    const W = this.host.clientWidth || 600, H = this.host.clientHeight || 360; const base = Math.min(W, H) / 7.5;
+    this.nodes = list.map((r) => { const w = r.holder.toLowerCase(); const p = Number(r.amount) / sup; const isPool = w === pool; const c = clusterOf.has(w) ? clusterOf.get(w) : -1;
+      return { id: w, p, r: Math.max(4, Math.sqrt(p / maxP) * base), pool: isPool, dev: w === creator, c, color: isPool ? "#6B678C" : c >= 0 ? PAL[c % PAL.length] : w === creator ? "#FFFFFF" : "#9B5CFF" }; });
+    this.links = []; const first = new Map(); for (const n of this.nodes) if (n.c >= 0) { if (!first.has(n.c)) first.set(n.c, n); else this.links.push({ source: first.get(n.c), target: n }); }
+    this.labels = labels; this.view = { x: 0, y: 0, k: 1 };
+    if (this.sim) this.sim.stop();
+    this.sim = forceSimulation(this.nodes).force("charge", forceManyBody().strength(-5)).force("collide", forceCollide((d) => d.r + 2.5).iterations(2)).force("center", forceCenter(W / 2, H / 2)).force("link", forceLink(this.links).distance((l) => l.source.r + l.target.r + 6).strength(0.6)).alpha(1).on("tick", () => this.draw());
+    return { holders: list.length, clustered: this.nodes.filter((n) => n.c >= 0).length, clusters: new Set(this.nodes.filter((n) => n.c >= 0).map((n) => n.c)).size };
+  }
+  draw() {
+    const cv = this.cv; if (!cv || !this.nodes || this.host.offsetParent === null) return;
+    const W = this.host.clientWidth, H = this.host.clientHeight; const dpr = devicePixelRatio || 1;
+    if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+    const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.save(); ctx.translate(this.view.x, this.view.y); ctx.scale(this.view.k, this.view.k); const k = this.view.k;
+    for (const l of this.links) { ctx.strokeStyle = l.source.color + "66"; ctx.lineWidth = 1 / k; ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke(); }
+    const light = document.documentElement.getAttribute("data-theme") === "light";
+    for (const n of this.nodes) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = n.color + (n === this.hover ? "FF" : n.pool ? "66" : "B3"); ctx.fill(); if (n.dev || n === this.hover) { ctx.strokeStyle = light ? "#141230" : "#fff"; ctx.lineWidth = 1.5 / k; ctx.stroke(); }
+      const fs = Math.max(8, Math.min(12, n.r / 2.6)); if (n.r * k > 13) { ctx.fillStyle = "#0B0A14"; ctx.font = `700 ${fs}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.pool ? "POOL" : `${(n.p * 100).toFixed(n.p < 0.01 ? 2 : 1)}%`, n.x, n.y - (this.labels && n.r * k > 22 ? fs * 0.55 : 0)); if (this.labels && n.r * k > 22) { ctx.font = `500 ${Math.max(7, fs * 0.8)}px JetBrains Mono, monospace`; ctx.fillStyle = "#0B0A14AA"; ctx.fillText(n.id.slice(0, 6) + "…" + n.id.slice(-4), n.x, n.y + fs * 0.7); } } }
+    ctx.restore();
+  }
 }
-function bmDraw() {
-  const cv = $("bmc"); if (!cv || !bmNodes || $("coin").hidden) return;
-  const host = $("bmap"); const W = host.clientWidth, H = host.clientHeight; const dpr = devicePixelRatio || 1;
-  if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  ctx.save(); ctx.translate(bmView.x, bmView.y); ctx.scale(bmView.k, bmView.k);
-  ctx.lineWidth = 1 / bmView.k;
-  for (const l of bmLinks) { ctx.strokeStyle = l.source.color + "55"; ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke(); }
-  for (const n of bmNodes) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = n.color + (n === bmHover ? "FF" : n.pool ? "66" : "B3"); ctx.fill(); if (n.dev || n === bmHover) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5 / bmView.k; ctx.stroke(); }
-    if (n.r > 14) { ctx.fillStyle = "#0B0A14"; ctx.font = `700 ${Math.max(9, Math.min(13, n.r / 2.4))}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.pool ? "POOL" : `${(n.p * 100).toFixed(n.p < 0.01 ? 2 : 1)}%`, n.x, n.y); } }
-  ctx.restore();
+const coinBM = new BubbleMap("bmap", "bmc", "bm-tip");
+const homeBM = new BubbleMap("hbmap", "hbmc", "hbm-tip");
+let bmRows = [];
+function bmBuild() { const t = cur; if (!t) return; const r = coinBM.build(t, bmRows, trades); if (r) $("bm-sub").textContent = `${r.holders} holders · ${r.clustered} in ${r.clusters} bot clusters · drag to pan, pinch or scroll to zoom`; }
+function bmDraw() { coinBM.draw(); homeBM.draw(); }
+
+/* ---------- home panel: rotating bubble map + tabs ---------- */
+let homeIdx = 0, homeTimer = 0, homeToken = null;
+async function homeBubble(i) {
+  const ps = pads().filter((p) => p.name !== "Other" && p.top); if (!ps.length) return;
+  homeIdx = ((i ?? homeIdx) + ps.length) % ps.length; const p = ps[homeIdx]; const t = p.top; homeToken = t; const pi = padInfo(p.name);
+  $("hbm-head").innerHTML = `<span class="dot" style="background:${pi.color}">${esc(p.name.slice(0, 2).toUpperCase())}</span><span>${esc(p.name)} <small>· top coin</small> <b>${esc(t.symbol)}</b></span>`;
+  $("hbm-dots").innerHTML = ps.map((_, j) => `<i class="${j === homeIdx ? "on" : ""}" data-i="${j}"></i>`).join("");
+  try { const [rows, tr] = await Promise.all([rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`), rest(`ely_trades?select=side,trader,block&token=eq.${t.address}&side=eq.buy&order=at.desc&limit=400`)]); if (homeToken !== t) return; homeBM.build(t, rows, tr, true); } catch {}
+  clearTimeout(homeTimer); homeTimer = setTimeout(() => homeBubble(homeIdx + 1), 5 * 60_000);
 }
-(() => {
-  const host = $("bmap"); if (!host) return; const cv = $("bmc"); let drag = null;
-  const pt = (e) => { const r = host.getBoundingClientRect(); return { x: (e.clientX - r.left - bmView.x) / bmView.k, y: (e.clientY - r.top - bmView.y) / bmView.k, sx: e.clientX - r.left, sy: e.clientY - r.top }; };
-  const hit = (p) => bmNodes?.find((n) => (n.x - p.x) ** 2 + (n.y - p.y) ** 2 <= n.r * n.r);
-  cv.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, vx: bmView.x, vy: bmView.y }; cv.setPointerCapture?.(e.pointerId); });
-  cv.addEventListener("pointermove", (e) => { if (drag) { bmView.x = drag.vx + e.clientX - drag.x; bmView.y = drag.vy + e.clientY - drag.y; bmDraw(); return; } const p = pt(e); const n = hit(p); const tip = $("bm-tip"); if (n !== bmHover) { bmHover = n; bmDraw(); }
-    if (n) { tip.hidden = false; tip.style.left = `${Math.min(p.sx + 12, host.clientWidth - 230)}px`; tip.style.top = `${p.sy + 12}px`; tip.innerHTML = `<b>${short(n.id)}</b>${(n.p * 100).toFixed(2)}% of supply${n.pool ? " · liquidity pool" : n.dev ? " · creator" : n.c >= 0 ? ` · bot cluster #${n.c + 1}` : ""}`; } else tip.hidden = true; });
-  const up = () => (drag = null); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", () => { drag = null; bmHover = null; $("bm-tip").hidden = true; bmDraw(); });
-  cv.addEventListener("wheel", (e) => { e.preventDefault(); const p = pt(e); const k = Math.min(4, Math.max(0.4, bmView.k * (e.deltaY < 0 ? 1.12 : 0.89))); bmView.x = p.sx - p.x * k; bmView.y = p.sy - p.y * k; bmView.k = k; bmDraw(); }, { passive: false });
-  addEventListener("resize", () => { if (!$("coin").hidden) bmDraw(); });
-})();
+$("hbm-dots").addEventListener("click", (e) => { const d = e.target.closest("i"); if (d) homeBubble(+d.dataset.i); });
+$("hbmap").addEventListener("dblclick", () => { if (homeToken) location.hash = `coin=${homeToken.address}`; });
+let whales = [];
+async function loadWhales() {
+  const since = new Date(Date.now() - 86400e3).toISOString(); const minHype = Math.max(0.5, (C.whaleUsd || 1000) / (hypeUsd || 40));
+  try { whales = await rest(`ely_trades?select=at,hype,token,trader,tx&side=eq.buy&hype=gte.${minHype}&at=gte.${since}&order=hype.desc&limit=60`); } catch { whales = []; }
+  const items = whales.slice(0, 25).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<a href="#coin=${t.address}">${avatar(t)}<b>${usd(w.hype * hypeUsd)}</b> ${esc(t.symbol)} <span>${short(w.trader)} · ${esc(padName(t))} · ${ago(w.at)}</span></a>`; }).join("");
+  $("wtape").firstElementChild.innerHTML = items ? items + items : ""; $("wtape").hidden = !items;
+  const rows = (lim) => whales.slice(0, lim).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${short(w.trader)}</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
+  $("hv-whales").innerHTML = rows(30); if (!$("whales").hidden) { $("whlist").innerHTML = rows(60); $("wh-sub").textContent = `${whales.length} buys over ${usd(C.whaleUsd || 1000)} in the last 24h, every launchpad.`; }
+}
+function renderHomeTabs() {
+  const list = (arr) => arr.map((t, i) => crow(t, i, true)).join("") || `<div class="empty">Nothing yet.</div>`;
+  $("hv-new").innerHTML = list([...tokens].filter((t) => t.created_at).sort(sorters.new).slice(0, 30));
+  $("hv-gainers").innerHTML = list([...tokens].filter((t) => volUsd(t) > 50).sort(sorters.gain).slice(0, 30));
+  $("hv-losers").innerHTML = list([...tokens].filter((t) => volUsd(t) > 50 && t.change24 != null).sort((a, b) => a.change24 - b.change24).slice(0, 30));
+}
+$("htabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("htabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ["bubble", "whales", "new", "gainers", "losers"].forEach((v) => ($("hv-" + v).hidden = v !== b.dataset.t)); if (b.dataset.t === "bubble") homeBM.draw(); });
 
 /* ---------- chain + wallet ---------- */
 const CHAIN = { id: C.chainId, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: C.rpcs } }, ...(C.explorer ? { blockExplorers: { default: { name: "Explorer", url: C.explorer } } } : {}) };
@@ -269,7 +311,8 @@ function poolArg(t) { if (t.venue === "cl") return null; const v4 = t.venue === 
 function canTrade(t) { return !!C.router && !!poolArg(t); }
 
 let account = null;
-const eth = () => window.ethereum;
+const providers = []; addEventListener("eip6963:announceProvider", (e) => { if (!providers.some((p) => p.info.uuid === e.detail.info.uuid)) providers.push(e.detail); }); dispatchEvent(new Event("eip6963:requestProvider"));
+const eth = () => { const mm = providers.find((p) => /metamask/i.test(p.info.name)) || providers[0]; return mm?.provider || window.ethereum || null; };
 async function connect() {
   if (!eth()) { toast(`No wallet found. Install <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a> or open this page in your wallet's browser.`); return null; }
   const [a] = await eth().request({ method: "eth_requestAccounts" }); account = getAddress(a); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); return account;
@@ -349,12 +392,13 @@ document.addEventListener("click", async (e) => {
 
 /* ---------- routing + refresh ---------- */
 function route() {
-  const h = location.hash.slice(1); const [k, v] = h.split("="); const view = k === "pad" ? "pad" : k === "coin" ? "coin" : k === "coins" ? "coins" : k === "new" ? "new" : "home";
-  ["home", "pad", "coin", "coins", "new"].forEach((id) => ($(id).hidden = id !== view));
+  const h = location.hash.slice(1); const [k, v] = h.split("="); const view = k === "pad" ? "pad" : k === "coin" ? "coin" : k === "coins" ? "coins" : k === "new" ? "new" : k === "whales" ? "whales" : "home";
+  ["home", "pad", "coin", "coins", "new", "whales"].forEach((id) => ($(id).hidden = id !== view));
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === view || (a.dataset.nav === "home" && view === "pad")));
   if (view === "pad") { curPad = decodeURIComponent(v || ""); shown = 25; renderPad(); }
   else if (view === "coins") { cShown = 50; renderCoins(); }
   else if (view === "new") renderNew();
+  else if (view === "whales") loadWhales();
   else if (view === "coin") { const t = byAddr.get((v || "").toLowerCase()); if (!t) { if (tokens.length) location.hash = ""; return; } cur = t; renderCoin(); }
   else renderHome();
   $("hits").hidden = true; $("q").value = ""; window.scrollTo(0, 0);
