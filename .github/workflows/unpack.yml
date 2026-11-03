@@ -1,0 +1,25 @@
+name: Unpack uploaded package
+on:
+  push:
+    branches: [main]
+    paths: ["update-*.zip"]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and remove the package
+        run: |
+          for z in update-*.zip; do
+            unzip -o "$z" -d .
+            rm -f "$z"
+          done
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add -A
+          git commit -m "Apply uploaded package" || exit 0
+          git push
