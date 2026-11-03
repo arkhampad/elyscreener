@@ -1,8 +1,7 @@
 // ElyScreener — edit here, nothing else needs touching.
 window.ES = {
-  // read-only data (public key, read-only policies)
-  supabaseUrl: "https://yvdudswzmdziwnfurwir.supabase.co",
-  supabaseKey: "sb_publishable_S49UWqqXDzSaRbjBsAfYaA_kjfxyRPB",
+  // data comes through our own /api (see functions/api), never straight from the store
+  api: "/api",
   // Elysium mainnet
   chainId: 99901,
   rpcs: ["https://rpc-live.elysp.com", "https://rpc-live.boxa.club"],

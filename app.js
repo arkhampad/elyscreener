@@ -5,8 +5,7 @@ import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } 
 
 const C = window.ES;
 const $ = (id) => document.getElementById(id);
-const H = { apikey: C.supabaseKey, Authorization: `Bearer ${C.supabaseKey}` };
-const rest = (p) => fetch(`${C.supabaseUrl}/rest/v1/${p}`, { headers: H }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
+const rest = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
 
 /* ---------- formatting ---------- */
 const usd = (n) => (n == null || !isFinite(n) ? "—" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(n < 1 ? 2 : 0)}`);
