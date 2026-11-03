@@ -5,7 +5,7 @@ import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } 
 
 const C = window.ES;
 const $ = (id) => document.getElementById(id);
-const rest = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))));
+const rest = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(`${r.status} ${t.slice(0, 140)}`)))));
 
 /* ---------- formatting ---------- */
 const usd = (n) => (n == null || !isFinite(n) ? "—" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(n < 1 ? 2 : 0)}`);
@@ -56,7 +56,7 @@ async function loadTokens() {
   const cols = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
   let rows = [], off = 0;
   for (let i = 0; i < 8; i++) { const page = await rest(`ely_tokens?select=${cols}&order=vol24_hype.desc,address.asc&limit=1000&offset=${off}`); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
-  tokens = rows.filter((t) => t.symbol && t.symbol !== "?");
+  tokens = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
 }
 const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
@@ -261,7 +261,8 @@ function renderHolders(rows) {
   $("holders").innerHTML = ok.slice(0, 6).map((r) => { const p = sup > 0 ? (Number(r.amount) / sup) * 100 : 0; const isPool = r.holder.toLowerCase() === pool; return `<div class="hr"><a class="w" href="#wallet=${r.holder}">${short(r.holder)}</a><span class="b"><i style="--p:${Math.min(100, p * 2)}%"></i></span><span class="p">${p.toFixed(1)}%</span>${isPool ? `<span class="tag pool">POOL</span>` : `<span></span>`}</div>`; }).join("") || `<div class="empty">No holders yet</div>`;
 }
 let chart = null, candles = null, vols = null, chartKey = "";
-function fmtPrice(v) { if (!(v > 0)) return "—"; if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); const s = v.toPrecision(4); return Number(s).toString(); }
+let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** cur.decimals : 1);
+function fmtPrice(v) { if (!(v > 0) || v < 1e-15) return "0"; if (cmode === "mc") return usd(v).slice(1); if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); const s = v.toPrecision(4); return Number(s).toString(); }
 function ensureChart() {
   if (chart) return;
   const host = document.createElement("div"); $("chart").prepend(host);
@@ -275,7 +276,11 @@ function ensureChart() {
   chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 }
 function buildCandles() {
-  const pts = trades.filter((x) => x.price_hype > 0).map((x) => ({ t: Date.parse(x.at), p: x.price_hype * hypeUsd, v: x.hype || 0 })).sort((a, b) => a.t - b.t);
+  let raw = trades.filter((x) => x.price_hype > 0);
+  // drop broken prices (dust trades 50x away from the median)
+  if (raw.length >= 5) { const med = [...raw].map((x) => x.price_hype).sort((a, b) => a - b)[Math.floor(raw.length / 2)]; raw = raw.filter((x) => x.price_hype > med / 50 && x.price_hype < med * 50); }
+  const k = hypeUsd * cmul();
+  const pts = raw.map((x) => ({ t: Date.parse(x.at), p: x.price_hype * k, v: x.hype || 0 })).sort((a, b) => a.t - b.t);
   const bucket = tf * 60e3; const m = new Map();
   for (const x of pts) { const k = Math.floor(x.t / bucket) * bucket; const c = m.get(k); if (!c) m.set(k, { time: k / 1000, open: x.p, close: x.p, high: x.p, low: x.p, v: x.v }); else { c.close = x.p; c.high = Math.max(c.high, x.p); c.low = Math.min(c.low, x.p); c.v += x.v; } }
   // fill gaps so the chart doesn't jump: carry the close forward
@@ -293,6 +298,8 @@ function drawChart() {
   vols.setData(cs.map((c) => ({ time: c.time, value: c.v, color: c.close >= c.open ? "rgba(61,220,151,.35)" : "rgba(255,92,92,.35)" })));
   if (fresh) chart.timeScale().fitContent();
 }
+$("cm").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cmode = b.dataset.cm; try { localStorage.setItem("es-cm", cmode); } catch {} $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
+try { const m = localStorage.getItem("es-cm"); if (m === "px" || m === "mc") { cmode = m; $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cm === m)); } } catch {}
 $("tf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tf = +b.dataset.tf; $("tf").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 
 /* ---------- bubble map (reusable) ---------- */
@@ -377,18 +384,20 @@ async function loadWhales() {
   $("hv-whales").innerHTML = rows(30); if (!$("whales").hidden) { $("whlist").innerHTML = rows(60); $("wh-sub").textContent = `${whales.length} buys over ${usd(C.whaleUsd || 1000)} in the last 24h, every launchpad.`; }
 }
 /* ---------- smart money + dev sells ---------- */
-let smartBuys = [], smartBoard = [], devSells = [], smartAt = 0;
+let smartBuys = [], smartBoard = [], devSells = [], smartAt = 0, smartErr = "";
 const smRow = (w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a> · win ${Math.round((w.winrate || 0) * 100)}% · ${w.pnl >= 0 ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)} this week</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; };
 const boardRow = (w, i) => `<div class="wrow" data-wallet="${w.wallet}" style="cursor:pointer"><span class="av" style="background:${hue(w.wallet)};font-size:11px">${i + 1}</span><span style="min-width:0"><span class="t">${short(w.wallet)}</span><span class="s">${w.coins} coins · ${w.trades} trades · win ${Math.round((w.winrate || 0) * 100)}%</span></span><span class="a"><b class="${w.pnl >= 0 ? "" : "dn"}" style="${w.pnl < 0 ? "color:var(--dn)" : ""}">${w.pnl >= 0 ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)}</b><span>PnL 7d</span></span><span class="tm">${w.last_at ? ago(w.last_at) : ""}</span></div>`;
 const devRow = (d) => { const t = d.token && byAddr.get(d.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">creator ${short(d.creator)} sold ${d.pct_supply != null ? d.pct_supply.toFixed(2) + "% of supply" : ""}</span></span><span class="a"><b style="color:var(--dn)">−${usd(d.hype * hypeUsd)}</b><span>${d.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(d.at)}</span></div>`; };
 async function loadSmart(force) {
   if (!force && Date.now() - smartAt < 60_000) { renderSmart(); return; } smartAt = Date.now();
-  try { [smartBuys, smartBoard, devSells] = await Promise.all([rest("rpc/es_smart_buys?p_hours=24"), rest("rpc/es_smart_wallets?p_days=7&p_limit=50"), rest("rpc/es_dev_sells?p_hours=24")]); } catch { }
+  const r = await Promise.allSettled([rest("rpc/es_smart_buys?p_hours=24"), rest("rpc/es_smart_wallets?p_days=7&p_limit=50"), rest("rpc/es_dev_sells?p_hours=24")]);
+  smartErr = r.filter((x) => x.status === "rejected").map((x) => String(x.reason?.message || x.reason)).join(", ");
+  if (r[0].status === "fulfilled") smartBuys = r[0].value; if (r[1].status === "fulfilled") smartBoard = r[1].value; if (r[2].status === "fulfilled") devSells = r[2].value;
   renderSmart();
 }
 let smView = "buys";
 function renderSmart() {
-  const buys = smartBuys.map(smRow).join("") || `<div class="empty">No smart-money buys in the last 24h yet. Run the SQL (es_001) if this never fills.</div>`;
+  const errBox = smartErr ? `<div class="empty err">Data query failed (${esc(smartErr)}). If this keeps happening the smart-money SQL is too slow or missing — run es_004.</div>` : ""; const buys = smartBuys.map(smRow).join("") || errBox || `<div class="empty">No smart-money buys in the last 24h yet.</div>`;
   $("hv-smart").innerHTML = buys; $("hv-devs").innerHTML = devSells.map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`;
   if (!$("smart").hidden) $("smlist").innerHTML = smView === "buys" ? buys : smartBoard.map(boardRow).join("") || `<div class="empty">Not enough data yet.</div>`;
   if (!$("devs").hidden) $("devlist").innerHTML = devSells.map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`;
