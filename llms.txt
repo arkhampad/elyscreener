@@ -1,0 +1,24 @@
+# ElyScreener
+
+> ElyScreener (https://elyscreener.com) is the live screener for every launchpad on Elysium, the Hyperliquid L2 built by Kinetiq. It tracks every coin from Boxa, ElysPump, Kleos, Ascend, ArkhamPad and other Elysium launchpads on one screen: price, chart, market cap, holders, bot clusters (same-block bundle buys), creator sells, smart-money buys and whale buys — and lets users buy or sell any coin with HYPE in one transaction.
+
+## Pages
+- All coins: https://elyscreener.com/coins/
+- Launchpads: https://elyscreener.com/launchpads/
+- One coin: https://elyscreener.com/coin/<contract address>
+- One launchpad: https://elyscreener.com/pad/<name>
+- One wallet: https://elyscreener.com/wallet/<address>
+
+## Learn
+- What is Elysium: https://elyscreener.com/learn/what-is-elysium/
+- Elysium mainnet launch: https://elyscreener.com/learn/elysium-mainnet-launch/
+- Add Elysium to MetaMask: https://elyscreener.com/learn/add-elysium-to-metamask/
+- How to buy coins on Elysium: https://elyscreener.com/learn/how-to-buy-coins-on-elysium/
+- Elysium launchpads compared: https://elyscreener.com/learn/elysium-launchpads-compared/
+- Bot clusters explained: https://elyscreener.com/learn/bot-clusters-explained/
+- All articles: https://elyscreener.com/learn/
+
+## Facts
+- Chain: Elysium, chain ID 99901, gas token HYPE.
+- Data is public on-chain data, read live. ElyScreener never holds user funds.
+- Not affiliated with Kinetiq, Hyperliquid or any launchpad. Nothing on the site is financial advice.
