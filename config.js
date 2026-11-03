@@ -14,6 +14,7 @@ window.ES = {
     Boxa:      { color: "#7CC4FF", site: "" },
     ElysPump:  { color: "#FF8AD8", site: "" },
     Kleos:     { color: "#F6A04D", site: "" },
+    Ronspad:   { color: "#5B7CFF", site: "" },
     ArkhamPad: { color: "#36E3D3", site: "https://arkhampad.com" },
     sasa:      { color: "#9B8CFF", site: "https://sasapad.fun" },
     Other:     { color: "#8A97A8", site: "" },

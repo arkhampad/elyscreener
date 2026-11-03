@@ -19,9 +19,9 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=10">
-<script src="/config.js?v=10"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=12">
+<script src="/config.js?v=12"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Live screener for every launchpad on Elysium. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
@@ -29,12 +29,11 @@
   <div class="bar-in">
     <button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
-    <nav class="nav" id="nav"><a href="#" data-nav="home">Home</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#coins" data-nav="coins">Coins</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a></nav>
+    <nav class="nav" id="nav"><a href="#" data-nav="home">Home</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a></nav>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search coin or paste a contract" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
     <button class="theme-btn" id="theme" aria-label="Toggle light / dark"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
     <button class="connect" id="connect">Connect</button>
   </div>
-  <div class="tape" id="tape"></div>
 </header>
 <div class="drawer" id="drawer" hidden>
   <div class="drawer-bg" id="drawer-bg"></div>
@@ -46,6 +45,8 @@
     <a class="dl" href="#coins"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>All coins</a>
     <a class="dl" href="#launchpads"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Launchpads</a>
     <a class="dl" href="/compare/"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg>Launchpads compared</a>
+    <a class="dl" href="#holders"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="17" cy="15" r="3.5"/></svg>Holders map</a>
+    <a class="dl" href="#wallets"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/></svg>Wallets · smart money</a>
     <a class="dl" href="#bots"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>Bot clusters</a>
     <a class="dl" href="#wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.5"/></svg>Wallet lookup</a>
     <a class="dl" href="#new"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Graduations</a>
@@ -63,39 +64,14 @@
 </div>
 
 <main id="home" class="wrap view">
-  <div class="tline"><h1>The <span>Elysium</span> screener <small class="tag2">see it, buy it, same screen</small></h1><div class="tstats"><span><b class="m" id="k-vol">—</b> today</span><span><b class="m" id="k-tx">—</b> trades</span><span><b class="m" id="k-new">—</b> new coins</span><span><b class="m" id="k-coins">—</b> tracked</span></div></div>
-
-  <section class="hpanel">
-    <div class="htabs" id="htabs"><button class="on" data-t="bubble">Bubble map</button><button data-t="smart">Smart money</button><button data-t="whales">Whale buys</button><button data-t="devs">Dev sells</button><button data-t="new">Graduations</button><button data-t="gainers">Gainers</button><button data-t="losers">Losers</button></div>
-    <div class="hbody">
-      <div class="hview" id="hv-bubble"><div class="bmap home" id="hbmap"><canvas id="hbmc"></canvas><div class="bm-tip" id="hbm-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-head" id="hbm-head"></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div><div class="bm-dots" id="hbm-dots"></div></div></div>
-      <div class="hview" id="hv-smart" hidden></div>
-      <div class="hview" id="hv-whales" hidden></div>
-      <div class="hview" id="hv-devs" hidden></div>
-      <div class="hview" id="hv-new" hidden></div>
-      <div class="hview" id="hv-gainers" hidden></div>
-      <div class="hview" id="hv-losers" hidden></div>
-    </div>
-  </section>
-  <div class="wtape" id="wtape"><div></div></div>
-
-  <section class="sec-h"><h2>Launchpads</h2><span class="dim">tap one for its coins</span></section>
-  <div class="marq" id="padstrip"><div class="marq-in"></div></div>
-
-  <section class="sec-h"><h2>Trending</h2><a href="#coins">All coins →</a></section>
-  <div class="marq" id="trend"><div class="marq-in"></div></div>
-
-  <div class="two">
-    <div>
-      <section class="sec-h"><h2>Launchpads by 24h volume</h2></section>
-      <div class="cols"><span>#</span><span>Launchpad</span><span>Volume 24h</span></div>
-      <div id="pads"><div class="empty">Loading…</div></div>
-    </div>
-    <div>
-      <section class="sec-h"><h2>Top coins today</h2><a href="#fresh">New pairs →</a></section>
-      <div id="topcoins"></div>
-    </div>
-  </div>
+  <div class="kstrip"><span><b class="m" id="k-vol">—</b> 24h</span><span><b class="m" id="k-tx">—</b> txns</span><span><b class="m" id="k-new">—</b> new</span><span><b class="m" id="k-coins">—</b> coins</span><span class="m" id="hype">HYPE —</span><span class="tag2">see it, buy it, same screen</span></div>
+  <section class="hmap"><div class="bmap home" id="hbmap"><canvas id="hbmc"></canvas><div class="bm-tip" id="hbm-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-head" id="hbm-head"></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div><div class="bm-dots" id="hbm-dots"></div></div></section>
+  <div class="chips" id="padchips"></div>
+  <div class="htabs" id="htabs"><button class="on" data-t="trend">Trending</button><button data-t="fresh">New pairs</button><button data-t="gainers">Gainers</button><button data-t="losers">Losers</button><button data-t="smart">Smart buys</button><button data-t="whales">Whale buys</button><button data-t="devs">Dev sells</button></div>
+  <div class="cols3"><span>Coin · MC · holders</span><span>Price</span><span>24h</span></div>
+  <div id="hlist"><div class="empty">Loading…</div></div>
+  <button class="more" id="hmore" hidden>Show more</button>
+  <div hidden><div id="hv-smart"></div><div id="hv-whales"></div><div id="hv-devs"></div><div id="hv-new"></div><div id="hv-gainers"></div><div id="hv-losers"></div><div id="wtape"><div></div></div><div id="padstrip"><div class="marq-in"></div></div><div id="trend"><div class="marq-in"></div></div><div id="pads"></div><div id="topcoins"></div></div>
 </main>
 
 <main id="smart" class="wrap view" hidden>
@@ -139,9 +115,10 @@
 <main id="coin" class="wrap view" hidden>
   <a class="back" id="c-back" href="#">← Back</a>
   <div class="lay">
-    <div>
-      <div class="ch"><span class="av" id="c-av"></span><div><h1 id="c-sym"></h1><p id="c-sub"></p></div><div class="links" id="c-links"></div></div>
-      <div class="big"><b class="m" id="c-price">—</b><span class="m" id="c-chg"></span></div>
+    <div class="cmain">
+      <div class="ch"><span class="av" id="c-av"></span><div class="cname"><h1 id="c-sym"></h1><p id="c-sub"></p></div><div class="cpx"><b class="m" id="c-price">—</b><span class="m" id="c-chg"></span></div></div>
+      <div class="links" id="c-links"></div>
+      <div class="pcts" id="pcts"><div><small>5m</small><b>—</b></div><div><small>1h</small><b>—</b></div><div><small>6h</small><b>—</b></div><div><small>24h</small><b>—</b></div></div>
       <div class="tfrow"><div class="tf" id="tf"><button data-tf="1">1m</button><button data-tf="5">5m</button><button class="on" data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button></div><div class="tf cm" id="cm"><button class="on" data-cm="mc">MCap</button><button data-cm="px">Price</button></div><span class="live" id="live"><i></i>live</span></div>
       <div class="chart" id="chart"><div class="cempty" id="cempty" hidden>No trades yet</div></div>
       <div class="st">
@@ -149,22 +126,44 @@
         <div><span>Holders</span><b id="s-h">—</b></div><div><span>Smart money</span><b id="s-sm">—</b></div><div><span>Bots</span><b id="s-bots">—</b></div>
       </div>
       <div class="grade" id="c-grade"></div>
-    </div>
-    <aside class="swap" id="swap">
-      <div class="sg2"><button class="buy on" id="tab-buy">Buy</button><button class="sell" id="tab-sell">Sell</button></div>
-      <div class="pay"><div class="r"><span id="pay-l">You pay</span><span id="bal">—</span></div><div class="amt"><input id="amt" inputmode="decimal" placeholder="0.0"><span class="tok" id="pay-t"><i></i>HYPE</span></div></div>
-      <div class="quick" id="quick"></div>
-      <div class="get"><span>You receive</span><b id="out">—</b></div>
-      <div class="get"><span>Slippage</span><b id="slip">2%</b></div>
-      <button class="gobtn" id="go">Connect wallet</button>
-      <p class="fine" id="note">Pay with HYPE on Elysium. One transaction; you pay only network gas.</p>
-    </aside>
-    <div class="more2">
-      <div class="sec"><h3>Bubble map <span id="bm-sub">holders · same colour = bought in the same block</span></h3><div class="bmap" id="bmap"><canvas id="bmc"></canvas><div class="bm-tip" id="bm-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div></div></div>
-      <div class="sec" id="holders-sec"><h3>Holders <span id="h-sub"></span></h3><div id="holders"></div><div class="alert" id="bots-alert" hidden></div><div class="alert" id="dev-alert" hidden></div></div>
-      <div class="sec"><h3>Trades <span>live</span></h3><div id="trades"></div></div>
+      <div class="split">
+        <div class="feed"><div class="fh"><span>Live trades</span><span>HYPE · wallet</span></div><div id="trades"></div><div class="bsbar" id="bsbar" hidden><div class="bar"><i></i><b></b></div><div class="bl"><span></span><span></span></div></div></div>
+        <aside class="swap" id="swap">
+          <div class="sg2"><button class="buy on" id="tab-buy">Buy</button><button class="sell" id="tab-sell">Sell</button></div>
+          <div class="pay"><div class="r"><span id="pay-l">You pay</span><span id="bal">—</span></div><div class="amt"><input id="amt" inputmode="decimal" placeholder="0.0"><span class="tok" id="pay-t"><i></i>HYPE</span></div></div>
+          <div class="quick" id="quick"></div>
+          <div class="get"><span>You receive</span><b id="out">—</b></div>
+          <div class="get"><span>Slippage</span><b id="slip">2%</b></div>
+          <button class="gobtn" id="go">Connect wallet</button>
+          <p class="fine" id="note">Pay with HYPE on Elysium. One transaction; you pay only network gas.</p>
+        </aside>
+      </div>
+      <div class="htabs ctabs" id="ctabs"><button class="on" data-c="holders">Holders · bubble map</button><button data-c="bots">Bots</button><button data-c="creator">Creator</button></div>
+      <div class="cview" id="cv-holders">
+        <div class="bmap" id="bmap"><canvas id="bmc"></canvas><div class="bm-tip" id="bm-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div></div>
+        <p class="bmsub" id="bm-sub">holders · same colour = bought in the same block</p>
+        <div id="holders-sec"><h3 class="h3">Top holders <span id="h-sub"></span></h3><div id="holders-list"></div></div>
+      </div>
+      <div class="cview" id="cv-bots" hidden><div class="alert" id="bots-alert" hidden></div></div>
+      <div class="cview" id="cv-creator" hidden><div class="alert" id="dev-alert" hidden></div></div>
     </div>
   </div>
+</main>
+
+<main id="holders" class="wrap view" hidden>
+  <div class="ph"><div><h1>Holders</h1><p>Who holds each coin — bubble map with bot clusters, creator and pool. Pick a launchpad's top coin or any coin.</p></div></div>
+  <div class="chips" id="hchips"></div>
+  <div class="bmh" id="hbig-head"></div>
+  <div class="bmap xl" id="hbig"><canvas id="hbigc"></canvas><div class="bm-tip" id="hbig-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div></div>
+  <p class="dim" style="font-size:12.5px;margin-top:8px">Tap a bubble → that wallet · <a href="#" id="hbig-open" style="color:var(--pink);font-weight:600">open the coin →</a></p>
+</main>
+
+<main id="wallets" class="wrap view" hidden>
+  <div class="ph"><div><h1>Wallets</h1><p>Smart money, whale buys and creator sells across every launchpad — or look up any address.</p></div></div>
+  <form class="wform" id="wform2"><input id="w-in2" placeholder="0x… paste any Elysium wallet" autocomplete="off" spellcheck="false"><button type="submit">Look up</button></form>
+  <div class="htabs" id="wtabs"><button class="on" data-w="board">Smart money</button><button data-w="buys">Latest smart buys</button><button data-w="whales">Whale buys</button><button data-w="devs">Dev sells</button></div>
+  <p class="dim" id="wtabs-sub" style="font-size:12.5px;margin:2px 0 6px"></p>
+  <div id="wlist2"></div>
 </main>
 
 <main id="fresh" class="wrap view" hidden>
@@ -193,6 +192,13 @@
   <div id="wlist"></div>
 </main>
 
+<nav class="tabbar" id="tabbar">
+  <a href="#" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+  <a href="#fresh" data-tab="fresh"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>New pairs</a>
+  <a href="#holders" data-tab="holders"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="17" cy="15" r="3.5"/><circle cx="16" cy="6" r="2"/></svg>Holders</a>
+  <a href="#wallets" data-tab="wallets"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.5"/></svg>Wallets</a>
+  <a href="#launchpads" data-tab="launchpads"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Launchpads</a>
+</nav>
 <footer class="foot">
   <div class="foot-in">
     <div class="fcol brandcol"><a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
@@ -203,6 +209,6 @@
   <div class="foot-b"><span>© <span id="yr"></span> ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
 </footer>
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="/app.js?v=10"></script>
+<script type="module" src="/app.js?v=12"></script>
 </body>
 </html>
