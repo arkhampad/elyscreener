@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ElyScreener — every launchpad on Elysium, one screen</title>
+<meta name="description" content="Live screener for every launchpad on Elysium (Kinetiq's Hyperliquid L2): Boxa, ElysPump, Kleos, Ascend and more. Volume, holders, bot clusters per coin — and buy or sell right here.">
+<link rel="canonical" href="https://elyscreener.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ElyScreener — every launchpad on Elysium, one screen">
+<meta property="og:description" content="See every coin, every number. Buy and sell right here.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png">
+<meta property="og:url" content="https://elyscreener.com/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<script src="/config.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Live screener for every launchpad on Elysium. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+    <nav class="nav" id="nav"><a href="#" data-nav="home">Launchpads</a><a href="#coins" data-nav="coins">Coins</a><a href="/learn/">Learn</a></nav>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search coin or paste a contract" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
+    <button class="connect" id="connect">Connect</button>
+  </div>
+  <div class="tape" id="tape"></div>
+</header>
+
+<main id="home" class="wrap view">
+  <section class="hero">
+    <div class="hero-t"><h1>Every launchpad on <span>Elysium</span>. One screen.</h1><p>Live volume, holders and bot clusters for every coin on every pad — and you can buy or sell without leaving the page.</p></div>
+    <div class="kpis">
+      <div class="kpi"><span>Traded today</span><b class="m" id="k-vol">—</b></div>
+      <div class="kpi"><span>Trades 24h</span><b class="m" id="k-tx">—</b></div>
+      <div class="kpi"><span>New coins today</span><b class="m" id="k-new">—</b></div>
+      <div class="kpi"><span>Coins tracked</span><b class="m" id="k-coins">—</b></div>
+    </div>
+  </section>
+
+  <section class="sec-h"><h2>Trending now</h2><a href="#coins">All coins →</a></section>
+  <div class="strip" id="trend"></div>
+
+  <section class="sec-h"><h2>Launchpads</h2><span class="dim">ranked by 24h volume</span></section>
+  <div class="cols"><span>#</span><span>Launchpad</span><span>Volume 24h</span></div>
+  <div id="pads"><div class="empty">Loading launchpads…</div></div>
+
+  <section class="sec-h"><h2>Top coins today</h2><span class="dim">every pad</span></section>
+  <div id="topcoins"></div>
+</main>
+
+<main id="coins" class="wrap view" hidden>
+  <div class="ph"><div><h1>All coins on Elysium</h1><p id="coins-sub"></p></div></div>
+  <div class="seg" id="csort"><button class="on" data-s="vol">Top volume</button><button data-s="new">New</button><button data-s="mc">Market cap</button><button data-s="holders">Holders</button><button data-s="gain">Gainers</button></div>
+  <div id="clist"></div>
+  <button class="more" id="cmore" hidden>Show more</button>
+</main>
+
+<main id="pad" class="wrap view" hidden>
+  <a class="back" href="#">← All launchpads</a>
+  <div class="ph"><span class="dot" id="p-lg"></span><div><h1 id="p-nm"></h1><p id="p-sub"></p></div><a class="site" id="p-site" target="_blank" rel="noopener" hidden>Website ↗</a></div>
+  <div class="kp"><div><span>Volume 24h</span><b id="p-k1">—</b></div><div><span>Trades 24h</span><b id="p-k2">—</b></div><div><span>Holders</span><b id="p-k3">—</b></div><div><span>New today</span><b id="p-k4">—</b></div></div>
+  <div class="seg" id="sort"><button class="on" data-s="vol">Top volume</button><button data-s="new">New</button><button data-s="mc">Market cap</button><button data-s="holders">Holders</button><button data-s="gain">Gainers</button></div>
+  <div id="plist"></div>
+  <button class="more" id="more" hidden>Show more</button>
+</main>
+
+<main id="coin" class="wrap view" hidden>
+  <a class="back" id="c-back" href="#">← Back</a>
+  <div class="lay">
+    <div>
+      <div class="ch"><span class="av" id="c-av"></span><div><h1 id="c-sym"></h1><p id="c-sub"></p></div><div class="links" id="c-links"></div></div>
+      <div class="big"><b class="m" id="c-price">—</b><span class="m" id="c-chg"></span></div>
+      <div class="tfrow"><div class="tf" id="tf"><button data-tf="1">1m</button><button data-tf="5">5m</button><button class="on" data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button></div><span class="live" id="live"><i></i>live</span></div>
+      <div class="chart" id="chart"><div class="cempty" id="cempty" hidden>No trades yet</div></div>
+      <div class="st">
+        <div><span>Market cap</span><b id="s-mc">—</b></div><div><span>Volume 24h</span><b id="s-vol">—</b></div><div><span>Trades 24h</span><b id="s-tx">—</b></div>
+        <div><span>Holders</span><b id="s-h">—</b></div><div><span>Top 10</span><b id="s-t10">—</b></div><div><span>Bots</span><b id="s-bots">—</b></div>
+      </div>
+    </div>
+    <aside class="swap" id="swap">
+      <div class="sg2"><button class="buy on" id="tab-buy">Buy</button><button class="sell" id="tab-sell">Sell</button></div>
+      <div class="pay"><div class="r"><span id="pay-l">You pay</span><span id="bal">—</span></div><div class="amt"><input id="amt" inputmode="decimal" placeholder="0.0"><span class="tok" id="pay-t"><i></i>HYPE</span></div></div>
+      <div class="quick" id="quick"></div>
+      <div class="get"><span>You receive</span><b id="out">—</b></div>
+      <div class="get"><span>Slippage</span><b id="slip">2%</b></div>
+      <button class="gobtn" id="go">Connect wallet</button>
+      <p class="fine" id="note">Pay with HYPE on Elysium. One transaction; you pay only network gas.</p>
+    </aside>
+    <div class="more2">
+      <div class="sec" id="holders-sec"><h3>Holders <span id="h-sub"></span></h3><div id="holders"></div><div class="alert" id="bots-alert" hidden></div></div>
+      <div class="sec"><h3>Trades <span>live</span></h3><div id="trades"></div></div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="#">Launchpads</a><a href="#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a id="xlink" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© <span id="yr"></span> ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+<div class="toast" id="toast" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
