@@ -16,7 +16,7 @@ export const TOKEN_COLS = "address,name,symbol,launchpad,venue,creator,created_a
 export const mcUsd = (t, h) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * h : null);
 
 /** Wrap the app shell: new head tags + a visible SEO block + the hash route the app will open. */
-export async function page(env, request, { title, desc, canonical, hash, body, jsonld, noindex }) {
+export async function page(env, request, { title, desc, canonical, hash, body, jsonld, noindex, keep }) {
   const shell = await (await env.ASSETS.fetch(new URL("/", request.url))).text();
   let html = shell
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -28,7 +28,7 @@ export async function page(env, request, { title, desc, canonical, hash, body, j
   if (!/rel="canonical"/.test(html)) html = html.replace("</head>", `<link rel="canonical" href="${SITE}${canonical}">\n</head>`);
   const extra = `${noindex ? '<meta name="robots" content="noindex,follow">\n' : ""}${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>\n` : ""}<script>location.hash="${hash}";</script>\n`;
   html = html.replace("</head>", extra + "</head>");
-  html = html.replace('<main id="home"', `<section class="wrap seo" id="seo">${body}</section>\n<main id="home"`);
+  html = html.replace('<main id="home"', `<section class="wrap seo" id="${keep ? "seo-keep" : "seo"}">${body}</section>\n<main id="home"`);
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=120" } });
 }
 export const notFound = (request, env) => env.ASSETS.fetch(new URL("/", request.url));

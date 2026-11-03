@@ -73,6 +73,7 @@ function safety(t, x = {}) {
   if (x.bots != null) { if (x.bots >= 25) { sc -= 25; why.push(`${x.bots.toFixed(0)}% in bot clusters`); } else if (x.bots >= 10) { sc -= 10; why.push(`${x.bots.toFixed(0)}% in bot clusters`); } }
   if (x.devPct != null) { if (x.devPct > 20) { sc -= 20; why.push(`creator holds ${x.devPct.toFixed(0)}%`); } else if (x.devPct > 8) { sc -= 8; } }
   if (x.devSold) { sc -= 15; why.push("creator sold"); }
+  if (x.serial) { sc -= 20; why.push("creator's earlier coins died"); }
   sc = Math.max(0, Math.min(100, sc)); const g = sc >= 80 ? "A" : sc >= 60 ? "B" : sc >= 40 ? "C" : "D";
   return { score: sc, grade: g, why };
 }
@@ -158,18 +159,22 @@ function renderFresh() {
 $("fseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; freshH = +b.dataset.h; $("fseg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderFresh(); });
 
 /* ---------- launchpads page + daily history ---------- */
-let padDaily = null, padDailyAt = 0;
+let padDaily = null, padDailyAt = 0, padQ = null, padQAt = 0;
+async function loadPadQ() { if (padQ && Date.now() - padQAt < 300e3) return padQ; try { padQ = await rest("rpc/es_pad_quality?p_days=7"); padQAt = Date.now(); } catch { padQ = padQ || []; } return padQ; }
+const qOf = (n) => (padQ || []).find((q) => q.launchpad === n);
+const qHTML = (q) => !q || !q.launched ? "" : `<span>7d launched <b>${q.launched}</b></span><span>alive after 24h <b>${q.alive_pct == null ? "—" : Math.round(q.alive_pct) + "%"}</b></span><span>creator sold <b>${Math.round(q.dev_sold_pct)}%</b></span><span>median holders <b>${Math.round(q.med_holders)}</b></span>`;
 async function loadPadDaily() { if (padDaily && Date.now() - padDailyAt < 300e3) return padDaily; try { padDaily = await rest("rpc/es_pad_daily?p_days=14"); padDailyAt = Date.now(); } catch { padDaily = padDaily || []; } return padDaily; }
 function series(pad, key) { const by = new Map(); for (const r of padDaily || []) if (r.launchpad === pad) by.set(r.day, r); const out = []; for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - i * 86400e3).toISOString().slice(0, 10); const r = by.get(d); out.push({ d, v: r ? (key === "vol_hype" ? r.vol_hype * hypeUsd : r[key]) : 0 }); } return out; }
 function bars(cv, data, color) { if (!cv) return; const W = cv.clientWidth || 300, H = cv.clientHeight || 46, dpr = devicePixelRatio || 1; cv.width = W * dpr; cv.height = H * dpr; const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); const max = Math.max(1e-9, ...data.map((x) => x.v)); const n = data.length, gap = 3, bw = (W - gap * (n - 1)) / n; data.forEach((x, i) => { const h = Math.max(x.v > 0 ? 2 : 0, (x.v / max) * (H - 2)); ctx.fillStyle = i === n - 1 ? color : color + "99"; ctx.beginPath(); ctx.roundRect(i * (bw + gap), H - h, bw, h, 2); ctx.fill(); }); }
 async function renderPads() {
   const ps = pads().filter((p) => p.name !== "Other"); const other = pads().find((p) => p.name === "Other");
   $("pads-sub").textContent = `${ps.length} launchpads · ${num(tokens.length)} coins · ${usd(ps.reduce((s, p) => s + p.vol, 0))} traded in the last 24h`;
-  $("padgrid").innerHTML = ps.concat(other ? [other] : []).map((p) => { const pi = padInfo(p.name); return `<button class="padcard" data-pad="${esc(p.name)}"><div class="hd"><span class="dot" style="background:${pi.color}">${p.name === "Other" ? "?" : esc(p.name.slice(0, 2).toUpperCase())}</span><span class="nm"><b>${esc(p.name)}</b><span class="sub">${p.coins} coin${p.coins === 1 ? "" : "s"} · ${num(p.holders)} holders</span></span><em>${usd(p.vol)}</em></div><canvas data-padcv="${esc(p.name)}"></canvas><div class="ft"><span>14d volume</span><span>today <b>${p.today} new</b></span><span><b>${num(p.tx)}</b> txns 24h</span></div></button>`; }).join("");
-  await loadPadDaily(); if ($("launchpads").hidden) return;
+  $("padgrid").innerHTML = ps.concat(other ? [other] : []).map((p) => { const pi = padInfo(p.name); return `<button class="padcard" data-pad="${esc(p.name)}"><div class="hd"><span class="dot" style="background:${pi.color}">${p.name === "Other" ? "?" : esc(p.name.slice(0, 2).toUpperCase())}</span><span class="nm"><b>${esc(p.name)}</b><span class="sub">${p.coins} coin${p.coins === 1 ? "" : "s"} · ${num(p.holders)} holders</span></span><em>${usd(p.vol)}</em></div><canvas data-padcv="${esc(p.name)}"></canvas><div class="ft"><span>14d volume</span><span>today <b>${p.today} new</b></span><span><b>${num(p.tx)}</b> txns 24h</span></div><div class="q" data-q="${esc(p.name)}"></div></button>`; }).join("");
+  await Promise.all([loadPadDaily(), loadPadQ()]); if ($("launchpads").hidden) return;
+  document.querySelectorAll("[data-q]").forEach((el) => { el.innerHTML = qHTML(qOf(el.dataset.q)); });
   document.querySelectorAll("[data-padcv]").forEach((cv) => bars(cv, series(cv.dataset.padcv, "vol_hype"), padInfo(cv.dataset.padcv).color));
 }
-async function padChart(name) { await loadPadDaily(); if (curPad !== name) return; const d = series(name, "vol_hype"); bars($("p-chart"), d, padInfo(name).color); $("p-chart-l").innerHTML = `<span>${d[0].d.slice(5)}</span><span>14-day volume · best day ${usd(Math.max(...d.map((x) => x.v)))}</span><span>today</span>`; }
+async function padChart(name) { loadPadQ().then(() => { if (curPad !== name) return; const h = qHTML(qOf(name)); $("p-q").innerHTML = h; $("p-q").hidden = !h; }); await loadPadDaily(); if (curPad !== name) return; const d = series(name, "vol_hype"); bars($("p-chart"), d, padInfo(name).color); $("p-chart-l").innerHTML = `<span>${d[0].d.slice(5)}</span><span>14-day volume · best day ${usd(Math.max(...d.map((x) => x.v)))}</span><span>today</span>`; }
 
 /* ---------- bot clusters page ---------- */
 async function renderBots() {
@@ -180,7 +185,7 @@ async function renderBots() {
 }
 
 /* ---------- wallet page ---------- */
-let wAddr = "", wPos = [], wTr = [], wView = "pos";
+let wAddr = "", wPos = [], wTr = [], wCr = [], wView = "pos";
 async function renderWallet(a) {
   const ok = /^0x[0-9a-f]{40}$/i.test(a || ""); wAddr = ok ? a.toLowerCase() : "";
   $("w-kp").hidden = $("wseg").hidden = !ok; $("w-av").style.background = ok ? hue(wAddr) : "var(--bg3)"; $("w-av").textContent = ok ? wAddr.slice(2, 4).toUpperCase() : "?";
@@ -189,7 +194,7 @@ async function renderWallet(a) {
   $("w-sub").innerHTML = `<span class="m" style="word-break:break-all">${wAddr}</span> · <a href="#" id="w-copy" style="color:var(--pink)">copy</a>${C.explorer ? ` · <a href="${C.explorer}/address/${wAddr}" target="_blank" rel="noopener" style="color:var(--pink)">explorer ↗</a>` : ""}`;
   $("w-copy").addEventListener("click", (e) => { e.preventDefault(); navigator.clipboard?.writeText(wAddr).then(() => toast("Copied", 1500)).catch(() => {}); });
   $("wlist").innerHTML = `<div class="empty">Loading…</div>`;
-  try { [wPos, wTr] = await Promise.all([rest(`rpc/es_wallet?p_wallet=${wAddr}`), rest(`rpc/es_wallet_trades?p_wallet=${wAddr}&p_limit=100`)]); } catch { wPos = []; wTr = []; }
+  const rr = await Promise.allSettled([rest(`rpc/es_wallet?p_wallet=${wAddr}`), rest(`rpc/es_wallet_trades?p_wallet=${wAddr}&p_limit=100`), rest(`rpc/es_dev_history?p_creator=${wAddr}`)]); wPos = rr[0].status === "fulfilled" ? rr[0].value : []; wTr = rr[1].status === "fulfilled" ? rr[1].value : []; wCr = rr[2].status === "fulfilled" ? rr[2].value : [];
   if (wAddr !== (a || "").toLowerCase()) return;
   let bought = 0, sold = 0, held = 0, wins = 0, n = 0;
   for (const r of wPos) { const t = byAddr.get(r.token); const hv = (r.held || 0) * (t?.price_hype || 0); r.pnl = (r.sold_hype || 0) + hv - (r.bought_hype || 0); r.hv = hv; bought += r.bought_hype || 0; sold += r.sold_hype || 0; held += hv; if (t) { n++; if (r.pnl > 0) wins++; } }
@@ -201,6 +206,8 @@ function renderWalletList() {
   if (wView === "pos") {
     const rows = [...wPos].sort((a, b) => b.pnl - a.pnl).map((r) => { const t = byAddr.get(r.token); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${r.buys} buys · ${r.sells} sells${r.held > 0 ? ` · holds ${usd(r.hv * hypeUsd)}` : " · exited"} · ${ago(r.last_at)}</span></span><span class="a"><b style="color:${r.pnl >= 0 ? "var(--up)" : "var(--dn)"}">${r.pnl >= 0 ? "+" : "−"}${usd(Math.abs(r.pnl) * hypeUsd)}</b><span>in ${(r.bought_hype || 0).toFixed(2)} HYPE</span></span><span class="tm"></span></div>`; }).join("");
     $("wlist").innerHTML = rows || `<div class="empty">No trades from this wallet on any tracked coin.</div>`;
+  } else if (wView === "cr") {
+    $("wlist").innerHTML = wCr.map((r) => { const t = byAddr.get(r.token); const dead = !r.last_trade_at || Date.now() - Date.parse(r.last_trade_at) > 86400e3; return `<div class="wrow" ${t ? `data-coin="${t.address}"` : ""}>${t ? avatar(t) : `<span class="av">?</span>`}<span style="min-width:0"><span class="t">${esc(r.symbol || short(r.token))}<i>${esc(r.launchpad)}</i></span><span class="s">${r.created_at ? ago(r.created_at) + " old" : ""} · ${num(r.holders)} holders · ${dead ? "no trades 24h" : "active"}${r.dev_sold ? " · creator sold" : ""}</span></span><span class="a"><b style="color:var(--fg)">${usd((r.mcap_hype || 0) * hypeUsd)}</b><span>mcap</span></span><span class="tm"></span></div>`; }).join("") || `<div class="empty">This wallet hasn't launched any coins.</div>`;
   } else {
     $("wlist").innerHTML = wTr.map((x) => { const t = byAddr.get(x.token); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${x.side === "buy" ? "Bought" : "Sold"} ${num(x.amount)} ${esc(t.symbol)}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} HYPE</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades.</div>`;
   }
@@ -230,7 +237,7 @@ async function renderCoin() {
   $("s-mc").textContent = usd(mcUsd(t)); $("s-vol").textContent = usd(volUsd(t)); $("s-tx").textContent = num((t.buys24 || 0) + (t.sells24 || 0));
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
   loadSmart().then(() => { if (cur !== t) return; const n = new Set(smartBuys.filter((w) => w.token === t.address.toLowerCase()).map((w) => w.trader)).size; $("s-sm").textContent = n ? `${n} wallet${n > 1 ? "s" : ""}` : "—"; $("s-sm").className = n ? "up" : ""; });
-  rest(`rpc/es_dev_of?p_coin=${t.address}`).then((r) => { const d = Array.isArray(r) ? r[0] : r; if (!d || cur !== t) return; const al = $("dev-alert"); al.hidden = false; const hp = d.holding_pct ?? 0; const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5); al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade();
+  rest(`rpc/es_dev_of?p_coin=${t.address}`).then((r) => { const d = Array.isArray(r) ? r[0] : r; if (!d || cur !== t) return; const al = $("dev-alert"); al.hidden = false; const hp = d.holding_pct ?? 0; const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5); al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade(); devHistory(d.creator, t);
     al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} HYPE in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} HYPE` : ""} · <span class="m">${short(d.creator)}</span></div>`; }).catch(() => {});
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
   metaLinks(t);
@@ -245,6 +252,13 @@ async function renderCoin() {
     const al = $("bots-alert"); al.hidden = false; al.className = "alert" + (p < 10 ? " ok" : ""); al.innerHTML = p > 0 ? `<span>${p >= 10 ? "⚠" : "✓"}</span><div><b>${p.toFixed(1)}% of supply in ${c.clusters} bot cluster${c.clusters === 1 ? "" : "s"}</b> · ${c.cluster_wallets} wallets bought in the same block. Biggest cluster ${Number(c.biggest_cluster_pct || 0).toFixed(1)}%.</div>` : `<span>✓</span><div><b>No bot clusters found</b> · no same-block bundle buys.</div>`; }).catch(() => ($("s-bots").textContent = "—"));
 }
 let coinX = {};
+async function devHistory(creator, t) {
+  if (!creator) return; let rows = []; try { rows = await rest(`rpc/es_dev_history?p_creator=${creator}`); } catch { return; }
+  if (cur !== t) return; const others = rows.filter((r) => r.token !== t.address.toLowerCase()); if (!others.length) { $("dev-alert").insertAdjacentHTML("beforeend", `<div class="devh" style="flex-basis:100%">First coin from this creator · <a href="#wallet=${creator}">wallet</a></div>`); return; }
+  const dead = others.filter((r) => !r.last_trade_at || Date.now() - Date.parse(r.last_trade_at) > 86400e3 || (r.holders || 0) < 10).length; const sold = others.filter((r) => r.dev_sold).length;
+  $("dev-alert").insertAdjacentHTML("beforeend", `<div class="devh" style="flex-basis:100%">Creator launched <b>${others.length}</b> other coin${others.length > 1 ? "s" : ""}: ${dead} dead, ${sold} where they sold · ${others.slice(0, 4).map((r) => `<a href="#coin=${r.token}">${esc(r.symbol || short(r.token))}</a>`).join(", ")}${others.length > 4 ? ` · <a href="#wallet=${creator}">all</a>` : ""}</div>`);
+  if (dead / others.length >= 0.6 && others.length >= 2) { coinX.serial = true; drawGrade(); }
+}
 function drawGrade() { const t = cur; if (!t) return; const g = safety(t, coinX); const el = $("c-grade"); if (!el) return; el.innerHTML = `<i class="gr big g${g.grade}">${g.grade}</i> <b>Safety ${g.score}/100</b> <span>${g.why.length ? g.why.join(" · ") : "nothing alarming on-chain"}</span>`; }
 async function metaLinks(t) {
   if (!t.uri) return; try { const r = await fetch(imgUrl(t.uri), { signal: AbortSignal.timeout(5000) }); const j = await r.json(); const x = j.twitter || j.x || j.twitter_url || j.extensions?.twitter || j.links?.twitter || j.socials?.twitter; const w = j.website || j.web || j.homepage || j.extensions?.website || j.links?.website; const tg = j.telegram || j.tg || j.extensions?.telegram || j.links?.telegram;

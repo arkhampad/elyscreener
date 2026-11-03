@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ElyScreener — every launchpad on Elysium, one screen</title>
-<meta name="description" content="Live screener for every launchpad on Elysium (Kinetiq's Hyperliquid L2): Boxa, ElysPump, Kleos, Ascend and more. Volume, holders, bot clusters per coin — and buy or sell right here.">
+<meta name="description" content="See it, buy it, same screen. Live screener for every launchpad on Elysium (Kinetiq's Hyperliquid L2): Boxa, ElysPump, Kleos, Ascend and more. Volume, holders, bot clusters per coin — and buy or sell right here.">
 <link rel="canonical" href="https://elyscreener.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ElyScreener — every launchpad on Elysium, one screen">
@@ -20,8 +20,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=9">
-<script src="/config.js?v=9"></script>
+<link rel="stylesheet" href="/styles.css?v=10">
+<script src="/config.js?v=10"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Live screener for every launchpad on Elysium. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
@@ -45,6 +45,7 @@
     <a class="dl" href="#fresh"><svg viewBox="0 0 24 24"><path d="M12 3l2.5 6 6.5.5-5 4 1.5 6.5L12 16.5 6.5 20 8 13.5l-5-4 6.5-.5z"/></svg>New pairs</a>
     <a class="dl" href="#coins"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>All coins</a>
     <a class="dl" href="#launchpads"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Launchpads</a>
+    <a class="dl" href="/compare/"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg>Launchpads compared</a>
     <a class="dl" href="#bots"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>Bot clusters</a>
     <a class="dl" href="#wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.5"/></svg>Wallet lookup</a>
     <a class="dl" href="#new"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Graduations</a>
@@ -62,7 +63,7 @@
 </div>
 
 <main id="home" class="wrap view">
-  <div class="tline"><h1>The <span>Elysium</span> screener</h1><div class="tstats"><span><b class="m" id="k-vol">—</b> today</span><span><b class="m" id="k-tx">—</b> trades</span><span><b class="m" id="k-new">—</b> new coins</span><span><b class="m" id="k-coins">—</b> tracked</span></div></div>
+  <div class="tline"><h1>The <span>Elysium</span> screener <small class="tag2">see it, buy it, same screen</small></h1><div class="tstats"><span><b class="m" id="k-vol">—</b> today</span><span><b class="m" id="k-tx">—</b> trades</span><span><b class="m" id="k-new">—</b> new coins</span><span><b class="m" id="k-coins">—</b> tracked</span></div></div>
 
   <section class="hpanel">
     <div class="htabs" id="htabs"><button class="on" data-t="bubble">Bubble map</button><button data-t="smart">Smart money</button><button data-t="whales">Whale buys</button><button data-t="devs">Dev sells</button><button data-t="new">Graduations</button><button data-t="gainers">Gainers</button><button data-t="losers">Losers</button></div>
@@ -127,6 +128,7 @@
   <a class="back" href="#">← All launchpads</a>
   <div class="ph"><span class="dot" id="p-lg"></span><div><h1 id="p-nm"></h1><p id="p-sub"></p></div></div>
   <div class="links" id="p-links" style="margin:12px 0 0"></div>
+  <div class="pq" id="p-q" hidden></div>
   <div class="kp"><div><span>Volume 24h</span><b id="p-k1">—</b></div><div><span>Trades 24h</span><b id="p-k2">—</b></div><div><span>Holders</span><b id="p-k3">—</b></div><div><span>New today</span><b id="p-k4">—</b></div></div>
   <div class="pchart"><canvas id="p-chart" height="90"></canvas><div class="pchart-l" id="p-chart-l"></div></div>
   <div class="seg" id="sort"><button class="on" data-s="vol">Top volume</button><button data-s="new">New</button><button data-s="mc">Market cap</button><button data-s="holders">Holders</button><button data-s="gain">Gainers</button></div>
@@ -174,7 +176,8 @@
 <main id="launchpads" class="wrap view" hidden>
   <div class="ph"><div><h1>Launchpads on Elysium</h1><p id="pads-sub">Every launchpad we track, with 14 days of volume, trades and new coins. Tap one for its coins.</p></div></div>
   <div id="padgrid" class="padgrid"></div>
-  <p class="dim" style="font-size:13px;margin-top:16px">Running a launchpad on Elysium that isn't listed, or see your coins under "Other"? <a href="https://x.com/elyscreener" target="_blank" rel="noopener" style="color:var(--pink)">Tell us</a> — listing is free.</p>
+  <p class="dim" style="font-size:13px;margin-top:16px"><a href="/compare/" style="color:var(--pink);font-weight:600">Full comparison report (live data) →</a></p>
+  <p class="dim" style="font-size:13px;margin-top:8px">Running a launchpad on Elysium that isn't listed, or see your coins under "Other"? <a href="https://x.com/elyscreener" target="_blank" rel="noopener" style="color:var(--pink)">Tell us</a> — listing is free.</p>
 </main>
 
 <main id="bots" class="wrap view" hidden>
@@ -186,7 +189,7 @@
   <div class="ph"><span class="av" id="w-av" style="width:52px;height:52px;font-size:14px"></span><div><h1 id="w-title" style="font-family:var(--m);font-size:20px">Wallet</h1><p id="w-sub">Paste any Elysium address to see its coins, trades and profit.</p></div></div>
   <form class="wform" id="wform"><input id="w-in" placeholder="0x… wallet address" autocomplete="off" spellcheck="false"><button type="submit">Look up</button></form>
   <div class="kp" id="w-kp" hidden><div><span>PnL (all time)</span><b id="w-k1">—</b></div><div><span>Bought</span><b id="w-k2">—</b></div><div><span>Sold</span><b id="w-k3">—</b></div><div><span>Coins · win</span><b id="w-k4">—</b></div></div>
-  <div class="seg" id="wseg" hidden><button class="on" data-s="pos">Positions</button><button data-s="tr">Trades</button></div>
+  <div class="seg" id="wseg" hidden><button class="on" data-s="pos">Positions</button><button data-s="tr">Trades</button><button data-s="cr">Launched coins</button></div>
   <div id="wlist"></div>
 </main>
 
@@ -200,6 +203,6 @@
   <div class="foot-b"><span>© <span id="yr"></span> ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
 </footer>
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="/app.js?v=9"></script>
+<script type="module" src="/app.js?v=10"></script>
 </body>
 </html>
