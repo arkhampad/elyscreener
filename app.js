@@ -1,4 +1,4 @@
-// ElyScreener — every launchpad on Elysium, one screen. Data: public read-only tables. Swaps: one router, every pool.
+// ElyScreener: Elysium’s live screener. Data: public read-only tables. Swaps: one router, every pool.
 import { createPublicClient, http, fallback, encodeFunctionData, decodeErrorResult, decodeFunctionResult, parseAbi, formatUnits, parseUnits, getAddress } from "/viem.js";
 import { createChart, CrosshairMode, ColorType } from "/lw.js";
 import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } from "/d3f.js";

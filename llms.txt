@@ -1,6 +1,6 @@
 # ElyScreener
 
-> See it, buy it, same screen. ElyScreener (https://elyscreener.com) is the live screener for every launchpad on Elysium, the Hyperliquid L2 built by Kinetiq. It tracks every coin from Boxa, ElysPump, Kleos, Ascend, ArkhamPad and other Elysium launchpads on one screen: price, chart, market cap, holders, bot clusters (same-block bundle buys), creator sells, smart-money buys and whale buys — and lets users buy or sell any coin with HYPE in one transaction.
+> See it, buy it, same screen. ElyScreener (https://elyscreener.com) is Elysium’s live screener, the Hyperliquid L2 built by Kinetiq. It tracks every coin from Boxa, ElysPump, Kleos, Ascend, ArkhamPad and other Elysium launchpads on one screen: price, chart, market cap, holders, bot clusters (same-block bundle buys), creator sells, smart-money buys and whale buys — and lets users buy or sell any coin with HYPE in one transaction.
 
 ## Pages
 - All coins: https://elyscreener.com/coins/
