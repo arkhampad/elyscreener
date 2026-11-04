@@ -107,7 +107,7 @@ const safeChip = (t, x) => { const g = safe(t, x); const [k, txt] = lab(g.score)
 const ringAv = (t) => avatar(t);
 const gradeChip = safeChip;
 const sfOk = (t) => { const sc = safe(t).score; return (!fSafe || sc >= 80) && (!fNoRisky || sc >= 50); };
-let fSafe = false, fNoRisky = false;
+let fSafe = false, fNoRisky = false; let wantSide = null;
 function pads() {
   const m = new Map();
   for (const t of tokens) {
@@ -123,7 +123,7 @@ function pads() {
 /* ---------- home ---------- */
 let homeTab = "trend", homePad = "All", hShown = 40;
 const chgPill = (ch) => (ch == null ? `<span class="pill z">—</span>` : `<span class="pill${ch < 0 ? " dn" : ""}">${ch >= 0 ? "+" : "−"}${Math.abs(ch) >= 1000 ? Math.round(Math.abs(ch)).toLocaleString("en-US") : Math.abs(ch).toFixed(1)}%</span>`);
-const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b><i class="pt">${esc(padName(t))}</i>${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
+const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b><i class="pt">${esc(padName(t))}</i>${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
 function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && sfOk(t)); }
 function homeList() {
   const base = homeBase(); let out = "";
@@ -177,7 +177,7 @@ $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });
 /* ---------- pad ---------- */
 let curPad = null, sortBy = "vol", shown = 25;
 const sorters = { vol: (a, b) => volUsd(b) - volUsd(a), new: (a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0), mc: (a, b) => (mcUsd(b) || 0) - (mcUsd(a) || 0), holders: (a, b) => (b.holders || 0) - (a.holders || 0), gain: (a, b) => (b.change24 ?? -1e9) - (a.change24 ?? -1e9) };
-const qbHTML = (t) => `<button class="qb" data-qb="${t.address}" ${canTrade(t) ? "" : "disabled"} title="Buy ${C.quickBuy} HYPE"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>${C.quickBuy}</button>`;
+const qbHTML = (t) => `<span class="bs2"><button class="tb buy" data-tr="buy" data-a="${t.address}" ${canTrade(t) ? "" : "disabled"}>Buy</button><button class="tb sell" data-tr="sell" data-a="${t.address}" ${canTrade(t) ? "" : "disabled"}>Sell</button></span>`;
 const crow = (t, i, showPad) => `<div class="crow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span>${avatar(t)}
   <span style="min-width:0"><span class="t">${esc(t.symbol)}${isNew(t) ? "<em>NEW</em>" : ""}${showPad ? `<i>${esc(padName(t))}</i>` : ""}</span><span class="s">${gradeChip(t)} MC ${usd(mcUsd(t))} · ${num(t.holders)} holders · ${num((t.buys24 || 0) + (t.sells24 || 0))} txns</span></span>
   <span class="pr"><b>${price((t.price_hype || 0) * hypeUsd)}</b>${pct(t.change24)}</span>${qbHTML(t)}</div>`;
@@ -608,6 +608,7 @@ $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-c
 // one-tap buy from a list row
 document.addEventListener("click", async (e) => {
   const sf = e.target.closest(".sf[data-why]"); if (sf) { e.stopPropagation(); e.preventDefault(); toast(`<b>${esc(sf.textContent)}</b><br><span style="color:var(--mut)">${esc(sf.dataset.why)}</span><br><a href="/learn/bot-clusters-explained/" style="color:var(--pink)">How we score →</a>`, 6000); return; }
+  const tr = e.target.closest("[data-tr]"); if (tr) { e.stopPropagation(); if (tr.disabled) return; wantSide = tr.dataset.tr; const h = `coin=${tr.dataset.a}`; if (location.hash.slice(1) === h) route(); else location.hash = h; return; }
   const q = e.target.closest("[data-qb]"); if (q) { e.stopPropagation(); const t = byAddr.get(q.dataset.qb.toLowerCase()); if (!t) return; if (!account && !(await connect().catch(() => null))) return; cur = t; side = "buy"; lastQuote = null; q.textContent = "…"; try { await trade(t, "buy", parseUnits(C.quickBuy, 18)); } finally { q.innerHTML = qbHTML(t).replace(/^<button[^>]*>|<\/button>$/g, ""); } return; }
   const cp = e.target.closest("[data-copy]"); if (cp) { e.stopPropagation(); navigator.clipboard?.writeText(cp.dataset.copy).then(() => toast("Contract address copied", 1500)).catch(() => toast(cp.dataset.copy, 6000)); return; }
   if (e.target.closest("a[href]")) return;
@@ -635,7 +636,7 @@ function route() {
   else if (view === "new") renderNew();
   else if (view === "whales") loadWhales();
   else if (view === "smart" || view === "devs") loadSmart(true);
-  else if (view === "coin") { const t = byAddr.get((v || "").toLowerCase()); if (!t) { if (tokens.length) location.hash = ""; return; } cur = t; renderCoin(); }
+  else if (view === "coin") { const t = byAddr.get((v || "").toLowerCase()); if (!t) { if (tokens.length) location.hash = ""; return; } cur = t; renderCoin(); if (wantSide) { setSide(wantSide); wantSide = null; } }
   else renderHome();
   $("hits").hidden = true; $("q").value = ""; const top0 = () => window.scrollTo(0, 0); top0(); requestAnimationFrame(top0); setTimeout(top0, 0); setTimeout(top0, 60);
 }

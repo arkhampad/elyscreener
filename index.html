@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=15">
+<link rel="stylesheet" href="/styles.css?v=16">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=14"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Live screener for every launchpad on Elysium. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
@@ -72,7 +72,7 @@
       <h4>Safety</h4>
       <button class="sw" data-f="safe"><span>✓ Safe only</span><i></i></button>
       <button class="sw" data-f="norisky"><span>Hide risky</span><i></i></button>
-      <p class="sidenote">Labels update every 5 minutes. <a href="/learn/bot-clusters-explained/">How we score</a></p>
+      <p class="sidenote">Labels update every 15 minutes. <a href="/learn/bot-clusters-explained/">How we score</a></p>
     </aside>
     <div class="hm">
       <div class="htop"><h1>Elysium coins</h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span id="hype">HYPE —</span></div></div>
@@ -81,7 +81,7 @@
       <div class="chips" id="padchips"></div>
       <div class="tbl">
         <div class="htabs" id="htabs"><button class="on" data-t="trend">🔥 Trending</button><button data-t="fresh">✨ New</button><button data-t="gainers">📈 Gainers</button><button data-t="losers">📉 Losers</button><button data-t="smart">🧠 Smart buys</button><button data-t="whales">🐋 Whales</button><button data-t="devs">🚨 Dev sells</button></div>
-        <div class="thead" id="thead"><span>#</span><span>Coin</span><span>Price</span><span>24h</span><span>Volume</span><span>Holders</span><span>Top 10</span><span>Mkt cap</span><span></span></div>
+        <div class="thead" id="thead"><span>#</span><span>Coin</span><span>MC</span><span>24h</span><span>Volume</span><span>Holders</span><span>Top 10</span><span>Price</span><span></span></div>
         <div id="hlist"><div class="empty">Loading…</div></div>
       </div>
       <button class="more" id="hmore" hidden>Show more</button>
@@ -227,6 +227,6 @@
   <div class="foot-b"><span>© <span id="yr"></span> ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
 </footer>
 <div class="toast" id="toast" hidden></div>
-<script type="module" src="/app.js?v=15"></script>
+<script type="module" src="/app.js?v=16"></script>
 </body>
 </html>
