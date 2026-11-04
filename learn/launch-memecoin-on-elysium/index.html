@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Launch a Memecoin on Elysium: Pads, Costs and Survival Tips — ElyScreener</title>
+<meta name="description" content="How to launch a memecoin on Elysium: pick a launchpad, pay gas in HYPE, reach graduation and build a coin that survives. A practical guide for creators.">
+<link rel="canonical" href="https://elyscreener.com/learn/launch-memecoin-on-elysium/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Launch a Memecoin on Elysium: Pads, Costs and Survival Tips">
+<meta property="og:description" content="How to launch a memecoin on Elysium: pick a launchpad, pay gas in HYPE, reach graduation and build a coin that survives. A practical guide for creators.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png">
+<meta property="og:url" content="https://elyscreener.com/learn/launch-memecoin-on-elysium/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Launch a Memecoin on Elysium: Pads, Costs and Survival Tips", "description": "How to launch a memecoin on Elysium: pick a launchpad, pay gas in HYPE, reach graduation and build a coin that survives. A practical guide for creators.", "datePublished": "2026-11-04", "dateModified": "2026-11-04", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/launch-memecoin-on-elysium/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Launch a Memecoin on Elysium: Pads, Costs and Survival Tips", "item": "https://elyscreener.com/learn/launch-memecoin-on-elysium/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How much HYPE do I need to launch a memecoin on Elysium?", "acceptedAnswer": {"@type": "Answer", "text": "Only enough for gas plus any pad creation fee and optional first buy. Testnet gas was around 0.01 gwei, so deployment itself is cheap; check the pad's current fee before launching."}}, {"@type": "Question", "name": "Can I launch a token on Elysium without coding?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Launchpads such as Boxa, Kleos and ElysPump handle the contract for you. If you want a custom contract, see our guide to deploying a smart contract on Elysium."}}, {"@type": "Question", "name": "What does graduation mean on an Elysium launchpad?", "acceptedAnswer": {"@type": "Answer", "text": "It means the bonding curve filled and the pad moved the liquidity into a DEX pool, usually paired with WHYPE or USDC. After that the coin trades on the open market."}}, {"@type": "Question", "name": "Which Elysium launchpad is best for a new memecoin?", "acceptedAnswer": {"@type": "Answer", "text": "It depends on what you value: audience size, fee model or a special mechanic. Compare live volume and launches per pad on ElyScreener and read each pad's own docs."}}, {"@type": "Question", "name": "Why does my coin show Risky on ElyScreener?", "acceptedAnswer": {"@type": "Answer", "text": "The score drops for high top-10 concentration, few holders, bot bundles, large creator holdings, creator selling or a history of dead launches. It updates every 15 minutes as those numbers change."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Launch a Memecoin on Elysium: Pads, Costs and Survival Tips</h1><p class="meta">ElyScreener · November 4, 2026</p>
+<p class="lead"><strong>To launch a memecoin on Elysium, connect a wallet holding a little HYPE to an Elysium launchpad, fill in the name, ticker and image, and deploy. Your coin starts on a bonding curve and graduates to a DEX pool once enough buyers arrive. Whether it survives depends far more on a clean launch and a wide holder base than on the pad you pick.</strong></p>
+
+<p>Elysium is Kinetiq's Layer-2 for Hyperliquid, and it went from public testnet on September 22, 2026 to a mainnet launch on November 9, 2026. Launchpads moved in early, so creating a token on Elysium today takes a few minutes and no code. This guide covers how to create a coin on Elysium step by step, what it costs, how graduation works, and what separates coins that last from the thousands that go quiet within a day.</p>
+
+<h2>Which launchpad should you use to launch a memecoin on Elysium?</h2>
+<p>There is no single best pad. Each one makes different promises about fees, rewards and trading mechanics, and you should read those claims as marketing until you have checked them yourself. Below is a summary of what the main pads say about themselves, alongside the number of coins ElyScreener's own index tracked on November 4, 2026.</p>
+
+<div class="tw"><table>
+<tr><th>Launchpad</th><th>Coins tracked</th><th>What the pad says / reported</th></tr>
+<tr><td>Boxa</td><td>~1,670</td><td>Token $BOXA, one of the largest pad tokens; launched $ELYSX</td></tr>
+<tr><td>Kleos</td><td>~1,229</td><td>Token $KLEOS; led one community ranking by real wallets and daily launches</td></tr>
+<tr><td>ElysPump</td><td>~557</td><td>Token $ELYSP; home of $BLOB and $e/acc</td></tr>
+<tr><td>Elyxa</td><td>~82</td><td>Says 100% of protocol fees go to buyback and burn</td></tr>
+<tr><td>Stockium</td><td>~12</td><td>Memes paired with tokenized-stock themes</td></tr>
+<tr><td>Eleos</td><td>~10</td><td>Several launch modes; says holders earn HYPE from taxes</td></tr>
+<tr><td>Ascend</td><td>New at mainnet</td><td>Kinetiq-aligned, no token, pools paired with USDC</td></tr>
+<tr><td>Montra, Calyx, Ronspad, ArkhamPad, sasa</td><td>Smaller</td><td>Montra is Uniswap v4 based; Calyx reports a 2% fee with 30% cashback</td></tr>
+</table></div>
+
+<p>A big pad gives you more eyes on its "new" feed, but also more competition for those eyes. A smaller pad with a specific mechanic can suit a coin built around a niche. For a deeper side-by-side, see our <a href="/learn/elysium-launchpads-compared/">Elysium launchpad comparison</a>, or open the <a href="/#launchpads">launchpads tab on ElyScreener</a> to see live volume and recent launches per pad.</p>
+
+<h2>How much does it cost to create a token on Elysium?</h2>
+<p>Gas on Elysium is paid in HYPE, the same HYPE you hold on HyperEVM, bridged over 1:1. There is no separate Elysium token. On testnet the gas price sat around 0.01 gwei, so deployment and trades were very cheap. Mainnet gas will move with demand, so check a recent transaction on the explorer before you assume.</p>
+<p>Your real costs usually look like this:</p>
+<ul>
+<li><strong>Gas</strong> for the deploy transaction and any first buy, in HYPE.</li>
+<li><strong>A pad creation fee</strong>, if the pad charges one. Fees differ and change, so read the pad's own docs at the moment you launch.</li>
+<li><strong>Your own first buy</strong>, if you choose to make one. This is optional and has trade-offs covered below.</li>
+<li><strong>Bridging</strong> HYPE from HyperEVM to Elysium, which also costs a small amount of gas.</li>
+</ul>
+<p>If you still need HYPE on Elysium, follow our guide to <a href="/learn/bridge-hype-to-elysium/">bridging HYPE to Elysium</a>, and read <a href="/learn/elysium-gas-fees/">how Elysium gas fees work</a> if you want the detail.</p>
+
+<h2>What are the steps to launch a coin on Elysium?</h2>
+<ol>
+<li>Add the Elysium network to your wallet (mainnet chain ID 99901) and bridge a small amount of HYPE.</li>
+<li>Pick a pad and connect your wallet on its site. Check the URL carefully; copycat sites appear fast around a new chain.</li>
+<li>Prepare a name, ticker, square image and a one-line description. Add an X account or Telegram link if you have one.</li>
+<li>Choose any launch options the pad offers, such as launch mode, pairing (WHYPE or USDC) or tax settings.</li>
+<li>Deploy and confirm the transaction. The token contract and bonding curve are created in one go on most pads.</li>
+<li>Copy the contract address and search it on ElyScreener to confirm it is indexed and to see what traders will see.</li>
+</ol>
+
+<h2>How does the bonding curve to graduation work?</h2>
+<p>Almost every Elysium pad starts a coin on a bonding curve. The pad itself is the market maker: each buy pushes the price up along a formula, and each sell moves it back down. There is no separate liquidity you need to supply.</p>
+<p>When the curve fills to the pad's target, the coin "graduates". The pad moves the collected liquidity into a DEX pool, usually a Uniswap v3 or v4 style pool paired with wrapped HYPE (WHYPE) or USDC. From then on the coin trades like any other token on Elysium DEXs. Graduation thresholds and what happens to the LP differ by pad, so read the pad's documentation before you rely on it.</p>
+<div class="note"><p>Graduation is not a finish line. Many coins graduate on early hype and then fade. Treat it as the start of the open-market phase.</p></div>
+
+<h2>What makes a new Elysium memecoin survive?</h2>
+<p>ElyScreener scores every coin every 15 minutes, and the same signals that trigger a Risky label are the ones that kill coins. If you want a coin people trust, design around them.</p>
+<ul>
+<li><strong>No bundles.</strong> ElyScreener flags a bot bundle when 3 or more wallets buy in the same block. Bundled launches look like a rug in waiting, and traders now check for them. Our explainer on <a href="/learn/bot-clusters-explained/">bot clusters</a> shows what they look like on the bubble map.</li>
+<li><strong>Wide holder spread.</strong> High top-10 concentration lowers the score. A coin with many small holders is harder to dump on.</li>
+<li><strong>Small or no dev bag.</strong> Creator holdings count against the score, and creator selling shows up in the public dev-sell feed within minutes.</li>
+<li><strong>A clean creator history.</strong> Wallets that launched many coins that died get flagged as serial creators. Launch from a wallet you are happy to stand behind.</li>
+<li><strong>Something to say.</strong> A clear idea, an active account and regular updates give holders a reason to stay after the first candle.</li>
+</ul>
+
+<h2>How do you get your new coin seen?</h2>
+<p>Every launch on a tracked pad shows up automatically in the <a href="/#fresh">New tab on ElyScreener</a>, for free. Good early trading and a Safe label help it reach Trending on its own.</p>
+<p>If you want extra visibility, ElyScreener offers a Verified profile (your links, description and logo shown on the coin page), Boost and Banner placements on the <a href="/#promote">promote page</a>. These buy visibility, not trust: a boosted coin still shows its real safety score, holder map and dev-sell history. Paid placement will not fix a bundled launch.</p>
+<p>Launching a coin is speculative for creators and buyers alike. Nothing here is financial advice, and most memecoins lose value.</p>
+
+<h2>FAQ</h2>
+<h3>How much HYPE do I need to launch a memecoin on Elysium?</h3><p>Only enough for gas plus any pad creation fee and optional first buy. Testnet gas was around 0.01 gwei, so deployment itself is cheap; check the pad's current fee before launching.</p>
+<h3>Can I launch a token on Elysium without coding?</h3><p>Yes. Launchpads such as Boxa, Kleos and ElysPump handle the contract for you. If you want a custom contract, see our guide to <a href="/learn/deploy-smart-contract-on-elysium/">deploying a smart contract on Elysium</a>.</p>
+<h3>What does graduation mean on an Elysium launchpad?</h3><p>It means the bonding curve filled and the pad moved the liquidity into a DEX pool, usually paired with WHYPE or USDC. After that the coin trades on the open market.</p>
+<h3>Which Elysium launchpad is best for a new memecoin?</h3><p>It depends on what you value: audience size, fee model or a special mechanic. Compare live volume and launches per pad on ElyScreener and read each pad's own docs.</p>
+<h3>Why does my coin show Risky on ElyScreener?</h3><p>The score drops for high top-10 concentration, few holders, bot bundles, large creator holdings, creator selling or a history of dead launches. It updates every 15 minutes as those numbers change.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/elysium-gas-fees/"><b>Elysium gas fees: what a trade actually costs</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a><a class="card-l" href="/learn/elysium-launchpads-compared/"><b>Elysium launchpads compared: Boxa, ElysPump, Kleos, ArkhamPad, Ascend and more</b></a><a class="card-l" href="/learn/bridge-hype-to-elysium/"><b>How to get HYPE onto Elysium (bridge guide)</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=14">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Bot clusters on memecoins: what the % means and how to use it", "description": "What 'X% of supply in bot clusters' means on ElyScreener, how same-block bundle buys are detected on Elysium, and how to trade around them.", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "ElyScreener"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/bot-clusters-explained/"}</script>
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Bot clusters on memecoins: what the % means and how to use it", "description": "What 'X% of supply in bot clusters' means on ElyScreener, how same-block bundle buys are detected on Elysium, and how to trade around them.", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/bot-clusters-explained/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Bot clusters on memecoins: what the % means and how to use it", "item": "https://elyscreener.com/learn/bot-clusters-explained/"}]}]}</script>
 </head>
 <body>
 <header class="bar"><div class="bar-in">
@@ -30,17 +30,17 @@
   <a class="connect" href="/">Open the screener</a>
 </div></header>
 <main class="doc">
-<h1>Bot clusters on memecoins: what the % means and how to use it</h1><p class="meta">ElyScreener · November 3, 2026</p>
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Bot clusters on memecoins: what the % means and how to use it</h1><p class="meta">ElyScreener · November 3, 2026</p>
 <p>Every coin page on ElyScreener shows a line like <strong>"6.2% of supply in 3 bot clusters · 14 wallets bought in the same block"</strong>. Here's exactly what it measures.</p>
 <h2>The signal</h2>
 <p>When a human buys a new coin, their transaction lands in some block on its own. When a bot (or one person running many wallets) buys, it typically sends <em>several wallets' buys in the same block</em> — a bundle — so they all get in before anyone else can react.</p>
 <p>So we look at every buy of a coin and group them by block. Any block with buys from <strong>two or more different wallets</strong> is a bundle; the wallets in it are a <em>cluster</em>. We then add up how much of the coin's circulating supply those wallets hold right now.</p>
 <h2>Reading the number</h2>
-<table><tr><th>Cluster share</th><th>Read it as</th></tr>
+<div class="tw"><table><tr><th>Cluster share</th><th>Read it as</th></tr>
 <tr><td>under 10%</td><td>Mostly organic. Normal for a coin that has been trading a while.</td></tr>
 <tr><td>10–20%</td><td>Some bundling at launch. Watch the biggest cluster.</td></tr>
 <tr><td>20–40%</td><td>Heavy bundling. The bundlers can crash the chart when they exit.</td></tr>
-<tr><td>over 40%</td><td>The coin is effectively controlled by the bundle. Treat as a trap unless you know who holds it.</td></tr></table>
+<tr><td>over 40%</td><td>The coin is effectively controlled by the bundle. Treat as a trap unless you know who holds it.</td></tr></table></div>
 <p><strong>Biggest cluster</strong> matters as much as the total: three clusters of 2% each are three independent bots; one cluster of 6% is one actor who can dump 6% at once.</p>
 <h2>What it doesn't catch</h2>
 <ul>
@@ -51,7 +51,7 @@
 <h2>How we compute it</h2>
 <p>From the chain: every Swap event on the coin's pool (trader, block, side) and every Transfer (current balances). Pool and burn addresses are excluded from circulating supply. The same data drives the chart and the trade list, so the three always agree.</p>
 <p>Related: <a href="/learn/how-to-buy-coins-on-elysium/">buying safely on Elysium</a>.</p>
-<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/what-is-elysium/"><b>What is Elysium? Kinetiq's Hyperliquid L2 explained</b></a><a class="card-l" href="/learn/elysium-mainnet-launch/"><b>Elysium mainnet launch: what happens on November 9, 2026</b></a><a class="card-l" href="/learn/add-elysium-to-metamask/"><b>How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a></div></div>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/find-new-elysium-memecoins-early/"><b>Find New Elysium Memecoins Early: A Practical 7-Step Workflow</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a><a class="card-l" href="/learn/tokenized-stocks-on-elysium/"><b>Tokenized Stocks on Elysium: eNVDA, Stock Memes and Risks</b></a><a class="card-l" href="/learn/elysium-gas-fees/"><b>Elysium gas fees: what a trade actually costs</b></a></div></div>
 </main>
 <footer class="foot">
   <div class="foot-in">

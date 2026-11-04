@@ -812,3 +812,7 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 .pf-fine{color:var(--dim);font:500 12px/1.5 var(--f);margin:10px 0 0;text-align:center}
 .pf-done{text-align:center;padding:24px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}.pf-done span{font-size:38px}.pf-done b{font:800 20px var(--f)}.pf-done p{color:var(--mut);margin:0;max-width:46ch}.pf-done code{color:var(--dim);font:500 12px var(--mono)}.pf-done a{margin-top:8px;color:var(--pink);font-weight:700}
 @media (max-width:760px){.hrow .bst span{display:none}.hrow .bst{padding:2px 4px}}
+.doc .lead{font-size:17.5px;color:var(--ink)}.doc .lead strong{font-weight:600}
+.doc .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 18px}.doc .tw table{margin:0;min-width:480px}
+.doc .crumb{font-size:13px;color:var(--dim);margin:0 0 10px}.doc .crumb a{color:var(--mut);font-weight:500}
+.doc code{overflow-wrap:anywhere;word-break:break-word}.doc p,.doc li{overflow-wrap:anywhere}

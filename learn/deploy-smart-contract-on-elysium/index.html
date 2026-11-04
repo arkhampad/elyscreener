@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deploy a Smart Contract on Elysium with Foundry and Hardhat — ElyScreener</title>
+<meta name="description" content="Deploy a smart contract on Elysium with Foundry or Hardhat: testnet chain ID 99801, RPC, config snippets, faucet and gotchas like no mempool or trace_*.">
+<link rel="canonical" href="https://elyscreener.com/learn/deploy-smart-contract-on-elysium/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Deploy a Smart Contract on Elysium with Foundry and Hardhat">
+<meta property="og:description" content="Deploy a smart contract on Elysium with Foundry or Hardhat: testnet chain ID 99801, RPC, config snippets, faucet and gotchas like no mempool or trace_*.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png">
+<meta property="og:url" content="https://elyscreener.com/learn/deploy-smart-contract-on-elysium/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Deploy a Smart Contract on Elysium with Foundry and Hardhat", "description": "Deploy a smart contract on Elysium with Foundry or Hardhat: testnet chain ID 99801, RPC, config snippets, faucet and gotchas like no mempool or trace_*.", "datePublished": "2026-11-04", "dateModified": "2026-11-04", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/deploy-smart-contract-on-elysium/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Deploy a Smart Contract on Elysium with Foundry and Hardhat", "item": "https://elyscreener.com/learn/deploy-smart-contract-on-elysium/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the Elysium testnet chain ID?", "acceptedAnswer": {"@type": "Answer", "text": "99801. The RPC is https://testnet-rpc.elysium.kinetiq.xyz. Mainnet uses chain ID 99901."}}, {"@type": "Question", "name": "Does Foundry work on Elysium?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Elysium runs stock ArbOS, so forge, cast and anvil-based workflows work with the Elysium RPC and no code changes."}}, {"@type": "Question", "name": "Can I deploy Solidity contracts to Elysium without changes?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Solidity and Vyper compile unchanged. The differences are operational: no mempool, debug-only tracing and HYPE for gas."}}, {"@type": "Question", "name": "Why does my pending transaction filter return nothing on Elysium?", "acceptedAnswer": {"@type": "Answer", "text": "Elysium has no observable public mempool. Pending filters return nothing, so rely on block inclusion and transaction receipts."}}, {"@type": "Question", "name": "Does Elysium support trace_transaction?", "acceptedAnswer": {"@type": "Answer", "text": "No. Use debug_traceTransaction and other debug_* methods for tracing."}}, {"@type": "Question", "name": "What do I pay gas in on Elysium?", "acceptedAnswer": {"@type": "Answer", "text": "HYPE, bridged 1:1 from HyperEVM. Testnet gas price has been around 0.01 gwei."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Deploy a Smart Contract on Elysium with Foundry and Hardhat</h1><p class="meta">ElyScreener · November 4, 2026</p>
+<p class="lead"><strong>To deploy a smart contract on Elysium, point Foundry or Hardhat at the testnet RPC <code>https://testnet-rpc.elysium.kinetiq.xyz</code> with chain ID <code>99801</code>, fund your deployer with testnet HYPE for gas, and deploy as you would on any EVM chain. Elysium runs stock ArbOS, so Solidity and Vyper compile unchanged.</strong></p>
+
+<p>This guide is for developers. It covers network settings, a minimal Foundry and Hardhat setup, verifying your deployment, and the few places where Elysium behaves differently from Ethereum. If you need background first, read <a href="/learn/elysium-tech-stack-arbitrum-orbit/">Elysium's tech stack</a>.</p>
+
+<h2>What are the Elysium network settings?</h2>
+<div class="tw"><table>
+<tr><th>Setting</th><th>Testnet</th><th>Mainnet</th></tr>
+<tr><td>Chain ID</td><td>99801</td><td>99901</td></tr>
+<tr><td>RPC</td><td>https://testnet-rpc.elysium.kinetiq.xyz</td><td>Official RPC to be published by Kinetiq</td></tr>
+<tr><td>Gas token</td><td>HYPE (testnet)</td><td>HYPE</td></tr>
+<tr><td>Explorer</td><td>elysium.kinetiq.xyz/testnet-explorer</td><td>Check Kinetiq's announcements</td></tr>
+<tr><td>Parent chain</td><td>HyperEVM testnet (998)</td><td>HyperEVM mainnet (999)</td></tr>
+</table></div>
+<p>Community-run mainnet RPCs such as <code>https://rpc-live.elysp.com</code> and <code>https://rpc-live.boxa.club</code> are in use, but for production deployments wait for and prefer the official Kinetiq endpoint. Third-party RPCs can rate-limit or go down.</p>
+
+<h2>How do I get testnet HYPE?</h2>
+<p>Your deployer wallet needs testnet HYPE for gas. Follow our <a href="/learn/elysium-testnet-faucet-guide/">Elysium testnet faucet guide</a> for the current faucet and bridging steps. Testnet gas price has been around 0.01 gwei, so a small amount covers many deployments. Add the network to your wallet with <a href="/learn/add-elysium-to-metamask/">this MetaMask guide</a> if you also want to test from a browser.</p>
+
+<h2>How do I deploy on Elysium with Foundry?</h2>
+<ol>
+<li>Install Foundry and create a project with <code>forge init my-elysium-app</code>.</li>
+<li>Add the RPC to <code>foundry.toml</code> under <code>[rpc_endpoints]</code> as <code>elysium_testnet = "https://testnet-rpc.elysium.kinetiq.xyz"</code>.</li>
+<li>Keep your key out of the repo. Export it in your shell as <code>PRIVATE_KEY</code>, or better, import it into a Foundry keystore with <code>cast wallet import deployer --interactive</code>.</li>
+<li>Check the connection: <code>cast chain-id --rpc-url elysium_testnet</code> should return <code>99801</code>.</li>
+<li>Deploy: <code>forge create src/Counter.sol:Counter --rpc-url elysium_testnet --account deployer --broadcast</code>.</li>
+<li>For scripted deploys, use <code>forge script script/Deploy.s.sol --rpc-url elysium_testnet --account deployer --broadcast</code>.</li>
+</ol>
+<p>Forge prints the deployed address and transaction hash. Paste the hash into the testnet explorer to confirm.</p>
+
+<h2>How do I deploy on Elysium with Hardhat?</h2>
+<ol>
+<li>Create a project with <code>npx hardhat init</code>.</li>
+<li>In <code>hardhat.config</code>, add a network entry: <code>elysiumTestnet: { url: "https://testnet-rpc.elysium.kinetiq.xyz", chainId: 99801, accounts: [process.env.PRIVATE_KEY] }</code>.</li>
+<li>Load the key from an environment file that is in <code>.gitignore</code>, never hard-coded.</li>
+<li>Compile with <code>npx hardhat compile</code>.</li>
+<li>Deploy with your script or Ignition module: <code>npx hardhat ignition deploy ./ignition/modules/Counter.js --network elysiumTestnet</code>.</li>
+</ol>
+<p>viem and ethers also work as-is. In viem, define a custom chain with <code>id: 99801</code>, a HYPE native currency with 18 decimals, and the RPC URL above.</p>
+
+<h2>What is different about Elysium for developers?</h2>
+<p>Elysium is an Arbitrum Orbit chain running stock ArbOS, so most things behave like Arbitrum. A few points catch people out:</p>
+<ul>
+<li><strong>No observable mempool.</strong> There is a single sequencer and no public mempool. Pending-transaction filters return nothing. Do not build logic that watches pending transactions; wait for block inclusion and use receipts.</li>
+<li><strong>Ordering by priority fee.</strong> Within a block, transactions are ordered by priority fee with no privileged lanes. If timing matters, set a priority fee rather than relying on submission order.</li>
+<li><strong>Tracing via <code>debug_*</code> only.</strong> Use <code>debug_traceTransaction</code> and related calls. <code>trace_*</code> methods are not available, so tools that depend on them need configuring.</li>
+<li><strong>Gas in HYPE.</strong> Fees are paid in HYPE, bridged 1:1 from HyperEVM. Your scripts should read the native balance, not an ERC-20.</li>
+<li><strong>Fast blocks.</strong> Testnet blocks arrived about every 0.25 to 0.32 s. Do not use block numbers as a stand-in for wall-clock time; use <code>block.timestamp</code>.</li>
+<li><strong>Arbitrum-style L1 references.</strong> As on other Orbit chains, <code>block.number</code> inside a contract may not mean what you expect. Check Arbitrum's documentation on block numbers before relying on it.</li>
+<li><strong>Withdrawals take time.</strong> Moving assets back to HyperEVM is optimistic and finalizes after a challenge period. Design user flows with that delay in mind.</li>
+</ul>
+<p>Arbitrum's own <a href="https://docs.arbitrum.io" target="_blank" rel="noopener">developer docs</a> are the best reference for Orbit-specific behaviour, since Elysium does not modify ArbOS.</p>
+
+<h2>How do I check that my deployment worked?</h2>
+<ul>
+<li><strong>Read the code back.</strong> Run <code>cast code YOUR_ADDRESS --rpc-url elysium_testnet</code>. An empty result means nothing was deployed at that address.</li>
+<li><strong>Call a view function.</strong> For the default counter, <code>cast call YOUR_ADDRESS "number()(uint256)" --rpc-url elysium_testnet</code> should return 0.</li>
+<li><strong>Check the receipt.</strong> A status of 1 means success. If it failed, trace it with <code>cast run TX_HASH --rpc-url elysium_testnet</code>, which uses debug tracing under the hood.</li>
+<li><strong>Look it up on the explorer.</strong> The testnet explorer shows the creation transaction, gas used and any events.</li>
+</ul>
+<p>If a deploy hangs, it is usually a wrong chain ID, an empty deployer balance or an RPC rate limit. Check those three before anything else.</p>
+
+<h2>Can I use HyperCore from my contract?</h2>
+<p>Not yet. A precompile for reading HyperCore market data and an <code>ElysiumCoreWriter</code> predeploy for routing trade-only orders are planned for an ArbOS upgrade about four weeks after mainnet. Wrap those calls behind an interface now and plug in the official addresses later. Our <a href="/learn/elysium-hypercore-integration/">HyperCore integration guide</a> explains the design.</p>
+
+<h2>How do I move to mainnet?</h2>
+<ol>
+<li>Run your full test suite and a dry run on testnet first.</li>
+<li>Switch the chain ID to <code>99901</code> and use the official mainnet RPC once Kinetiq publishes it.</li>
+<li>Fund the deployer with real HYPE bridged from HyperEVM. See <a href="/learn/bridge-hype-to-elysium/">bridging HYPE to Elysium</a>.</li>
+<li>Deploy, verify on the explorer, and transfer ownership to a multisig if your contract has admin roles.</li>
+</ol>
+<p>Once your token or app has on-chain activity, it will show up on <a href="/">ElyScreener</a> automatically. Launchpads and projects can also use <a href="/embed/">embeddable charts</a> on their own sites. Real funds mean real risk: audit what you can and never deploy untested code holding user money.</p>
+
+<h2>FAQ</h2>
+<h3>What is the Elysium testnet chain ID?</h3><p>99801. The RPC is https://testnet-rpc.elysium.kinetiq.xyz. Mainnet uses chain ID 99901.</p>
+<h3>Does Foundry work on Elysium?</h3><p>Yes. Elysium runs stock ArbOS, so forge, cast and anvil-based workflows work with the Elysium RPC and no code changes.</p>
+<h3>Can I deploy Solidity contracts to Elysium without changes?</h3><p>Yes. Solidity and Vyper compile unchanged. The differences are operational: no mempool, debug-only tracing and HYPE for gas.</p>
+<h3>Why does my pending transaction filter return nothing on Elysium?</h3><p>Elysium has no observable public mempool. Pending filters return nothing, so rely on block inclusion and transaction receipts.</p>
+<h3>Does Elysium support trace_transaction?</h3><p>No. Use debug_traceTransaction and other debug_* methods for tracing.</p>
+<h3>What do I pay gas in on Elysium?</h3><p>HYPE, bridged 1:1 from HyperEVM. Testnet gas price has been around 0.01 gwei.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/add-elysium-to-metamask/"><b>How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)</b></a><a class="card-l" href="/learn/elysium-testnet-faucet-guide/"><b>Elysium testnet faucet: how to get test HYPE</b></a><a class="card-l" href="/learn/hyperliquid-hyperevm-elysium/"><b>Hyperliquid vs HyperEVM vs Elysium: what's the difference?</b></a><a class="card-l" href="/learn/elysium-tech-stack-arbitrum-orbit/"><b>Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

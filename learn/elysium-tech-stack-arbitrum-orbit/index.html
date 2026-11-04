@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM — ElyScreener</title>
+<meta name="description" content="The Elysium tech stack: Arbitrum Orbit, ArbOS 51, AnyTrust data, block times, gas and chain IDs, compared side by side with HyperEVM, Base and Solana.">
+<link rel="canonical" href="https://elyscreener.com/learn/elysium-tech-stack-arbitrum-orbit/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM">
+<meta property="og:description" content="The Elysium tech stack: Arbitrum Orbit, ArbOS 51, AnyTrust data, block times, gas and chain IDs, compared side by side with HyperEVM, Base and Solana.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png">
+<meta property="og:url" content="https://elyscreener.com/learn/elysium-tech-stack-arbitrum-orbit/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM", "description": "The Elysium tech stack: Arbitrum Orbit, ArbOS 51, AnyTrust data, block times, gas and chain IDs, compared side by side with HyperEVM, Base and Solana.", "datePublished": "2026-11-04", "dateModified": "2026-11-04", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/elysium-tech-stack-arbitrum-orbit/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM", "item": "https://elyscreener.com/learn/elysium-tech-stack-arbitrum-orbit/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Elysium an Arbitrum chain?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Elysium is an Arbitrum Orbit chain running Nitro on ArbOS 51. Unlike most Orbit chains, it settles to HyperEVM instead of Ethereum."}}, {"@type": "Question", "name": "What is Elysium's block time?", "acceptedAnswer": {"@type": "Answer", "text": "The design target is 100-200 ms. On testnet, observed block times were around 0.25-0.32 seconds."}}, {"@type": "Question", "name": "What is the Elysium chain ID?", "acceptedAnswer": {"@type": "Answer", "text": "The mainnet chain ElyScreener reads is 99901. The testnet chain ID is 99801. The parent HyperEVM mainnet is 999."}}, {"@type": "Question", "name": "Does Elysium use a data availability layer?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, AnyTrust. A committee stores data and posts certificates to HyperEVM, with a fallback to posting full data if the committee is unavailable."}}, {"@type": "Question", "name": "Can I use Hardhat or Foundry on Elysium?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Elysium runs stock ArbOS, so Solidity and Vyper compile unchanged and Foundry, Hardhat, viem and ethers all work."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM</h1><p class="meta">ElyScreener · November 4, 2026</p>
+<p class="lead"><strong>Elysium is an Arbitrum Orbit Layer-2 running Nitro on ArbOS 51 that settles to HyperEVM, Hyperliquid's EVM layer. It uses AnyTrust for data availability, HYPE as its gas token, and targets 100-200 ms blocks with 300 Mgas/s of execution. It is operated with Conduit and built by Kinetiq.</strong></p>
+
+<p>This page is for builders, researchers and curious traders who want the Elysium tech stack in one place: what it runs on, how fast it is, what it costs, and how it compares to chains you already know. If you only need the basics, start with <a href="/learn/what-is-elysium/">what Elysium is</a>.</p>
+
+<h2>What is an Arbitrum Orbit chain?</h2>
+<p>Arbitrum Orbit is a framework for launching your own chain using Arbitrum's Nitro software. An Orbit chain can settle to Ethereum, to an Arbitrum chain, or to another EVM chain. Elysium picks <strong>HyperEVM</strong> as its parent. That makes it a Layer-2 on top of Hyperliquid's EVM rather than on top of Ethereum.</p>
+<p>Because Elysium runs stock ArbOS, Solidity and Vyper contracts compile unchanged, and standard tools like Foundry, Hardhat, viem and ethers work as expected. See <a href="/learn/deploy-smart-contract-on-elysium/">deploying a contract on Elysium</a> for a walkthrough.</p>
+
+<h2>Why does Elysium settle to HyperEVM?</h2>
+<p>HyperEVM deliberately keeps its blocks small, roughly 1 second blocks with 3M gas each. That protects HyperCore, Hyperliquid's trading engine, from being slowed by heavy EVM workloads. The downside is limited room for busy apps. Elysium exists to give trading apps, launchpads and market-making AMMs more space, while staying inside the Hyperliquid ecosystem and paying gas in HYPE. For the relationship between all three layers, read <a href="/learn/hyperliquid-hyperevm-elysium/">Hyperliquid, HyperEVM and Elysium</a>.</p>
+
+<h2>What are the core specs?</h2>
+<div class="tw"><table>
+<tr><th>Spec</th><th>Elysium</th></tr>
+<tr><td>Framework</td><td>Arbitrum Orbit, Nitro, ArbOS 51</td></tr>
+<tr><td>Parent chain</td><td>HyperEVM (mainnet chain ID 999, testnet 998)</td></tr>
+<tr><td>Chain ID</td><td>Mainnet 99901 (what ElyScreener reads), testnet 99801</td></tr>
+<tr><td>Block time</td><td>Design target 100-200 ms; testnet observed about 0.25-0.32 s</td></tr>
+<tr><td>Execution target</td><td>300 Mgas/s</td></tr>
+<tr><td>Gas token</td><td>HYPE, bridged 1:1, no wrapper</td></tr>
+<tr><td>Testnet gas price</td><td>About 0.01 gwei</td></tr>
+<tr><td>Data availability</td><td>AnyTrust committee, fallback to full data on HyperEVM</td></tr>
+<tr><td>Sequencing</td><td>Single sequencer, no public mempool, priority-fee ordering</td></tr>
+<tr><td>Operator</td><td>Kinetiq, with Conduit</td></tr>
+</table></div>
+
+<h2>How does AnyTrust data availability work?</h2>
+<p>On a classic rollup, all transaction data is posted to the parent chain, which is secure but costly. With AnyTrust, a Data Availability Committee stores the data and signs a compact certificate that gets posted to HyperEVM instead. If the committee cannot provide signatures, the chain falls back to posting full data to HyperEVM. It keeps running, it just becomes more expensive. This is a big reason testnet gas stayed around 0.01 gwei. More on costs in <a href="/learn/elysium-gas-fees/">Elysium gas fees</a>.</p>
+
+<h2>How are transactions ordered?</h2>
+<p>Elysium launches with one sequencer and no public mempool. Within a block, transactions are ordered by priority fee, with no privileged lanes. For developers this has a practical effect: pending-transaction filters return nothing, so apps should rely on block inclusion rather than watching a mempool. Tracing is available through <code>debug_*</code> methods only; <code>trace_*</code> is not supported.</p>
+<p>If the sequencer censors a user, forced inclusion through the delayed inbox on HyperEVM provides a fallback. Validation is permissioned at launch, with permissionless fraud proofs via Arbitrum BoLD planned. The full risk picture is in <a href="/learn/is-elysium-safe/">Is Elysium safe?</a></p>
+
+<h2>What should developers know before deploying?</h2>
+<ul>
+<li><strong>Testnet first.</strong> Use chain ID 99801 and the public RPC <code>https://testnet-rpc.elysium.kinetiq.xyz</code>, with the explorer at elysium.kinetiq.xyz/testnet-explorer. Free test HYPE is covered in the <a href="/learn/elysium-testnet-faucet-guide/">testnet faucet guide</a>.</li>
+<li><strong>Mainnet RPCs.</strong> Community endpoints such as <code>https://rpc-live.elysp.com</code> and <code>https://rpc-live.boxa.club</code> are in use. Kinetiq is expected to publish an official mainnet RPC, so swap to it once available.</li>
+<li><strong>No mempool tricks.</strong> Do not build logic that depends on seeing pending transactions. Confirm by receipt.</li>
+<li><strong>Short blocks.</strong> Timestamps advance quickly, so avoid assumptions copied from 12-second Ethereum blocks.</li>
+</ul>
+<h2>How do bridging and withdrawals work?</h2>
+<ul>
+<li><strong>Canonical bridge:</strong> built on Arbitrum Orbit gateways for HyperEVM ERC-20s and HYPE.</li>
+<li><strong>Mirror bridge:</strong> lets Elysium-native tokens reach HyperEVM and HyperCore.</li>
+<li><strong>Withdrawals:</strong> optimistic, finalizing after a challenge period.</li>
+</ul>
+<p>Step-by-step instructions are in <a href="/learn/bridge-hype-to-elysium/">bridging HYPE to Elysium</a>.</p>
+
+<h2>What is coming with the HyperCore upgrade?</h2>
+<p>A planned ArbOS upgrade, about four weeks after the November 9, 2026 mainnet, adds two pieces. First, a precompile to read live HyperCore market data at around 70 ms granularity and 150-350 ms freshness. Second, an <code>ElysiumCoreWriter</code> predeploy so contracts can route trade-only orders to a user's HyperCore account in around 100-200 ms. The data is attested by the sequencer. This is not live at launch.</p>
+
+<h2>How does Elysium compare to other chains?</h2>
+<p>The table below uses only figures we can stand behind. Where a number is not part of our verified facts, we leave it general rather than guess.</p>
+<div class="tw"><table>
+<tr><th>Chain</th><th>Type</th><th>Block time</th><th>Gas token</th><th>Settles to</th></tr>
+<tr><td>Elysium</td><td>Arbitrum Orbit L2</td><td>Target 100-200 ms (testnet ~0.25-0.32 s)</td><td>HYPE</td><td>HyperEVM</td></tr>
+<tr><td>HyperEVM</td><td>EVM layer of Hyperliquid</td><td>About 1 s, 3M gas per block</td><td>HYPE</td><td>Part of Hyperliquid L1</td></tr>
+<tr><td>Base</td><td>Ethereum L2 (OP Stack)</td><td>Check Base docs</td><td>ETH</td><td>Ethereum</td></tr>
+<tr><td>Robinhood Chain</td><td>Arbitrum-based L2</td><td>Check official docs</td><td>Check official docs</td><td>Check official docs</td></tr>
+<tr><td>Solana</td><td>Layer-1, non-EVM</td><td>Sub-second slots</td><td>SOL</td><td>Not applicable</td></tr>
+</table></div>
+<p>The key difference: Elysium is the only one in this list built to sit next to Hyperliquid's order books, paying gas in HYPE and planning native access to HyperCore data.</p>
+
+<h2>What does this mean for traders?</h2>
+<p>Fast blocks and cheap gas make it practical to launch and trade thousands of small coins. ElyScreener tracked about 4,200 coins across Elysium launchpads as of November 4, 2026. Speed cuts both ways, though: bots can buy in the very first block. That is why the <a href="/">ElyScreener live screener</a> flags bot bundles, where three or more wallets buy in the same block. Trade carefully, and never with funds you cannot lose.</p>
+
+<h2>FAQ</h2>
+<h3>Is Elysium an Arbitrum chain?</h3><p>Yes. Elysium is an Arbitrum Orbit chain running Nitro on ArbOS 51. Unlike most Orbit chains, it settles to HyperEVM instead of Ethereum.</p>
+<h3>What is Elysium's block time?</h3><p>The design target is 100-200 ms. On testnet, observed block times were around 0.25-0.32 seconds.</p>
+<h3>What is the Elysium chain ID?</h3><p>The mainnet chain ElyScreener reads is 99901. The testnet chain ID is 99801. The parent HyperEVM mainnet is 999.</p>
+<h3>Does Elysium use a data availability layer?</h3><p>Yes, AnyTrust. A committee stores data and posts certificates to HyperEVM, with a fallback to posting full data if the committee is unavailable.</p>
+<h3>Can I use Hardhat or Foundry on Elysium?</h3><p>Yes. Elysium runs stock ArbOS, so Solidity and Vyper compile unchanged and Foundry, Hardhat, viem and ethers all work.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/kinetiq-elysium-vs-vulcan-forged-elysium/"><b>Kinetiq Elysium vs Vulcan Forged Elysium: Which Is Which?</b></a><a class="card-l" href="/learn/elysium-launchpads-compared/"><b>Elysium launchpads compared: Boxa, ElysPump, Kleos, ArkhamPad, Ascend and more</b></a><a class="card-l" href="/learn/is-elysium-safe/"><b>Is Elysium Safe? Security Model and Risks for Traders (2026)</b></a><a class="card-l" href="/learn/what-is-elysium/"><b>What is Elysium? Kinetiq's Hyperliquid L2 explained</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

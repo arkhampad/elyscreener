@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elysium HyperCore Integration: Order Books, CoreWriter, Timeline — ElyScreener</title>
+<meta name="description" content="Elysium HyperCore integration explained: how contracts will read Hyperliquid order books and route orders via ElysiumCoreWriter, plus timeline and limits.">
+<link rel="canonical" href="https://elyscreener.com/learn/elysium-hypercore-integration/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Elysium HyperCore Integration: Order Books, CoreWriter, Timeline">
+<meta property="og:description" content="Elysium HyperCore integration explained: how contracts will read Hyperliquid order books and route orders via ElysiumCoreWriter, plus timeline and limits.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png">
+<meta property="og:url" content="https://elyscreener.com/learn/elysium-hypercore-integration/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Elysium HyperCore Integration: Order Books, CoreWriter, Timeline", "description": "Elysium HyperCore integration explained: how contracts will read Hyperliquid order books and route orders via ElysiumCoreWriter, plus timeline and limits.", "datePublished": "2026-11-04", "dateModified": "2026-11-04", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/elysium-hypercore-integration/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Elysium HyperCore Integration: Order Books, CoreWriter, Timeline", "item": "https://elyscreener.com/learn/elysium-hypercore-integration/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Can Elysium contracts read Hyperliquid prices?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, after the planned upgrade. A precompile will return live HyperCore market data with about 70 ms granularity and 150 to 350 ms freshness, attested by the sequencer."}}, {"@type": "Question", "name": "What is ElysiumCoreWriter?", "acceptedAnswer": {"@type": "Answer", "text": "A predeployed contract on Elysium that lets other contracts send trade-only orders to the user's HyperCore account, landing in about 100 to 200 ms."}}, {"@type": "Question", "name": "Is HyperCore integration live at Elysium mainnet?", "acceptedAnswer": {"@type": "Answer", "text": "No. Mainnet launches November 9, 2026 without it. The integration is planned for an ArbOS upgrade about four weeks later."}}, {"@type": "Question", "name": "Does Elysium HyperCore integration need an oracle?", "acceptedAnswer": {"@type": "Answer", "text": "No external oracle is needed for HyperCore data. The trade-off is that the data is attested by Elysium's sequencer."}}, {"@type": "Question", "name": "Can I move funds to HyperCore with ElysiumCoreWriter?", "acceptedAnswer": {"@type": "Answer", "text": "It is designed for trade-only orders. Moving tokens between Elysium, HyperEVM and HyperCore uses the canonical bridge and the mirror bridge."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Elysium HyperCore Integration: Order Books, CoreWriter, Timeline</h1><p class="meta">ElyScreener · November 4, 2026</p>
+<p class="lead"><strong>Elysium's HyperCore integration will let smart contracts on Elysium read live Hyperliquid market data through a precompile and send trade orders to a user's HyperCore account through a predeploy called ElysiumCoreWriter. It is not live at mainnet on November 9, 2026. Kinetiq plans to ship it in an ArbOS upgrade roughly four weeks after mainnet.</strong></p>
+
+<p>This is the feature that makes Elysium more than "a faster HyperEVM". Below we explain what HyperCore is, how the two pieces work, what builders can do with them, and where the limits are.</p>
+
+<h2>What is HyperCore, and why connect Elysium to it?</h2>
+<p>Hyperliquid has two parts. <strong>HyperCore</strong> is the high-performance engine that runs Hyperliquid's on-chain order books for perps and spot. <strong>HyperEVM</strong> is the EVM environment beside it, where Solidity contracts run. Elysium is a Layer-2 that settles to HyperEVM. Our <a href="/learn/hyperliquid-hyperevm-elysium/">Hyperliquid, HyperEVM and Elysium explainer</a> covers how the three fit together.</p>
+<p>Most of the deep liquidity in the Hyperliquid ecosystem sits on HyperCore's order books. An app on Elysium that can see those books and place orders on them can build products that a standalone AMM chain cannot. That is the point of the integration.</p>
+
+<h2>How will Elysium contracts read Hyperliquid order books?</h2>
+<p>Through a <strong>precompile</strong>: a built-in contract address that returns HyperCore market data when called, the same way Ethereum precompiles return hashes or signature checks.</p>
+<ul>
+<li><strong>Granularity:</strong> about 70 ms. Data is updated in roughly 70 ms steps.</li>
+<li><strong>Freshness:</strong> about 150 to 350 ms behind HyperCore when your contract reads it.</li>
+<li><strong>Trust model:</strong> the data is attested by Elysium's sequencer. Your contract trusts that the sequencer reported HyperCore's state honestly.</li>
+</ul>
+<p>For a contract, it looks like a normal view call. No oracle network, no keeper bot pushing prices. That cuts cost and latency for any app that needs a live Hyperliquid price.</p>
+
+<h2>How will contracts route orders to HyperCore?</h2>
+<p>Through <strong>ElysiumCoreWriter</strong>, a contract pre-deployed at a fixed address on Elysium. A contract calls it to send a trade-only order to the user's own HyperCore account.</p>
+<ul>
+<li><strong>Trade-only:</strong> the writer is for placing trades, not for arbitrary account actions.</li>
+<li><strong>User's account:</strong> orders go to the HyperCore account of the user, not into a shared pool controlled by the app.</li>
+<li><strong>Latency:</strong> about 100 to 200 ms from the Elysium call to the order on HyperCore.</li>
+</ul>
+<p>Put the two together and an Elysium contract can read a price, decide, and place an order on Hyperliquid in well under a second. Exact interfaces, address and permission rules will be published by Kinetiq with the upgrade. Until then, treat any code samples you see as unofficial.</p>
+
+<h2>When will HyperCore integration go live on Elysium?</h2>
+<div class="tw"><table>
+<tr><th>Milestone</th><th>Date</th><th>HyperCore access</th></tr>
+<tr><td>Public testnet</td><td>September 22, 2026</td><td>No</td></tr>
+<tr><td>Mainnet announced</td><td>October 19, 2026</td><td>No</td></tr>
+<tr><td>Mainnet launch</td><td>November 9, 2026</td><td>No</td></tr>
+<tr><td>Planned ArbOS upgrade</td><td>About 4 weeks after mainnet</td><td>Read precompile and ElysiumCoreWriter</td></tr>
+</table></div>
+<p>"About four weeks" is a plan, not a promise. Chain upgrades slip. Follow the <a href="/learn/elysium-mainnet-launch/">mainnet launch page</a> and Kinetiq's own <a href="https://kinetiq.xyz" target="_blank" rel="noopener">official site</a> for the confirmed date.</p>
+
+<h2>What will HyperCore integration enable?</h2>
+<p>Several product types become practical once contracts can see and trade on HyperCore:</p>
+<ul>
+<li><strong>Perps-aware AMMs.</strong> An AMM on Elysium can price its pool off Hyperliquid's live order book instead of only its own reserves. That can reduce how much arbitrageurs extract from liquidity providers.</li>
+<li><strong>Hedging.</strong> A market maker or LP vault can hold spot exposure on Elysium and hedge it with a perp on HyperCore automatically, from the same contract logic.</li>
+<li><strong>Vaults and structured products.</strong> Strategy vaults can run rules like "buy on Elysium, short on HyperCore" without an off-chain bot holding keys.</li>
+<li><strong>Smarter launchpads.</strong> Pads could use HyperCore prices for pricing logic or protective features. Whether any pad does this is up to each team.</li>
+<li><strong>Better data for traders.</strong> Apps and screeners can show HyperCore context next to Elysium pools.</li>
+</ul>
+<p>None of these exist on day one. Expect early versions to appear in the weeks after the upgrade, and expect early versions to have bugs.</p>
+
+<h2>What are the limits?</h2>
+<ul>
+<li><strong>Not at launch.</strong> Anything that claims HyperCore routing before the upgrade is not using this feature.</li>
+<li><strong>Sequencer-attested data.</strong> The precompile's numbers come through Elysium's single sequencer. That is a trust assumption on top of Hyperliquid itself. Read <a href="/learn/is-elysium-safe/">is Elysium safe</a> for the wider security model.</li>
+<li><strong>Not real-time.</strong> 150 to 350 ms freshness is fast, but a contract will not see the exact current book. High-frequency strategies must account for that gap.</li>
+<li><strong>Trade-only writes.</strong> ElysiumCoreWriter places trades. It is not a general bridge for moving funds; token movements still go through the canonical bridge or the mirror bridge.</li>
+<li><strong>Async by nature.</strong> An order sent to HyperCore lands 100 to 200 ms later. A contract cannot assume a fill inside the same Elysium transaction.</li>
+</ul>
+
+<h2>What does this mean for traders on ElyScreener?</h2>
+<p>Short term, nothing changes. Elysium coins trade in pools on Elysium, and <a href="/">ElyScreener</a> shows those pools live. After the upgrade, watch for new pools and vaults that advertise HyperCore hedging, and check them like any other contract. Our <a href="/learn/elysium-ecosystem-overview/">ecosystem overview</a> will track which apps adopt it. A new feature is not a safety guarantee, and no app using it can promise returns.</p>
+
+<div class="note"><p>For builders: develop and test your normal contract logic now on testnet. Keep the HyperCore read and write calls behind an interface so you can plug in the official addresses when the upgrade ships.</p></div>
+
+<h2>FAQ</h2>
+<h3>Can Elysium contracts read Hyperliquid prices?</h3><p>Yes, after the planned upgrade. A precompile will return live HyperCore market data with about 70 ms granularity and 150 to 350 ms freshness, attested by the sequencer.</p>
+<h3>What is ElysiumCoreWriter?</h3><p>A predeployed contract on Elysium that lets other contracts send trade-only orders to the user's HyperCore account, landing in about 100 to 200 ms.</p>
+<h3>Is HyperCore integration live at Elysium mainnet?</h3><p>No. Mainnet launches November 9, 2026 without it. The integration is planned for an ArbOS upgrade about four weeks later.</p>
+<h3>Does Elysium HyperCore integration need an oracle?</h3><p>No external oracle is needed for HyperCore data. The trade-off is that the data is attested by Elysium's sequencer.</p>
+<h3>Can I move funds to HyperCore with ElysiumCoreWriter?</h3><p>It is designed for trade-only orders. Moving tokens between Elysium, HyperEVM and HyperCore uses the canonical bridge and the mirror bridge.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/is-elysium-safe/"><b>Is Elysium Safe? Security Model and Risks for Traders (2026)</b></a><a class="card-l" href="/learn/elysium-dex-guide/"><b>Elysium DEX Guide: Where to Swap Tokens on Hyperliquid's L2</b></a><a class="card-l" href="/learn/withdraw-from-elysium/"><b>Withdraw from Elysium to HyperEVM and Hyperliquid: Full Guide</b></a><a class="card-l" href="/learn/what-is-elysium/"><b>What is Elysium? Kinetiq's Hyperliquid L2 explained</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · Not affiliated with Kinetiq, Hyperliquid or any launchpad.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

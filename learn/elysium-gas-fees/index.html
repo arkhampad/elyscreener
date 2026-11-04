@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=14">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Elysium gas fees: what a trade actually costs", "description": "How gas works on Elysium (paid in HYPE), what a swap, approval or coin launch costs, why 'max fee per gas' errors happen and how to fix them.", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "ElyScreener"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/elysium-gas-fees/"}</script>
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Elysium gas fees: what a trade actually costs", "description": "How gas works on Elysium (paid in HYPE), what a swap, approval or coin launch costs, why 'max fee per gas' errors happen and how to fix them.", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/elysium-gas-fees/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Elysium gas fees: what a trade actually costs", "item": "https://elyscreener.com/learn/elysium-gas-fees/"}]}]}</script>
 </head>
 <body>
 <header class="bar"><div class="bar-in">
@@ -30,21 +30,21 @@
   <a class="connect" href="/">Open the screener</a>
 </div></header>
 <main class="doc">
-<h1>Elysium gas fees: what a trade actually costs</h1><p class="meta">ElyScreener · November 3, 2026</p>
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Elysium gas fees: what a trade actually costs</h1><p class="meta">ElyScreener · November 3, 2026</p>
 <p>Elysium is an L2, so blockspace is cheap: a typical swap costs a fraction of a cent in HYPE. But because every action still needs gas, and because the fee market moves, it pays to understand the basics.</p>
 <h2>What you pay</h2>
-<table><tr><th>Action</th><th>Gas (approx.)</th><th>At current base fee</th></tr>
+<div class="tw"><table><tr><th>Action</th><th>Gas (approx.)</th><th>At current base fee</th></tr>
 <tr><td>Buy a coin (swap)</td><td>150–300K</td><td>well under $0.01</td></tr>
 <tr><td>Approve a coin for selling</td><td>~50K</td><td>negligible</td></tr>
 <tr><td>Sell a coin</td><td>150–300K</td><td>well under $0.01</td></tr>
-<tr><td>Create a coin on a launchpad</td><td>2–5M</td><td>a few cents</td></tr></table>
+<tr><td>Create a coin on a launchpad</td><td>2–5M</td><td>a few cents</td></tr></table></div>
 <p>On top of gas you pay the pool's trading fee (set by the launchpad, usually 1%) and, on ElyScreener, a 0.5% routing fee.</p>
 <h2>Why "max fee per gas less than block base fee"?</h2>
 <p>Wallets estimate the fee from the last block. On a new chain with bursts of launch activity the base fee can jump between the estimate and your confirmation. MetaMask then refuses to send. Fix: in the transaction window choose <strong>Aggressive</strong> gas (or raise the max fee manually) and resend. Nothing was spent by the failed attempt.</p>
 <h2>Keep a gas reserve</h2>
 <p>The classic trap: buy a coin with all your HYPE, then be unable to sell because you have no gas. Always keep at least 0.01–0.02 HYPE untouched. The <em>Max</em> button in ElyScreener's swap panel leaves this reserve automatically.</p>
 <p>See also: <a href="/learn/how-to-buy-coins-on-elysium/">how to buy coins on Elysium</a>.</p>
-<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/what-is-elysium/"><b>What is Elysium? Kinetiq's Hyperliquid L2 explained</b></a><a class="card-l" href="/learn/elysium-mainnet-launch/"><b>Elysium mainnet launch: what happens on November 9, 2026</b></a><a class="card-l" href="/learn/add-elysium-to-metamask/"><b>How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a></div></div>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/launch-memecoin-on-elysium/"><b>Launch a Memecoin on Elysium: Pads, Costs and Survival Tips</b></a><a class="card-l" href="/learn/elysium-token-price/"><b>Elysium Token Price: Is There an Elysium Coin? (2026 Guide)</b></a><a class="card-l" href="/learn/bridge-hype-to-elysium/"><b>How to get HYPE onto Elysium (bridge guide)</b></a><a class="card-l" href="/learn/kntq-token-explained/"><b>KNTQ Token Explained: Kinetiq Governance and Elysium Buybacks</b></a></div></div>
 </main>
 <footer class="foot">
   <div class="foot-in">

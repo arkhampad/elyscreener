@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=14">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)", "description": "Step-by-step: add the Elysium network (Kinetiq's Hyperliquid L2) to MetaMask, Rabby or any EVM wallet. Mainnet chain ID 99901, testnet 99801, RPC URLs and gas token.", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "ElyScreener"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/add-elysium-to-metamask/"}</script>
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)", "description": "Step-by-step: add the Elysium network (Kinetiq's Hyperliquid L2) to MetaMask, Rabby or any EVM wallet. Mainnet chain ID 99901, testnet 99801, RPC URLs and gas token.", "datePublished": "2026-11-03", "dateModified": "2026-11-03", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/add-elysium-to-metamask/", "image": "https://elyscreener.com/assets/og.png"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)", "item": "https://elyscreener.com/learn/add-elysium-to-metamask/"}]}]}</script>
 </head>
 <body>
 <header class="bar"><div class="bar-in">
@@ -30,7 +30,7 @@
   <a class="connect" href="/">Open the screener</a>
 </div></header>
 <main class="doc">
-<h1>How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)</h1><p class="meta">ElyScreener · November 3, 2026</p>
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)</h1><p class="meta">ElyScreener · November 3, 2026</p>
 <p>Elysium is an EVM chain, so any Ethereum wallet works. You only need to add the network once.</p>
 <h2>The fast way</h2>
 <p>Open <a href="/">ElyScreener</a>, pick any coin and press <strong>Connect</strong>. If Elysium isn't in your wallet yet, the wallet will ask to add it with the right settings. Approve and you're done.</p>
@@ -40,19 +40,19 @@
 <li>Fill in the fields below and save.</li>
 </ol>
 <h3>Elysium mainnet</h3>
-<table><tr><th>Field</th><th>Value</th></tr>
+<div class="tw"><table><tr><th>Field</th><th>Value</th></tr>
 <tr><td>Network name</td><td>Elysium</td></tr>
 <tr><td>Chain ID</td><td><code>99901</code></td></tr>
 <tr><td>Currency symbol</td><td><code>HYPE</code></td></tr>
 <tr><td>RPC URL</td><td><code>https://rpc-live.elysp.com</code> (community node; Kinetiq's official RPC is published on Nov 9)</td></tr>
-<tr><td>Block explorer</td><td>Official explorer arrives with the Nov 9 launch</td></tr></table>
+<tr><td>Block explorer</td><td>Official explorer arrives with the Nov 9 launch</td></tr></table></div>
 <h3>Elysium testnet</h3>
-<table><tr><th>Field</th><th>Value</th></tr>
+<div class="tw"><table><tr><th>Field</th><th>Value</th></tr>
 <tr><td>Network name</td><td>Elysium Testnet</td></tr>
 <tr><td>Chain ID</td><td><code>99801</code></td></tr>
 <tr><td>Currency symbol</td><td><code>HYPE</code></td></tr>
 <tr><td>RPC URL</td><td><code>https://testnet-rpc.elysium.kinetiq.xyz</code></td></tr>
-<tr><td>Block explorer</td><td><code>https://explorer-elysium-testnet.t.conduit.xyz</code></td></tr></table>
+<tr><td>Block explorer</td><td><code>https://explorer-elysium-testnet.t.conduit.xyz</code></td></tr></table></div>
 <h2>Common problems</h2>
 <ul>
 <li><strong>"Max fee per gas less than block base fee".</strong> Elysium's base fee can move quickly. In MetaMask, open the transaction → Edit gas → choose <em>Aggressive</em>, or set the max fee a bit higher, and retry.</li>
@@ -60,7 +60,7 @@
 <li><strong>Stuck "pending" transaction.</strong> Settings → Advanced → Clear activity tab data, then send again.</li>
 </ul>
 <p>Next: <a href="/learn/bridge-hype-to-elysium/">get HYPE onto Elysium</a>.</p>
-<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/what-is-elysium/"><b>What is Elysium? Kinetiq's Hyperliquid L2 explained</b></a><a class="card-l" href="/learn/elysium-mainnet-launch/"><b>Elysium mainnet launch: what happens on November 9, 2026</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a><a class="card-l" href="/learn/elysium-launchpads-compared/"><b>Elysium launchpads compared: Boxa, ElysPump, Kleos, ArkhamPad, Ascend and more</b></a></div></div>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/what-is-elysium/"><b>What is Elysium? Kinetiq's Hyperliquid L2 explained</b></a><a class="card-l" href="/learn/deploy-smart-contract-on-elysium/"><b>Deploy a Smart Contract on Elysium with Foundry and Hardhat</b></a><a class="card-l" href="/learn/kinetiq-elysium-vs-vulcan-forged-elysium/"><b>Kinetiq Elysium vs Vulcan Forged Elysium: Which Is Which?</b></a><a class="card-l" href="/learn/bridge-hype-to-elysium/"><b>How to get HYPE onto Elysium (bridge guide)</b></a></div></div>
 </main>
 <footer class="foot">
   <div class="foot-in">
