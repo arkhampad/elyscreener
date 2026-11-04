@@ -2,6 +2,7 @@
 import { createPublicClient, http, fallback, encodeFunctionData, decodeErrorResult, decodeFunctionResult, parseAbi, formatUnits, parseUnits, getAddress } from "/viem.js";
 import { createChart, CrosshairMode, ColorType } from "/lw.js";
 import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } from "/d3f.js";
+import { mountMascot } from "/askai.js?v=17";
 
 const C = window.ES;
 const $ = (id) => document.getElementById(id);
@@ -123,12 +124,13 @@ function pads() {
 /* ---------- home ---------- */
 let homeTab = "trend", homePad = "All", hShown = 40;
 const chgPill = (ch) => (ch == null ? `<span class="pill z">—</span>` : `<span class="pill${ch < 0 ? " dn" : ""}">${ch >= 0 ? "+" : "−"}${Math.abs(ch) >= 1000 ? Math.round(Math.abs(ch)).toLocaleString("en-US") : Math.abs(ch).toFixed(1)}%</span>`);
-const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b><i class="pt">${esc(padName(t))}</i>${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
+const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b><i class="pt">${esc(padName(t))}</i>${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
 function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && sfOk(t)); }
 function homeList() {
   const base = homeBase(); let out = "";
   const list = (arr) => { const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
-  if (homeTab === "trend") out = list([...base].sort((a, b) => volUsd(b) - volUsd(a)));
+  if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
+  else if (homeTab === "trend") out = list([...base].sort((a, b) => volUsd(b) - volUsd(a)));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
   else if (homeTab === "gainers") out = list([...base].filter((t) => volUsd(t) > 50).sort(sorters.gain));
   else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null).sort((a, b) => a.change24 - b.change24));
@@ -136,7 +138,7 @@ function homeList() {
     if (homeTab === "smart") out = f(smartBuys).map(smRow).join("") || (smartErr ? `<div class="empty err">${esc(smartErr)}</div>` : `<div class="empty">No smart-money buys in the last 24h.</div>`);
     else if (homeTab === "whales") out = f(whales).map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
     else if (homeTab === "devs") out = f(devSells).map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`; }
-  $("hlist").innerHTML = out; $("thead").hidden = !["trend", "fresh", "gainers", "losers"].includes(homeTab); $("hlist").classList.toggle("feed2", $("thead").hidden);
+  $("hlist").innerHTML = out; $("thead").hidden = !["trend", "fav", "fresh", "gainers", "losers"].includes(homeTab); $("hlist").classList.toggle("feed2", $("thead").hidden);
 }
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
 function renderBoards() {
@@ -257,6 +259,7 @@ async function renderWallet(a) {
   const ok = /^0x[0-9a-f]{40}$/i.test(a || ""); wAddr = ok ? a.toLowerCase() : "";
   $("w-kp").hidden = $("wseg").hidden = !ok; $("w-av").style.background = ok ? hue(wAddr) : "var(--bg3)"; $("w-av").textContent = ok ? wAddr.slice(2, 4).toUpperCase() : "?";
   $("w-title").textContent = ok ? short(wAddr) : "Wallet"; $("w-in").value = ok ? wAddr : "";
+  $("w-follow").hidden = !ok; if (ok) followBtnState();
   if (!ok) { $("w-sub").textContent = "Paste any Elysium address to see its coins, trades and profit."; $("wlist").innerHTML = ""; return; }
   $("w-sub").innerHTML = `<span class="m" style="word-break:break-all">${wAddr}</span> · <a href="#" id="w-copy" style="color:var(--pink)">copy</a>${C.explorer ? ` · <a href="${C.explorer}/address/${wAddr}" target="_blank" rel="noopener" style="color:var(--pink)">explorer ↗</a>` : ""}`;
   $("w-copy").addEventListener("click", (e) => { e.preventDefault(); navigator.clipboard?.writeText(wAddr).then(() => toast("Copied", 1500)).catch(() => {}); });
@@ -285,6 +288,7 @@ $("wform").addEventListener("submit", (e) => { e.preventDefault(); const v = $("
 /* ---------- wallets hub ---------- */
 let wTab = "board";
 async function renderWalletsHub() {
+  if (wTab === "follow") { renderFollowing(); return; }
   await Promise.all([loadSmart(), loadWhales()]);
   const sub = { board: `The 50 most profitable wallets on Elysium this week (realised + unrealised), every launchpad.`, buys: `What those wallets bought in the last 24h.`, whales: `${whales.length} buys over ${usd(C.whaleUsd || 1000)} in the last 24h.`, devs: `Creators selling their own coin, last 24h.` };
   $("wtabs-sub").textContent = sub[wTab];
@@ -315,7 +319,7 @@ async function renderCoin() {
   const t = cur; if (!t) return;
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
-  $("c-sym").innerHTML = `${esc(t.symbol)} <span id="c-safe"></span>`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `${esc(t.name)} · ${esc(padName(t))}${t.created_at ? ` · ${ago(t.created_at)} old` : ""} · <span class="m cpy" data-copy="${t.address}" title="Copy contract address">${short(t.address)} ⧉</span>`;
+  $("c-sym").innerHTML = `${esc(t.symbol)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `${esc(t.name)} · ${esc(padName(t))}${t.created_at ? ` · ${ago(t.created_at)} old` : ""} · <span class="m cpy" data-copy="${t.address}" title="Copy contract address">${short(t.address)} ⧉</span>`;
   $("c-price").textContent = usd(mcUsd(t)); $("c-chg").innerHTML = pct(t.change24) + ` <span style="color:var(--dim)">MC · ${price((t.price_hype || 0) * hypeUsd)}</span>`;
   $("s-mc").textContent = usd(mcUsd(t)); $("s-vol").textContent = usd(volUsd(t)); $("s-tx").textContent = num((t.buys24 || 0) + (t.sells24 || 0));
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
@@ -384,8 +388,9 @@ function ensureChart() {
   chart = createChart(host, { autoSize: true, layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: c("--mut"), fontFamily: "JetBrains Mono, monospace", fontSize: 11 },
     grid: { vertLines: { color: "rgba(255,255,255,.04)" }, horzLines: { color: "rgba(255,255,255,.05)" } }, crosshair: { mode: CrosshairMode.Normal },
     rightPriceScale: { borderColor: "rgba(255,255,255,.1)", scaleMargins: { top: 0.08, bottom: 0.22 } }, timeScale: { borderColor: "rgba(255,255,255,.1)", timeVisible: true, secondsVisible: false, rightOffset: 4 },
-    handleScroll: true, handleScale: true, localization: { locale: "en-US", priceFormatter: (v) => "$" + fmtPrice(v) } });
-  candles = chart.addCandlestickSeries({ upColor: c("--up"), downColor: c("--dn"), borderVisible: false, wickUpColor: c("--up"), wickDownColor: c("--dn"), priceFormat: { type: "custom", minMove: 1e-12, formatter: (v) => "$" + fmtPrice(v) } });
+    handleScroll: true, handleScale: true, localization: { locale: "en-US", priceFormatter: (v) => (v > 0 ? "$" + fmtPrice(v) : "") } });
+  candles = chart.addCandlestickSeries({ upColor: c("--up"), downColor: c("--dn"), borderVisible: false, wickUpColor: c("--up"), wickDownColor: c("--dn"), priceFormat: { type: "custom", minMove: 1e-12, formatter: (v) => (v > 0 ? "$" + fmtPrice(v) : "") },
+    autoscaleInfoProvider: (orig) => { const r = orig(); if (r && r.priceRange) r.priceRange.minValue = Math.max(0, r.priceRange.minValue); return r; } });
   vols = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", color: "rgba(155,92,255,.35)", lastValueVisible: false, priceLineVisible: false });
   chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 }
@@ -608,6 +613,8 @@ $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-c
 // one-tap buy from a list row
 document.addEventListener("click", async (e) => {
   const sf = e.target.closest(".sf[data-why]"); if (sf) { e.stopPropagation(); e.preventDefault(); toast(`<b>${esc(sf.textContent)}</b><br><span style="color:var(--mut)">${esc(sf.dataset.why)}</span><br><a href="/learn/bot-clusters-explained/" style="color:var(--pink)">How we score →</a>`, 6000); return; }
+  const fv = e.target.closest("[data-fav]"); if (fv) { e.stopPropagation(); toggleFav(fv.dataset.fav); return; }
+  const bl = e.target.closest("[data-bell]"); if (bl) { e.stopPropagation(); openAlarm(bl.dataset.bell); return; }
   const tr = e.target.closest("[data-tr]"); if (tr) { e.stopPropagation(); if (tr.disabled) return; wantSide = tr.dataset.tr; const h = `coin=${tr.dataset.a}`; if (location.hash.slice(1) === h) route(); else location.hash = h; return; }
   const q = e.target.closest("[data-qb]"); if (q) { e.stopPropagation(); const t = byAddr.get(q.dataset.qb.toLowerCase()); if (!t) return; if (!account && !(await connect().catch(() => null))) return; cur = t; side = "buy"; lastQuote = null; q.textContent = "…"; try { await trade(t, "buy", parseUnits(C.quickBuy, 18)); } finally { q.innerHTML = qbHTML(t).replace(/^<button[^>]*>|<\/button>$/g, ""); } return; }
   const cp = e.target.closest("[data-copy]"); if (cp) { e.stopPropagation(); navigator.clipboard?.writeText(cp.dataset.copy).then(() => toast("Contract address copied", 1500)).catch(() => toast(cp.dataset.copy, 6000)); return; }
@@ -623,7 +630,7 @@ function route() {
   if (k === "smart" || k === "devs" || k === "whales") { wTab = k === "smart" ? (v === "board" ? "board" : "buys") : k; view = "wallets"; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.w === wTab)); }
   if (k === "new") view = "fresh";
   document.querySelectorAll("#tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === view || (a.dataset.tab === "launchpads" && view === "pad") || (a.dataset.tab === "wallets" && view === "wallet") || (a.dataset.tab === "home" && (view === "coin" || view === "coins"))));
-  VIEWS.forEach((id) => ($(id).hidden = id !== view)); $("seo")?.remove();
+  VIEWS.forEach((id) => ($(id).hidden = id !== view)); $("seo")?.remove(); $("aib").classList.toggle("off", view === "coin");
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === view || (a.dataset.nav === "home" && view === "pad")));
   if (view === "pad") { curPad = decodeURIComponent(v || ""); shown = 25; renderPad(); padChart(curPad); }
   else if (view === "fresh") renderFresh();
@@ -640,8 +647,237 @@ function route() {
   else renderHome();
   $("hits").hidden = true; $("q").value = ""; const top0 = () => window.scrollTo(0, 0); top0(); requestAnimationFrame(top0); setTimeout(top0, 0); setTimeout(top0, 60);
 }
+
+/* ====================================================================================
+   v17: favorites, alarms, wallet follow, haptics, "use as an app", Ask AI
+   Everything personal lives on this device only (no accounts).
+   ==================================================================================== */
+const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+/* ---------- haptics: Android vibrates, iPhone ticks through a hidden system switch ---------- */
+let iosSw = null;
+function haptic(strong) {
+  try {
+    if ("vibrate" in navigator && /Android/i.test(navigator.userAgent)) { navigator.vibrate(strong ? [0, 34] : 18); return; }
+    if (!/iPhone|iPad/i.test(navigator.userAgent)) return;
+    if (!iosSw) { iosSw = document.createElement("label"); iosSw.className = "hsw"; iosSw.setAttribute("aria-hidden", "true"); const i = document.createElement("input"); i.type = "checkbox"; i.setAttribute("switch", ""); i.tabIndex = -1; iosSw.appendChild(i); document.body.appendChild(iosSw); }
+    iosSw.click(); if (strong) setTimeout(() => iosSw.click(), 70);
+  } catch {}
+}
+document.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "touch") return;
+  const t = e.target; if (t.closest("input, textarea, select")) return;
+  const el = t.closest("button, a, [role=button], [data-coin], [data-wallet]"); if (el && !el.disabled) haptic(false);
+}, { passive: true });
+addEventListener("hashchange", () => { haptic(false); ["alarm", "howto"].forEach((id) => { const el = $(id); if (el && !el.hidden) { el.classList.remove("open"); el.hidden = true; } }); if (!$("aip").hidden) { $("aip").classList.remove("open"); $("aip").hidden = true; ai.open = false; } });
+
+/* ---------- favorites ---------- */
+const FAV = new Set(store.get("es_fav", []));
+const STAR = `<svg viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
+const BELL = `<svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/></svg>`;
+function favBtn(t) { const a = t.address.toLowerCase(); return `<button class="ico fav${FAV.has(a) ? " on" : ""}" data-fav="${a}" aria-label="Favorite">${STAR}</button>`; }
+function toggleFav(a) {
+  a = a.toLowerCase(); const on = !FAV.has(a); on ? FAV.add(a) : FAV.delete(a); store.set("es_fav", [...FAV]);
+  document.querySelectorAll(`[data-fav="${a}"]`).forEach((b) => b.classList.toggle("on", on));
+  const t = byAddr.get(a); toast(on ? `⭐ ${esc(t?.symbol || "Coin")} added to Favorites` : `Removed from Favorites`, 1800);
+  if (homeTab === "fav" && !$("home").hidden) homeList();
+}
+
+/* ---------- alarms ---------- */
+const ALARMS = store.get("es_alarms", {}); // addr -> { up, dn, dev, big, mc, at }
+const ALARM_OPTS = [["up", "📈", "Goes up 50%"], ["dn", "📉", "Drops 30%"], ["dev", "🚨", "Creator sells"], ["big", "🐋", "A big buy lands"]];
+function bellBtn(t) { const a = t.address.toLowerCase(); const on = ALARMS[a] && ALARM_OPTS.some(([k]) => ALARMS[a][k]); return `<button class="ico bell${on ? " on" : ""}" data-bell="${a}" aria-label="Set an alarm">${BELL}</button>`; }
+function openAlarm(a) {
+  a = a.toLowerCase(); const t = byAddr.get(a); if (!t) return; const cur = ALARMS[a] || {};
+  const sh = $("alarm"); sh.innerHTML = `<div class="sh-in" role="dialog" aria-label="Alarm"><div class="sh-h">${avatar(t)}<div><b>Alarm for ${esc(t.symbol)}</b><span>${usd(mcUsd(t))} MC now · we ping you on this device</span></div><button class="sh-x" data-close aria-label="Close">✕</button></div>
+    <div class="al-opts">${ALARM_OPTS.map(([k, ic, txt]) => `<label class="al-o"><span>${ic}</span><b>${txt}</b><input type="checkbox" data-k="${k}" ${cur[k] ? "checked" : ""}><i></i></label>`).join("")}</div>
+    <button class="al-save" data-save>Save alarm</button><p class="al-note">Works while ElyScreener is open, even in a background tab. Add it to your home screen to get alerts with the phone locked.</p></div>`;
+  sh.hidden = false; requestAnimationFrame(() => sh.classList.add("open"));
+  sh.onclick = async (e) => {
+    if (e.target === sh || e.target.closest("[data-close]")) return closeAlarm();
+    if (e.target.closest("[data-save]")) {
+      const v = {}; sh.querySelectorAll("input[data-k]").forEach((i) => (v[i.dataset.k] = i.checked));
+      if (Object.values(v).some(Boolean)) { ALARMS[a] = { ...v, mc: mcUsd(t) || 0, at: Date.now() }; try { if ("Notification" in window && Notification.permission === "default") await Notification.requestPermission(); } catch {} toast(`🔔 Alarm set for ${esc(t.symbol)}`, 2000); }
+      else { delete ALARMS[a]; toast("Alarm removed", 1500); }
+      store.set("es_alarms", ALARMS); haptic(true); closeAlarm();
+      document.querySelectorAll(`[data-bell="${a}"]`).forEach((b) => b.classList.toggle("on", !!ALARMS[a]));
+    }
+  };
+}
+function closeAlarm() { const sh = $("alarm"); sh.classList.remove("open"); setTimeout(() => (sh.hidden = true), 220); }
+function ring(title, body, coin) {
+  haptic(true); toast(`<b>${esc(title)}</b> ${esc(body)}${coin ? ` <a href="#coin=${coin}">Open</a>` : ""}`, 9000);
+  try { if ("Notification" in window && Notification.permission === "granted") { const send = () => new Notification(title, { body, icon: "/assets/icon-192.png", tag: title + body }); navigator.serviceWorker?.ready ? navigator.serviceWorker.ready.then((r) => r.showNotification(title, { body, icon: "/assets/icon-192.png", data: { coin } })).catch(send) : send(); } } catch {}
+}
+let alarmFeedAt = 0;
+async function checkAlarms() {
+  const keys = Object.keys(ALARMS); if (!keys.length) return;
+  if ((keys.some((a) => ALARMS[a].dev || ALARMS[a].big)) && Date.now() - alarmFeedAt > 60e3) { alarmFeedAt = Date.now(); await Promise.allSettled([loadSmart(true), loadWhales()]); }
+  let dirty = false;
+  for (const a of keys) {
+    const al = ALARMS[a], t = byAddr.get(a); if (!t) continue; const mc = mcUsd(t) || 0;
+    if (al.up && al.mc && mc >= al.mc * 1.5) { ring(`${t.symbol} is up 50% 📈`, `${usd(al.mc)} → ${usd(mc)} market cap`, t.address); al.mc = mc; dirty = true; }
+    else if (al.dn && al.mc && mc <= al.mc * 0.7) { ring(`${t.symbol} dropped 30% 📉`, `${usd(al.mc)} → ${usd(mc)} market cap`, t.address); al.mc = mc; dirty = true; }
+    if (al.dev) { const d = devSells.find((x) => x.token?.toLowerCase() === a && Date.parse(x.at || 0) > al.at); if (d) { ring(`${t.symbol}: creator is selling 🚨`, `${(d.hype || 0).toFixed(2)} HYPE sold`, t.address); al.at = Date.now(); dirty = true; } }
+    if (al.big) { const w = whales.find((x) => x.token?.toLowerCase() === a && Date.parse(x.at) > al.at); if (w) { ring(`${t.symbol}: big buy 🐋`, `${usd(w.hype * hypeUsd)} by ${short(w.trader)}`, t.address); al.at = Date.now(); dirty = true; } }
+  }
+  if (dirty) store.set("es_alarms", ALARMS);
+}
+
+/* ---------- follow wallets ---------- */
+const FOLLOW = store.get("es_follow", []); let followSeen = store.get("es_follow_seen", 0), followFeed = [];
+function followBtnState() { const on = FOLLOW.includes(wAddr); const b = $("w-follow"); b.classList.toggle("on", on); b.textContent = on ? "✓ Following" : "+ Follow"; }
+$("w-follow").addEventListener("click", () => {
+  if (!wAddr) return; const i = FOLLOW.indexOf(wAddr); i >= 0 ? FOLLOW.splice(i, 1) : FOLLOW.push(wAddr); store.set("es_follow", FOLLOW); followBtnState(); haptic(true);
+  toast(i >= 0 ? "Unfollowed" : `Following ${short(wAddr)}. Its buys and sells show under Wallets → Following.`, 2600);
+});
+async function loadFollowFeed() {
+  if (!FOLLOW.length) { followFeed = []; return; }
+  try { followFeed = await rest(`ely_trades?select=at,side,hype,amount,token,trader&trader=in.(${FOLLOW.join(",")})&order=at.desc&limit=80`); } catch { followFeed = []; }
+}
+async function renderFollowing() {
+  $("wtabs-sub").textContent = FOLLOW.length ? `Live buys and sells from the ${FOLLOW.length} wallet${FOLLOW.length > 1 ? "s" : ""} you follow.` : "Open any wallet and tap + Follow. Its trades show up here.";
+  $("wkpi").innerHTML = ""; if (!FOLLOW.length) { $("wlist2").innerHTML = `<div class="empty">You don't follow any wallet yet.</div>`; return; }
+  $("wlist2").innerHTML = `<div class="empty">Loading…</div>`; await loadFollowFeed();
+  followSeen = Date.now(); store.set("es_follow_seen", followSeen);
+  $("wlist2").innerHTML = followFeed.map((x) => { const t = byAddr.get((x.token || "").toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${x.trader}">${short(x.trader)}</a> ${x.side === "buy" ? "bought" : "sold"}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} HYPE</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades from these wallets yet.</div>`;
+}
+let followAt = 0;
+async function checkFollow() {
+  if (!FOLLOW.length || Date.now() - followAt < 60e3) return; followAt = Date.now();
+  await loadFollowFeed(); const fresh = followFeed.filter((x) => Date.parse(x.at) > followSeen);
+  if (fresh.length) { const x = fresh[0], t = byAddr.get((x.token || "").toLowerCase()); if (t) ring(`${short(x.trader)} ${x.side === "buy" ? "bought" : "sold"} ${t.symbol}`, `${usd((x.hype || 0) * hypeUsd)}${fresh.length > 1 ? ` · +${fresh.length - 1} more trades` : ""}`, t.address); followSeen = Date.now(); store.set("es_follow_seen", followSeen); }
+  if (wTab === "follow" && !$("wallets").hidden) renderFollowing();
+}
+
+/* ---------- use as an app (install) ---------- */
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let installEv = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEv = e; });
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+function appBar() {
+  const bar = $("appbar"); const show = !standalone() && !store.get("es_app_x", 0) && matchMedia("(max-width:760px)").matches;
+  bar.hidden = !show; document.body.classList.toggle("has-appbar", show);
+}
+$("appbar").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-x]")) { store.set("es_app_x", Date.now()); appBar(); return; }
+  if (!e.target.closest("[data-add]")) return;
+  if (installEv) { installEv.prompt(); const r = await installEv.userChoice.catch(() => null); installEv = null; if (r?.outcome === "accepted") { store.set("es_app_x", Date.now()); appBar(); } return; }
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const sh = $("howto"); sh.innerHTML = `<div class="sh-in"><div class="sh-h"><img src="/assets/icon-192.png" alt="" width="40" height="40" style="border-radius:10px"><div><b>Use ElyScreener as an app</b><span>Two taps, then it opens from your home screen</span></div><button class="sh-x" data-close aria-label="Close">✕</button></div>
+    ${ios ? `<ol class="steps"><li><span>1</span>Tap the <b>Share</b> button <svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> at the bottom of Safari</li><li><span>2</span>Scroll down and tap <b>Add to Home Screen</b> <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li></ol><div class="arrow-down">↓</div>`
+      : `<ol class="steps"><li><span>1</span>Tap the browser menu <b>⋮</b> (top right)</li><li><span>2</span>Tap <b>Install app</b> or <b>Add to Home screen</b></li></ol>`}</div>`;
+  sh.hidden = false; requestAnimationFrame(() => sh.classList.add("open"));
+  sh.onclick = (ev) => { if (ev.target === sh || ev.target.closest("[data-close]")) { sh.classList.remove("open"); setTimeout(() => (sh.hidden = true), 220); } };
+});
+appBar(); addEventListener("resize", appBar);
+
+/* ---------- Ask AI ---------- */
+const ai = { open: false, bot: null };
+function aiCards(list) { return `<div class="ai-list">${list.map((t) => { const g = safe(t); const [k, txt] = lab(g.score); return `<a class="ai-c" href="#coin=${t.address}">${avatar(t)}<span class="nm"><b>${esc(t.symbol)}</b><small>${esc(padName(t))} · <span class="sf sf-${k}">${txt}</span></small></span><span class="v"><b>${usd(mcUsd(t))}</b>${pct(t.change24)}</span></a>`; }).join("")}</div>`; }
+const aiFollow = (qs) => `<div class="ai-chips">${qs.map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
+function aiFind(s) {
+  const words = s.toUpperCase().replace(/[^A-Z0-9/$ ]/g, " ").split(/\s+/).map((w) => w.replace(/^\$/, "")).filter((w) => w.length >= 2);
+  const addr = s.match(/0x[0-9a-f]{40}/i)?.[0]?.toLowerCase(); if (addr && byAddr.get(addr)) return [byAddr.get(addr)];
+  const out = []; for (const w of words) { const t = tokens.filter((x) => x.symbol.toUpperCase() === w).sort((a, b) => volUsd(b) - volUsd(a))[0]; if (t && !out.includes(t) && !["THE", "IS", "IT", "OF", "ON", "IN", "TO", "AND", "OR", "VS", "ME", "MY", "AI", "HOW", "WHO", "NEW", "TOP", "BUY", "SELL"].includes(w)) out.push(t); }
+  return out;
+}
+const moneyIn = (s) => { const m = s.match(/\$?\s?(\d+(?:\.\d+)?)\s?(k|m|b)?/i); if (!m) return 0; return +m[1] * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1); };
+async function aiAnswer(q) {
+  const s = q.toLowerCase().trim(); const live = tokens.filter((t) => volUsd(t) > 20);
+  if (!tokens.length) return `<p>I'm still loading the market. Ask me again in a second.</p>`;
+  if (/^(hi|hey|hello|gm|yo|selam|merhaba)\b/.test(s)) return `<p>Hey 👋 I'm watching <b>${num(tokens.length)}</b> Elysium coins on ${pads().length} launchpads right now. Ask me what's pumping, what's new, which coins look safe, or about any coin by its ticker.</p>` + aiFollow(["What's pumping?", "Safe new coins under $50K", "Who is smart money buying?"]);
+  const named = aiFind(q); const pad = pads().find((p) => p.name !== "Other" && s.includes(p.name.toLowerCase()));
+  if (named.length && /safe|rug|risk|scam|legit|trust|honeypot/.test(s)) {
+    const t = named[0], g = safe(t), [k, txt] = lab(g.score);
+    return `<p><b>${esc(t.symbol)}</b> gets <span class="sf sf-${k}">${txt}</span> (${g.score}/100). ${g.why.length ? "Why: " + g.why.map(esc).join(", ") + "." : "Nothing alarming on-chain: holders are spread, the creator hasn't dumped, no big bot bundles."} It has ${num(t.holders)} holders${t.top10_pct != null && t.top10_pct <= 100 ? ` and the top 10 wallets hold ${t.top10_pct.toFixed(0)}%` : ""}.</p>` + aiCards([t]) + aiFollow([`Who is buying ${t.symbol}?`, "Safe new coins under $50K"]);
+  }
+  if (named.length >= 2 && /vs|versus|compare|or|better/.test(s)) {
+    const [a, b] = named; const lead = volUsd(a) >= volUsd(b) ? a : b;
+    return `<p><b>${esc(a.symbol)}</b>: ${usd(mcUsd(a))}, ${pct(a.change24)} today, ${num(a.holders)} holders. <b>${esc(b.symbol)}</b>: ${usd(mcUsd(b))}, ${pct(b.change24)}, ${num(b.holders)} holders. <b>${esc(lead.symbol)}</b> has more money moving (${usd(volUsd(lead))} in 24h).</p>` + aiCards([a, b]);
+  }
+  if (named.length && /buy|buying|who|smart|whale/.test(s)) {
+    const t = named[0]; await Promise.allSettled([loadSmart(), loadWhales()]);
+    const sm = smartBuys.filter((x) => x.token?.toLowerCase() === t.address.toLowerCase()); const wh = whales.filter((x) => x.token?.toLowerCase() === t.address.toLowerCase());
+    return `<p>Last 24h on <b>${esc(t.symbol)}</b>: ${sm.length ? `<b>${sm.length}</b> buys from wallets with a winning record` : "no buys from proven wallets"}${wh.length ? `, and <b>${wh.length}</b> big buys (biggest ${usd(wh[0].hype * hypeUsd)})` : ""}. ${num(t.buys24 || 0)} buys vs ${num(t.sells24 || 0)} sells overall.</p>` + aiCards([t]);
+  }
+  if (named.length) { const t = named[0]; return `<p><b>${esc(t.name || t.symbol)}</b> ($${esc(t.symbol)}) on ${esc(padName(t))}: ${usd(mcUsd(t))} market cap, ${pct(t.change24)} today, ${usd(volUsd(t))} traded in 24h, ${num(t.holders)} holders${t.created_at ? `, launched ${ago(t.created_at)} ago` : ""}.</p>` + aiCards([t]) + aiFollow([`Is ${t.symbol} safe?`, `Who is buying ${t.symbol}?`]); }
+  if (/smart|winning|good wallets|who.*buy/.test(s)) {
+    await loadSmart(); const by = new Map(); for (const x of smartBuys) { const t = x.token && byAddr.get(x.token.toLowerCase()); if (t) by.set(t, (by.get(t) || 0) + 1); }
+    const top = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5); if (!top.length) return `<p>No buys from proven wallets in the last 24h yet.</p>`;
+    return `<p>Wallets with a winning record bought these the most in the last 24h. <b>${esc(top[0][0].symbol)}</b> leads with ${top[0][1]} buys.</p>` + aiCards(top.map(([t]) => t));
+  }
+  if (/whale|big buy/.test(s)) { await loadWhales(); const ts = [...new Set(whales.map((w) => byAddr.get((w.token || "").toLowerCase())).filter(Boolean))].slice(0, 5); return ts.length ? `<p>The biggest single buys in the last 24h went into:</p>` + aiCards(ts) : `<p>No big buys in the last 24h.</p>`; }
+  if (/dev|creator|dump|rug/.test(s) && /sell|sold|dump|rug/.test(s)) { await loadSmart(); const ts = [...new Set(devSells.map((d) => byAddr.get((d.token || "").toLowerCase())).filter(Boolean))].slice(0, 5); return ts.length ? `<p>Creators sold their own coin in the last 24h on these. Careful:</p>` + aiCards(ts) : `<p>No creator sells in the last 24h. 👍</p>`; }
+  if (/launchpad|which pad|best pad|pads/.test(s) && !pad) { const ps = pads().filter((p) => p.name !== "Other").slice(0, 5); return `<p>Launchpads by 24h volume:</p><div class="ai-list">${ps.map((p, i) => `<a class="ai-c" href="#pad=${encodeURIComponent(p.name)}"><span class="av" style="background:${hue(p.name)}">${i + 1}</span><span class="nm"><b>${esc(p.name)}</b><small>${num(p.coins)} coins</small></span><span class="v"><b>${usd(p.vol)}</b></span></a>`).join("")}</div>`; }
+  if (/market|overall|today|summary|how is|how's/.test(s)) {
+    const up = live.filter((t) => (t.change24 ?? 0) > 0).length; const vol = tokens.reduce((a, t) => a + volUsd(t), 0); const fresh = tokens.filter(isNew).length;
+    return `<p>${live.length && up / live.length > 0.6 ? "A green day" : live.length && up / live.length < 0.4 ? "A red day" : "A mixed day"} on Elysium: ${usd(vol)} traded in 24h, ${live.length ? Math.round((up / live.length) * 100) : 0}% of active coins are up, and ${num(fresh)} new coins launched.</p>` + aiCards([...tokens].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 3));
+  }
+  let list = pad ? tokens.filter((t) => padName(t) === pad.name) : tokens.slice(); let title = pad ? `${pad.name} coins` : "coins";
+  if (/safe|legit|trust/.test(s)) { list = list.filter((t) => safe(t).score >= 80); title = "safe " + title; }
+  const amt = moneyIn(s.replace(/\d+\s?(h|hour|hours|min)/g, ""));
+  if (amt >= 100 && /under|below|less|cheap|small|<|max/.test(s)) { list = list.filter((t) => (mcUsd(t) || 0) > 0 && mcUsd(t) < amt); title += ` under ${usd(amt)}`; }
+  else if (amt >= 100 && /over|above|more|big|>|min/.test(s)) { list = list.filter((t) => mcUsd(t) > amt); title += ` over ${usd(amt)}`; }
+  if (/new|fresh|launch|just|young/.test(s)) { list = list.filter((t) => t.created_at && Date.now() - Date.parse(t.created_at) < 86400e3 && volUsd(t) > 0).sort(sorters.new); title += " launched in the last 24h"; }
+  else if (/volume|traded|busy|active|most/.test(s)) { list.sort((a, b) => volUsd(b) - volUsd(a)); title += " by 24h volume"; }
+  else if (/dump|down|losing|red|worst|loser/.test(s)) { list = list.filter((t) => volUsd(t) > 50 && (t.change24 ?? 0) < 0).sort((a, b) => a.change24 - b.change24); title += " falling the most"; }
+  else { list = list.filter((t) => volUsd(t) > 50).sort((a, b) => (b.change24 ?? -1e9) * Math.log10(10 + volUsd(b)) - (a.change24 ?? -1e9) * Math.log10(10 + volUsd(a))); title += " pumping the most today"; }
+  list = list.slice(0, 5);
+  if (!list.length) return `<p>Nothing matches ${esc(title)} right now. Try a bigger range or another question.</p>` + aiFollow(["What's pumping?", "How is the market today?"]);
+  return `<p>Here are the ${esc(title)}.</p>` + aiCards(list) + aiFollow(list[0] ? [`Is ${list[0].symbol} safe?`, "Who is smart money buying?"] : []);
+}
+function aiOpen() {
+  const p = $("aip"); if (!p.dataset.ready) {
+    p.dataset.ready = 1;
+    p.innerHTML = `<div class="ai-in" role="dialog" aria-label="Ask AI"><div class="ai-h"><span class="ai-face"><img src="/assets/aai/face.png" alt=""></span><div><b>Ask AI</b><span>Reads every Elysium coin, live</span></div><button class="sh-x" data-close aria-label="Close">✕</button></div>
+      <div class="ai-log" id="ai-log"><div class="ai-a"><p>Hi! Ask me anything about Elysium coins: what's pumping, what's safe, who's buying.</p>${aiFollow(["🔥 What's pumping?", "✅ Safe new coins under $50K", "🧠 Who is smart money buying?", "🚨 Any dev selling?", "🏆 Best launchpad today?"])}</div></div>
+      <form class="ai-f" id="ai-f"><input id="ai-q" placeholder="Ask about any coin or launchpad…" autocomplete="off" enterkeyhint="send"><button aria-label="Send">➤</button></form><p class="ai-n">Not financial advice.</p></div>`;
+    const ask = async (q) => {
+      q = q.replace(/^[^\w$]+/, "").trim(); if (!q) return; const log = $("ai-log");
+      log.insertAdjacentHTML("beforeend", `<div class="ai-q">${esc(q)}</div><div class="ai-a ai-wait"><i></i><i></i><i></i></div>`); log.scrollTop = log.scrollHeight;
+      ai.bot?.classList.add("think"); const t0 = Date.now(); let html; try { html = await aiAnswer(q); } catch { html = `<p>Something went wrong reading the chain. Try again.</p>`; }
+      await new Promise((r) => setTimeout(r, Math.max(0, 650 - (Date.now() - t0)))); ai.bot?.classList.remove("think");
+      const w = log.querySelector(".ai-wait:last-child"); w.classList.remove("ai-wait"); w.innerHTML = html; log.scrollTop = log.scrollHeight; haptic(false);
+    };
+    $("ai-f").addEventListener("submit", (e) => { e.preventDefault(); const q = $("ai-q").value; $("ai-q").value = ""; ask(q); });
+    p.addEventListener("click", (e) => {
+      if (e.target === p || e.target.closest("[data-close]")) return aiClose();
+      const c = e.target.closest("[data-q]"); if (c) return ask(c.dataset.q);
+      if (e.target.closest("a.ai-c")) aiClose();
+    });
+  }
+  p.hidden = false; requestAnimationFrame(() => p.classList.add("open")); ai.open = true; haptic(true);
+  if (matchMedia("(min-width:761px)").matches) setTimeout(() => $("ai-q")?.focus(), 250);
+}
+function aiClose() { const p = $("aip"); p.classList.remove("open"); setTimeout(() => (p.hidden = true), 240); ai.open = false; }
+$("ask-btn").addEventListener("click", aiOpen);
+/* the floating mascot (phones): drag anywhere, pinch to resize, tap to open */
+(function floatMascot() {
+  const box = $("aib"); ai.bot = $("aib-bot"); mountMascot(ai.bot);
+  const pos = store.get("es_aib", null); let k = Math.min(1.8, Math.max(0.6, pos?.k || 1));
+  const apply = () => { box.style.setProperty("--k", k); if (pos) { box.style.left = pos.x + "px"; box.style.top = pos.y + "px"; box.style.right = "auto"; box.style.bottom = "auto"; } };
+  apply();
+  const pts = new Map(); let start = null, moved = false, pinch = null;
+  box.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, e); box.setPointerCapture(e.pointerId); const r = box.getBoundingClientRect(); start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), k }; } });
+  box.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; k = Math.min(1.8, Math.max(0.6, pinch.k * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d)); box.style.setProperty("--k", k); moved = true; return; }
+    const dx = e.clientX - start.x, dy = e.clientY - start.y; if (!moved && Math.hypot(dx, dy) < 6) return; moved = true;
+    const W = innerWidth, H = innerHeight, r = box.getBoundingClientRect();
+    const x = Math.min(W - r.width, Math.max(0, start.l + dx)), y = Math.min(H - r.height - 70, Math.max(60, start.t + dy));
+    Object.assign(box.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+  });
+  const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size) return;
+    const r = box.getBoundingClientRect(); if (moved) store.set("es_aib", { x: r.left, y: r.top, k }); else aiOpen(); };
+  box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
+  const tips = ["Is this coin safe? 👀", "Ask me anything 👋", "What's pumping? 🔥", "Who's buying? 🧠"]; let ti = 0;
+  setInterval(() => { if (document.hidden || ai.open) return; const b = $("aib-tip"); b.textContent = tips[ti++ % tips.length]; b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }, 7000);
+})();
+
 let lastRef = 0;
-async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { await Promise.all([loadHype(), loadTokens(), loadSafety()]); renderTicker(); saveCache(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
+async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { await Promise.all([loadHype(), loadTokens(), loadSafety()]); renderTicker(); saveCache(); checkAlarms(); checkFollow(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
   if (!$("home").hidden) renderHome(); else if (!$("pad").hidden) renderPad(); else if (!$("coins").hidden) renderCoins(); else if (!$("new").hidden) renderNew(); else if (!$("fresh").hidden) renderFresh(); else if (!$("launchpads").hidden) renderPads(); else if (cur) { cur = byAddr.get(cur.address.toLowerCase()) || cur; $("c-price").textContent = usd(mcUsd(cur)); $("c-chg").innerHTML = pct(cur.change24) + ` <span style="color:var(--dim)">MC · ${price((cur.price_hype || 0) * hypeUsd)}</span>`; $("s-mc").textContent = usd(mcUsd(cur)); $("s-vol").textContent = usd(volUsd(cur)); drawGrade(); } }
 $("xlink").href = C.x; $("yr").textContent = new Date().getFullYear();
 addEventListener("hashchange", route);

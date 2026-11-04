@@ -675,3 +675,97 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 .tb.sell:hover{background:color-mix(in srgb,var(--dn) 14%,transparent);border-color:var(--dn)}
 .tb[disabled]{opacity:.35;cursor:default}
 .thead span:last-child{text-align:right}
+
+/* ===================== v17 ===================== */
+.hsw{position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+/* favorite + alarm icons */
+.ico{display:inline-grid;place-items:center;width:24px;height:22px;margin-left:2px;border:0;background:none;color:var(--dim);cursor:pointer;flex:none;padding:0;border-radius:6px;vertical-align:middle}
+.ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ico:hover{color:var(--ink);background:var(--bg3)}
+.ico.fav.on{color:#F5B53F}.ico.fav.on svg{fill:#F5B53F}
+.ico.bell.on{color:var(--pink)}.ico.bell.on svg{fill:color-mix(in srgb,var(--pink) 35%,transparent)}
+.ch h1 .ico{width:30px;height:30px}.ch h1 .ico svg{width:19px;height:19px}
+/* desktop Ask AI button */
+.ask-btn{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 6px;border-radius:12px;border:1px solid transparent;background:linear-gradient(var(--bg2),var(--bg2)) padding-box,var(--grad) border-box;color:var(--ink);font:700 13.5px var(--f);cursor:pointer;flex:none;box-shadow:0 0 18px rgba(155,92,255,.25)}
+.ask-btn img{width:28px;height:28px;border-radius:50%;object-fit:cover;background:#1b2040}
+.ask-btn:hover{box-shadow:0 0 26px rgba(155,92,255,.45)}
+@media (max-width:760px){.ask-btn{display:none}}
+/* wallet follow */
+.follow{height:38px;padding:0 16px;border-radius:11px;border:0;background:var(--grad);color:#fff;font:700 13.5px var(--f);cursor:pointer;flex:none}
+.follow.on{background:var(--bg3);color:var(--ink);border:1px solid var(--line2)}
+/* bottom bar: active tab in the logo colours */
+@media (max-width:760px){
+  .tabbar a.on{color:transparent;background:var(--grad);-webkit-background-clip:text;background-clip:text}
+  .tabbar a.on svg{stroke:url(#tbgrad)}
+}
+/* "use as an app" strip, right above the bottom bar */
+.appbar{display:none}
+@media (max-width:760px){
+  .appbar{position:fixed;left:10px;right:10px;bottom:calc(64px + max(8px,env(safe-area-inset-bottom,0px)));z-index:19;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--pink) 14%,var(--bg2)),color-mix(in srgb,var(--vio) 14%,var(--bg2)),color-mix(in srgb,var(--blue) 12%,var(--bg2)));border:1px solid color-mix(in srgb,var(--vio) 45%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .appbar[hidden]{display:none}
+  .appbar img{border-radius:8px;flex:none}
+  .appbar span{flex:1;min-width:0;display:flex;flex-direction:column}.appbar b{font:700 13.5px var(--f)}.appbar small{font:500 11px var(--f);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .appbar [data-add]{height:34px;padding:0 16px;border:0;border-radius:10px;background:var(--grad);color:#fff;font:700 13px var(--f);flex:none}
+  .appbar .x{width:28px;height:34px;border:0;background:none;color:var(--dim);font-size:15px;flex:none}
+  body.has-appbar{padding-bottom:70px}
+}
+/* floating mascot (phones only) */
+.aib{display:none}
+@media (max-width:760px){
+  .aib{--k:1;display:flex;flex-direction:column;align-items:center;position:fixed;right:8px;bottom:calc(132px + env(safe-area-inset-bottom,0px));z-index:18;width:calc(86px * var(--k));touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+  body:not(.has-appbar) .aib{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .aib.off{display:none}
+  .aib .aai{width:100%;pointer-events:none}
+  .aib-l{margin-top:-6%;font:800 calc(11px * var(--k))/1 var(--f);color:#fff;padding:calc(4px * var(--k)) calc(10px * var(--k));border-radius:999px;background:var(--grad);box-shadow:0 4px 14px rgba(155,92,255,.5);white-space:nowrap}
+  .aib-tip{position:absolute;right:92%;top:18%;white-space:nowrap;background:#fff;color:#16151F;font:700 12px var(--f);padding:6px 10px;border-radius:12px 12px 4px 12px;box-shadow:0 8px 22px rgba(155,92,255,.35);opacity:0;pointer-events:none}
+  .aib-tip.show{animation:aib-tip 4.5s ease forwards}
+}
+@keyframes aib-tip{0%{opacity:0;transform:translateY(6px) scale(.9)}10%,80%{opacity:1;transform:none}100%{opacity:0}}
+/* Ask AI panel: bottom sheet on phones, side drawer on computers */
+.aip,.sheet{position:fixed;inset:0;z-index:40;background:rgba(5,4,12,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;transition:opacity .22s}
+.aip.open,.sheet.open{opacity:1}
+.ai-in,.sh-in{position:absolute;left:0;right:0;bottom:0;background:var(--bg2);border-top:1px solid color-mix(in srgb,var(--vio) 45%,transparent);border-radius:22px 22px 0 0;padding:16px var(--gr) max(16px,env(safe-area-inset-bottom,0px)) var(--gl);transform:translateY(30px);transition:transform .25s cubic-bezier(.2,.9,.3,1);box-shadow:0 -20px 50px rgba(0,0,0,.45)}
+.aip.open .ai-in,.sheet.open .sh-in{transform:none}
+.ai-in{height:min(84vh,720px);display:flex;flex-direction:column}
+@media (min-width:761px){
+  .ai-in{left:auto;top:0;bottom:0;width:420px;height:auto;border-radius:0;border-top:0;border-left:1px solid color-mix(in srgb,var(--vio) 45%,transparent);padding:18px 20px;transform:translateX(30px)}
+  .sh-in{left:50%;bottom:auto;top:50%;width:420px;border-radius:20px;border:1px solid var(--line2);transform:translate(-50%,-46%)}.sheet.open .sh-in{transform:translate(-50%,-50%)}
+}
+.ai-h,.sh-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ai-h div,.sh-h div{flex:1;min-width:0;display:flex;flex-direction:column}.ai-h b,.sh-h b{font:700 16px var(--f)}.ai-h span,.sh-h span{font:500 12.5px var(--f);color:var(--mut)}
+.ai-face{width:42px;height:42px;border-radius:50%;overflow:hidden;background:#1b2040;flex:none;box-shadow:0 0 0 2px var(--vio)}.ai-face img{width:100%;height:100%;object-fit:cover}
+.sh-x{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mut);font-size:15px;cursor:pointer;flex:none}
+.ai-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 0 10px;overscroll-behavior:contain}
+.ai-q{align-self:flex-end;max-width:85%;padding:9px 13px;border-radius:14px 14px 4px 14px;background:var(--grad);color:#fff;font:600 14px var(--f)}
+.ai-a{align-self:flex-start;max-width:100%;width:100%;padding:11px 13px;border-radius:14px 14px 14px 4px;background:var(--bg3);border:1px solid var(--line);font:500 14px/1.5 var(--f)}
+.ai-a p{margin:0}
+.ai-wait{width:auto;display:flex;gap:5px}.ai-wait i{width:7px;height:7px;border-radius:50%;background:var(--vio);animation:aai-dot 1s infinite}.ai-wait i:nth-child(2){animation-delay:.15s}.ai-wait i:nth-child(3){animation-delay:.3s}
+.ai-list{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid var(--line)}
+.ai-c{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.ai-c .av{width:30px;height:30px;font-size:10px;flex:none}
+.ai-c .nm{flex:1;min-width:0;display:flex;flex-direction:column}.ai-c small{color:var(--dim);font:500 11.5px var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-c .v{display:flex;flex-direction:column;align-items:flex-end;font:600 13px var(--mono)}
+.ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ai-chips button{border:1px solid var(--line2);background:var(--bg2);color:var(--ink);border-radius:999px;padding:7px 11px;font:600 12.5px var(--f);cursor:pointer;text-align:left}
+.ai-chips button:hover{border-color:var(--vio)}
+.ai-f{display:flex;gap:8px;margin-top:6px}
+.ai-f input{flex:1;min-width:0;height:48px;border-radius:14px;border:1px solid color-mix(in srgb,var(--vio) 50%,transparent);background:var(--bg);color:var(--ink);padding:0 14px;font:500 16px var(--f)}
+.ai-f button{width:48px;height:48px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-size:17px;cursor:pointer}
+.ai-n{margin:6px 0 0;text-align:center;font:500 11px var(--f);color:var(--dim)}
+/* alarm + how-to sheets */
+.al-opts{display:flex;flex-direction:column;gap:8px}
+.al-o{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg3);cursor:pointer}
+.al-o b{flex:1;font:600 14.5px var(--f)}.al-o span{font-size:18px}
+.al-o input{position:absolute;opacity:0;pointer-events:none}
+.al-o i{width:44px;height:26px;border-radius:999px;background:var(--line2);position:relative;transition:background .2s;flex:none}
+.al-o i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.al-o input:checked+i{background:var(--grad)}.al-o input:checked+i::after{transform:translateX(18px)}
+.al-save{width:100%;height:50px;margin-top:14px;border:0;border-radius:14px;background:var(--grad);color:#fff;font:700 15px var(--f);cursor:pointer}
+.al-note{margin:10px 0 0;font:500 12px/1.5 var(--f);color:var(--dim);text-align:center}
+.steps{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--bg3);border:1px solid var(--line);font:500 14.5px/1.4 var(--f);flex-wrap:wrap}
+.steps li>span{width:26px;height:26px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font:800 13px var(--f);flex:none}
+.steps svg{width:20px;height:20px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+.arrow-down{text-align:center;font-size:26px;color:var(--vio);animation:aai-bob 1.2s ease-in-out infinite;margin-top:6px}
+@keyframes aai-dot{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-35%);opacity:1}}
+@media (max-width:760px){.hrow .sx{display:none}}
