@@ -3,6 +3,7 @@ import { createPublicClient, http, fallback, encodeFunctionData, decodeErrorResu
 import { createChart, CrosshairMode, ColorType } from "/lw.js";
 import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } from "/d3f.js";
 import { mountMascot } from "/askai.js?v=17";
+import { shareTrending } from "/share.js?v=19";
 
 const C = window.ES;
 const $ = (id) => document.getElementById(id);
@@ -330,6 +331,8 @@ async function renderCoin() {
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
   const pf = PROFILE.get(t.address.toLowerCase()); $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
   if (pf) $("c-links").insertAdjacentHTML("afterbegin", [[pf.website, "Website"], [pf.x, "X"], [pf.telegram, "Telegram"]].filter(([h]) => h).map(([h, l]) => `<a href="${esc(h)}" target="_blank" rel="noopener nofollow">${l}</a>`).join(""));
+  const rk = trendRank(t);
+  $("c-links").insertAdjacentHTML("afterbegin", `<a class="sharelink" href="#" data-share-trend title="Share this coin on X">📣 ${rk <= 50 ? `Share · #${rk} Trending` : "Share on X"}</a>`);
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
@@ -343,6 +346,16 @@ async function renderCoin() {
     const al = $("bots-alert"); al.hidden = false; $("ctabs").children[1].textContent = `Bots · ${c.clusters || 0}`; al.className = "alert" + (p < 10 ? " ok" : ""); al.innerHTML = p > 0 ? `<span>${p >= 10 ? "⚠" : "✓"}</span><div><b>${p.toFixed(1)}% of supply in ${c.clusters} bot cluster${c.clusters === 1 ? "" : "s"}</b> · ${c.cluster_wallets} wallets bought in the same block. Biggest cluster ${Number(c.biggest_cluster_pct || 0).toFixed(1)}%.</div>` : `<span>✓</span><div><b>No bot clusters found</b> · no same-block bundle buys.</div>`; }).catch(() => ($("s-bots").textContent = "—"));
 }
 let coinX = {};
+// where a coin sits on the home Trending list (boosted first, then 24h volume)
+function trendRank(t) {
+  const arr = [...tokens].sort((a, b) => isBoosted(b) - isBoosted(a) || volUsd(b) - volUsd(a));
+  const i = arr.findIndex((x) => x.address === t.address); return i < 0 ? 999 : i + 1;
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-share-trend]"); if (!a || !cur) return; e.preventDefault();
+  const t = cur, sc = safe(t, coinX).score;
+  shareTrending({ symbol: t.symbol, name: t.name, pad: padName(t), rank: trendRank(t), mc: usd(mcUsd(t)), change: t.change24, holders: num(t.holders), vol: usd(volUsd(t)), safety: sc >= 80 ? "Safe" : sc >= 50 ? "Caution" : null, image: imgUrl(t.image) }, `https://elyscreener.com/coin/${t.address}`, (m) => toast(m, 4000));
+});
 async function devHistory(creator, t) {
   if (!creator) return; let rows = []; try { rows = await rest(`rpc/es_dev_history?p_creator=${creator}`); } catch { return; }
   if (cur !== t) return; const others = rows.filter((r) => r.token !== t.address.toLowerCase()); if (!others.length) { $("dev-alert").insertAdjacentHTML("beforeend", `<div class="devh" style="flex-basis:100%">First coin from this creator · <a href="#wallet=${creator}">wallet</a></div>`); return; }

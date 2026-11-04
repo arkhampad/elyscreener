@@ -816,3 +816,4 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 .doc .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 18px}.doc .tw table{margin:0;min-width:480px}
 .doc .crumb{font-size:13px;color:var(--dim);margin:0 0 10px}.doc .crumb a{color:var(--mut);font-weight:500}
 .doc code{overflow-wrap:anywhere;word-break:break-word}.doc p,.doc li{overflow-wrap:anywhere}
+.links .sharelink{border-color:transparent!important;background:linear-gradient(90deg,#FF4FA3,#9B5CFF 55%,#4CC9FF);color:#fff!important;font-weight:700}
