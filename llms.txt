@@ -22,4 +22,4 @@
 ## Facts
 - Chain: Elysium, chain ID 99901, gas token HYPE.
 - Data is public on-chain data, read live. ElyScreener never holds user funds.
-- Not affiliated with Kinetiq, Hyperliquid or any launchpad. Nothing on the site is financial advice.
+- Nothing on the site is financial advice.
