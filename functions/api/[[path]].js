@@ -6,20 +6,28 @@ const TTL = [
   [/^rpc\/es_safety$/, 300],
   [/^ely_meta$/, 60],
   [/^rpc\/es_(smart_buys|smart_wallets|dev_sells)$/, 60],
+  [/^rpc\/es_promos$/, 30],
+  [/^rpc\/es_order_status$/, 0],
 ];
 export async function onRequest({ request, env, params, waitUntil }) {
-  if (request.method !== "GET") return new Response("read-only", { status: 405 });
   const path = (params.path || []).join("/");
+  // the only write: a promotion order (it stays "pending" until the payment is checked on-chain)
+  if (request.method === "POST" && path === "rpc/es_order_submit") {
+    const body = await request.text(); if (body.length > 4000) return new Response("too big", { status: 413 });
+    const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_order_submit`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
+    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
+  if (request.method !== "GET") return new Response("read-only", { status: 405 });
   if (!/^(ely_tokens|ely_trades|ely_balances|ely_meta|rpc\/(ely_clusters|es_[a-z_]+))$/.test(path)) return new Response("not found", { status: 404 });
   const url = new URL(request.url);
   const ttl = (TTL.find(([re]) => re.test(path)) || [, 5])[1];
   const cache = caches.default;
   const key = new Request(url.toString(), { method: "GET" });
   const hit = await cache.match(key);
-  if (hit) return hit;
+  if (hit && ttl) return hit;
   const r = await fetch(`${env.DB_URL}/rest/v1/${path}${url.search}`, { headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, Accept: "application/json" } });
   const body = await r.arrayBuffer();
   const res = new Response(body, { status: r.status, headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}`, "access-control-allow-origin": "*" } });
-  if (r.ok) waitUntil(cache.put(key, res.clone()));
+  if (r.ok && ttl) waitUntil(cache.put(key, res.clone()));
   return res;
 }

@@ -20,10 +20,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=17"><link rel="stylesheet" href="/askai.css?v=17">
+<link rel="stylesheet" href="/styles.css?v=18"><link rel="stylesheet" href="/askai.css?v=17">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
-<script src="/config.js?v=14"></script>
+<script src="/config.js?v=18"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Live screener for every launchpad on Elysium. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
@@ -51,6 +51,7 @@
     <a class="dl" href="/compare/"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg>Launchpads compared</a>
     <a class="dl" href="#holders"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="17" cy="15" r="3.5"/></svg>Holders map</a>
     <a class="dl" href="#wallets"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/></svg>Wallets · smart money</a>
+    <a class="dl hot" href="#promote"><svg viewBox="0 0 24 24"><path d="M5 15c-1 1-1.5 4-1.5 4.5 .5 0 3.5-.5 4.5-1.5M9 15l-3-3c1-3 4-8 12-8 0 8-5 11-8 12zM14.5 9.5h.01"/></svg>Promote your coin</a>
     <a class="dl" href="#bots"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>Bot clusters</a>
     <a class="dl" href="#wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.5"/></svg>Wallet lookup</a>
     <a class="dl" href="#new"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Graduations</a>
@@ -81,6 +82,7 @@
       <div class="boards" id="boards"></div>
       <div class="bdots" id="bdots"><i class="on"></i><i></i><i></i></div>
       <div class="chips" id="padchips"></div>
+      <div class="pbanner" id="pbanner" hidden></div>
       <div class="tbl">
         <div class="htabs" id="htabs"><button class="on" data-t="trend">🔥 Trending</button><button data-t="fav">⭐ Favorites</button><button data-t="fresh">✨ New</button><button data-t="gainers">📈 Gainers</button><button data-t="losers">📉 Losers</button><button data-t="smart">🧠 Smart buys</button><button data-t="whales">🐋 Whales</button><button data-t="devs">🚨 Dev sells</button></div>
         <div class="thead" id="thead"><span>#</span><span>Coin</span><span>MC</span><span>24h</span><span>Volume</span><span>Holders</span><span>Top 10</span><span>Price</span><span></span></div>
@@ -135,6 +137,7 @@
   <div class="lay">
     <div class="cmain">
       <div class="ch"><span class="av" id="c-av"></span><div class="cname"><h1 id="c-sym"></h1><p id="c-sub"></p></div><div class="cpx"><b class="m" id="c-price">—</b><span class="m" id="c-chg"></span></div></div>
+      <p class="c-about" id="c-about" hidden></p>
       <div class="links" id="c-links"></div>
       <div class="pcts" id="pcts"><div><small>5m</small><b>—</b></div><div><small>1h</small><b>—</b></div><div><small>6h</small><b>—</b></div><div><small>24h</small><b>—</b></div></div>
       <div class="tfrow"><div class="tf" id="tf"><button data-tf="1">1m</button><button data-tf="5">5m</button><button class="on" data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button></div><div class="tf cm" id="cm"><button class="on" data-cm="mc">MCap</button><button data-cm="px">Price</button></div><span class="live" id="live"><i></i>live</span></div>
@@ -204,6 +207,16 @@
   <div id="botlist"></div>
 </main>
 
+<main id="promote" class="wrap view" hidden>
+  <div class="pr-hero"><h1>Get seen by every trader on Elysium</h1><p>One screen shows every coin on every launchpad. Put yours at the top. Pay with USDC or HYPE from your wallet, live in about a minute, no sign-up.</p></div>
+  <div class="pr-cards" id="pr-cards">
+    <button class="pr-c on" data-k="profile"><span class="pr-i">✓</span><b>Verified profile</b><em>$129 <small>one time</small></em><ul><li>Blue ✓ next to your coin everywhere</li><li>Your logo, website, X and Telegram</li><li>A short description on the coin page</li></ul></button>
+    <button class="pr-c" data-k="boost"><span class="pr-i">🚀</span><b>Boost</b><em>from $49</em><ul><li>Pinned at the top of Trending</li><li>🚀 Boosted badge on your coin</li><li>12 hours, 24 hours or 3 days</li></ul></button>
+    <button class="pr-c" data-k="banner"><span class="pr-i">📣</span><b>Banner ad</b><em>from $149</em><ul><li>Big banner on the home page</li><li>For launchpads, projects and coins</li><li>24 hours or 7 days</li></ul></button>
+  </div>
+  <div class="pr-form" id="pr-form"></div>
+</main>
+
 <main id="wallet" class="wrap view" hidden>
   <div class="ph"><span class="av" id="w-av" style="width:52px;height:52px;font-size:14px"></span><div style="flex:1;min-width:0"><h1 id="w-title" style="font-family:var(--m);font-size:20px">Wallet</h1><p id="w-sub">Paste any Elysium address to see its coins, trades and profit.</p></div><button class="follow" id="w-follow" hidden>+ Follow</button></div>
   <form class="wform" id="wform"><input id="w-in" placeholder="0x… wallet address" autocomplete="off" spellcheck="false"><button type="submit">Look up</button></form>
@@ -223,7 +236,7 @@
 <footer class="foot">
   <div class="foot-in">
     <div class="fcol brandcol"><a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Every launchpad on Elysium, one screen. Public on-chain data, read live from the chain. We never hold funds.</p></div>
-    <div class="fcol"><h4>Product</h4><a href="#launchpads">Launchpads</a><a href="#fresh">New pairs</a><a href="#coins">All coins</a><a href="#bots">Bot clusters</a><a href="#wallet">Wallet lookup</a><a href="/embed/">Embed a chart</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Product</h4><a href="#launchpads">Launchpads</a><a href="#fresh">New pairs</a><a href="#coins">All coins</a><a href="#bots">Bot clusters</a><a href="#wallet">Wallet lookup</a><a href="#promote">Promote your coin</a><a href="/embed/">Embed a chart</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
     <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
     <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a id="xlink" target="_blank" rel="noopener">X / Twitter</a></div>
   </div>
@@ -235,6 +248,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=17"></script>
+<script type="module" src="/app.js?v=18"></script>
 </body>
 </html>

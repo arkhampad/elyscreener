@@ -20,6 +20,8 @@ window.ES = {
     Other:     { color: "#8A97A8", site: "" },
   },
   x: "https://x.com/elyscreener",
+  // paid promotions (profile / boost / banner): the wallet that receives USDC or HYPE. Empty = "payments open soon".
+  payTo: "0x3523F40DB9428E593E10D002d4935e33F3C4E0Ab",
   slippageBps: 200, // 2%
   quickBuy: "0.5",  // HYPE
   whaleUsd: 500,    // "whale buys" = single buys above this, in USD
