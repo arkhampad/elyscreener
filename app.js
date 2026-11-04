@@ -54,10 +54,25 @@ async function loadHype() {
 }
 async function loadTokens() {
   const cols = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
-  let rows = [], off = 0;
-  for (let i = 0; i < 8; i++) { const page = await rest(`ely_tokens?select=${cols}&order=vol24_hype.desc,address.asc&limit=1000&offset=${off}`); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
+  // first 4 pages at once instead of one after another; more only if the 4th page is full
+  const pg = (o) => rest(`ely_tokens?select=${cols}&order=vol24_hype.desc,address.asc&limit=1000&offset=${o}`);
+  const first = await Promise.all([0, 1000, 2000, 3000].map((o) => pg(o).catch((e) => (o === 0 ? Promise.reject(e) : []))));
+  let rows = first.flat(), off = 4000;
+  if (first[3].length === 1000) for (let i = 0; i < 4; i++) { const page = await pg(off); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
   tokens = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
+}
+/* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
+const CK = "es_cache_v1";
+function saveCache() { try { localStorage.setItem(CK, JSON.stringify({ at: Date.now(), hype: hypeUsd, tokens: tokens.slice(0, 1500), safe: [...SAFE.values()].slice(0, 4000) })); } catch {} }
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CK) || "null"); if (!c || Date.now() - c.at > 6 * 3600e3 || !c.tokens?.length) return false;
+    hypeUsd = c.hype || 0; tokens = c.tokens; byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
+    for (const r of c.safe || []) SAFE.set(r.token, r);
+    const he = $("hype"); if (he && hypeUsd) he.textContent = `HYPE $${hypeUsd.toFixed(2)}`;
+    return true;
+  } catch { return false; }
 }
 const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
@@ -79,8 +94,11 @@ function safety(t, x = {}) {
 }
 const SAFE = new Map(); let safeAt = 0;
 async function loadSafety() {
-  if (Date.now() - safeAt < 120e3) return; safeAt = Date.now();
-  try { let off = 0; for (let i = 0; i < 8; i++) { const page = await rest(`rpc/es_safety?limit=1000&offset=${off}`); for (const r of page) SAFE.set(r.token, r); if (page.length < 1000) break; off += 1000; } } catch {}
+  if (Date.now() - safeAt < 300e3) return; safeAt = Date.now();
+  try {
+    const pages = await Promise.all([0, 1000, 2000, 3000, 4000].map((o) => rest(`rpc/es_safety?limit=1000&offset=${o}`).catch(() => [])));
+    for (const page of pages) for (const r of page) SAFE.set(r.token, r);
+  } catch {}
 }
 /* one label everywhere: the 5-minute server score when we have it, else the live estimate */
 function safe(t, x) { const c = SAFE.get(t.address.toLowerCase()); if (c) return { score: c.score, why: c.why || [], c }; const g = safety(t, x); return { score: g.score, why: g.why }; }
@@ -621,10 +639,15 @@ function route() {
   else renderHome();
   $("hits").hidden = true; $("q").value = ""; const top0 = () => window.scrollTo(0, 0); top0(); requestAnimationFrame(top0); setTimeout(top0, 0); setTimeout(top0, 60);
 }
-async function refresh() { try { await Promise.all([loadHype(), loadTokens(), loadSafety()]); renderTicker(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
+let lastRef = 0;
+async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { await Promise.all([loadHype(), loadTokens(), loadSafety()]); renderTicker(); saveCache(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
   if (!$("home").hidden) renderHome(); else if (!$("pad").hidden) renderPad(); else if (!$("coins").hidden) renderCoins(); else if (!$("new").hidden) renderNew(); else if (!$("fresh").hidden) renderFresh(); else if (!$("launchpads").hidden) renderPads(); else if (cur) { cur = byAddr.get(cur.address.toLowerCase()) || cur; $("c-price").textContent = usd(mcUsd(cur)); $("c-chg").innerHTML = pct(cur.change24) + ` <span style="color:var(--dim)">MC · ${price((cur.price_hype || 0) * hypeUsd)}</span>`; $("s-mc").textContent = usd(mcUsd(cur)); $("s-vol").textContent = usd(volUsd(cur)); drawGrade(); } }
 $("xlink").href = C.x; $("yr").textContent = new Date().getFullYear();
 addEventListener("hashchange", route);
-refresh().then(route); setInterval(refresh, 20000);
+// show the last-seen list instantly (if any), then load fresh data; refresh every 45s only while the tab is visible
+// a direct coin/wallet link waits for the full list (the cached one only holds the top coins)
+if (!/^#(coin|wallet)=/.test(location.hash) && loadCache()) { try { renderTicker(); } catch {} route(); refresh(); } else refresh().then(route);
+setInterval(() => { if (!document.hidden) refresh(); }, 45000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 // coin page: live trades every 8s
-setInterval(() => { if (cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
+setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);

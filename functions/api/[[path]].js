@@ -1,12 +1,25 @@
 // ElyScreener data proxy: the browser talks to elyscreener.com/api/..., this forwards to the data store.
 // Read-only: only GET, only the REST and read-only RPC paths. Set DB_URL and DB_KEY in Cloudflare Pages → Settings → Environment variables.
-export async function onRequest({ request, env, params }) {
+// Big, shared lists are kept at the edge for a short while, so many visitors cost the database one query, not one each.
+const TTL = [
+  [/^ely_tokens$/, 30],
+  [/^rpc\/es_safety$/, 300],
+  [/^ely_meta$/, 60],
+  [/^rpc\/es_(smart_buys|smart_wallets|dev_sells)$/, 60],
+];
+export async function onRequest({ request, env, params, waitUntil }) {
   if (request.method !== "GET") return new Response("read-only", { status: 405 });
   const path = (params.path || []).join("/");
   if (!/^(ely_tokens|ely_trades|ely_balances|ely_meta|rpc\/(ely_clusters|es_[a-z_]+))$/.test(path)) return new Response("not found", { status: 404 });
   const url = new URL(request.url);
-  const target = `${env.DB_URL}/rest/v1/${path}${url.search}`;
-  const r = await fetch(target, { headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, Accept: "application/json" }, cf: { cacheTtl: 5, cacheEverything: true } });
-  const h = new Headers({ "content-type": "application/json", "cache-control": "public, max-age=5", "access-control-allow-origin": "*" });
-  return new Response(r.body, { status: r.status, headers: h });
+  const ttl = (TTL.find(([re]) => re.test(path)) || [, 5])[1];
+  const cache = caches.default;
+  const key = new Request(url.toString(), { method: "GET" });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const r = await fetch(`${env.DB_URL}/rest/v1/${path}${url.search}`, { headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, Accept: "application/json" } });
+  const body = await r.arrayBuffer();
+  const res = new Response(body, { status: r.status, headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}`, "access-control-allow-origin": "*" } });
+  if (r.ok) waitUntil(cache.put(key, res.clone()));
+  return res;
 }
