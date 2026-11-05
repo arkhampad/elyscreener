@@ -7,6 +7,7 @@ const TTL = [
   [/^ely_meta$/, 60],
   [/^rpc\/es_(smart_buys|smart_wallets|dev_sells)$/, 60],
   [/^rpc\/es_promos$/, 30],
+  [/^rpc\/es_pad_(daily|quality)$/, 300],
   [/^rpc\/es_order_status$/, 0],
 ];
 export async function onRequest({ request, env, params, waitUntil }) {
