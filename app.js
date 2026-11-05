@@ -131,7 +131,7 @@ function homeList() {
   const base = homeBase(); let out = "";
   const list = (arr) => { const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
   if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
-  else if (homeTab === "trend") out = list([...base].sort((a, b) => isBoosted(b) - isBoosted(a) || volUsd(b) - volUsd(a)));
+  else if (homeTab === "trend") out = list([...base].sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a)));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
   else if (homeTab === "gainers") out = list([...base].filter((t) => volUsd(t) > 50).sort(sorters.gain));
   else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null).sort((a, b) => a.change24 - b.change24));
@@ -815,10 +815,24 @@ appBar(); addEventListener("resize", appBar);
 const ai = { open: false, bot: null };
 function aiCards(list) { return `<div class="ai-list">${list.map((t) => { const g = safe(t); const [k, txt] = lab(g.score); return `<a class="ai-c" href="#coin=${t.address}">${avatar(t)}<span class="nm"><b>${esc(t.symbol)}</b><small>${esc(padName(t))} · <span class="sf sf-${k}">${txt}</span></small></span><span class="v"><b>${usd(mcUsd(t))}</b>${pct(t.change24)}</span></a>`; }).join("")}</div>`; }
 const aiFollow = (qs) => `<div class="ai-chips">${qs.map((q) => `<button data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
+/* Everyday words and question words are never read as a coin ticker ("what's pumping" is not the coin WHAT,
+   "safe new coins under 50K" is not the coin SAFE). Writing the ticker with a $ ($SAFE) always means the coin. */
+const AI_WORDS = new Set(("THE A AN IS IT ITS OF ON IN TO AND OR VS ME MY I YOU WE AI HOW WHO WHAT WHATS WHICH WHY WHEN WHERE NEW TOP BUY SELL BUYING SELLING " +
+  "SAFE SAFEST LEGIT TRUST RISK RISKY SCAM RUG RUGS COIN COINS TOKEN TOKENS PROJECT PROJECTS UNDER BELOW OVER ABOVE LESS MORE THAN CHEAP SMALL BIG " +
+  "PUMP PUMPS PUMPING PUMPED MOON MOONING DUMP DUMPING DUMPED UP DOWN RED GREEN GAINER GAINERS LOSER LOSERS BEST WORST GOOD BAD HOT TRENDING " +
+  "TODAY NOW RIGHT LAST HOUR HOURS DAY DAYS WEEK FRESH JUST LAUNCH LAUNCHED LAUNCHES LAUNCHPAD LAUNCHPADS PAD PADS MARKET VOLUME TRADED ACTIVE MOST " +
+  "SMART MONEY WHALE WHALES WALLET WALLETS DEV DEVS CREATOR HOLDERS HOLDER ANY ALL SOME SHOW TELL GIVE FIND LIST ARE DO DOES CAN SHOULD WILL " +
+  "THIS THAT THESE THOSE FOR WITH FROM ABOUT AT BY BE AS SO NOT NO YES GOING GO GET PLEASE MCAP CAP PRICE ELYSIUM HYPE USD K M").split(" "));
 function aiFind(s) {
-  const words = s.toUpperCase().replace(/[^A-Z0-9/$ ]/g, " ").split(/\s+/).map((w) => w.replace(/^\$/, "")).filter((w) => w.length >= 2);
   const addr = s.match(/0x[0-9a-f]{40}/i)?.[0]?.toLowerCase(); if (addr && byAddr.get(addr)) return [byAddr.get(addr)];
-  const out = []; for (const w of words) { const t = tokens.filter((x) => x.symbol.toUpperCase() === w).sort((a, b) => volUsd(b) - volUsd(a))[0]; if (t && !out.includes(t) && !["THE", "IS", "IT", "OF", "ON", "IN", "TO", "AND", "OR", "VS", "ME", "MY", "AI", "HOW", "WHO", "NEW", "TOP", "BUY", "SELL"].includes(w)) out.push(t); }
+  const words = s.replace(/[’']s\b/gi, "").replace(/[^A-Za-z0-9/$ ]/g, " ").split(/\s+/).filter((w) => w.replace(/^\$/, "").length >= 2);
+  const out = [];
+  for (const raw of words) {
+    const tagged = raw.startsWith("$"), w = raw.replace(/^\$/, "").toUpperCase();
+    if (!tagged && (AI_WORDS.has(w) || /^\d+(\.\d+)?[KMB]?$/.test(w))) continue;
+    const t = tokens.filter((x) => x.symbol.toUpperCase() === w).sort((a, b) => volUsd(b) - volUsd(a))[0];
+    if (t && !out.includes(t)) out.push(t);
+  }
   return out;
 }
 const moneyIn = (s) => { const m = s.match(/\$?\s?(\d+(?:\.\d+)?)\s?(k|m|b)?/i); if (!m) return 0; return +m[1] * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1); };
@@ -923,13 +937,17 @@ const PROFILE = new Map(), BOOST = new Map(); let BANNERS = [], PLANS = [];
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => BOOST.has(t.address.toLowerCase());
+/** 2 = paid boost (has an end date), 1 = our own pinned coin (no end date), 0 = not boosted. */
+const boostRank = (t) => { const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
 const boostB = (t) => (isBoosted(t) ? `<em class="bst">🚀<span> Boosted</span></em>` : "");
 let promosAt = 0;
 async function loadPromos() {
   if (Date.now() - promosAt < 30e3) return; promosAt = Date.now();
   try {
     const rows = await rest("rpc/es_promos"); PROFILE.clear(); BOOST.clear(); BANNERS = [];
-    for (const r of rows) { const a = (r.token || "").toLowerCase(); if (r.kind === "profile" && !PROFILE.has(a)) PROFILE.set(a, r.data || {}); else if (r.kind === "boost") BOOST.set(a, r.ends_at); else if (r.kind === "banner" && r.data?.image) BANNERS.push(r.data); }
+    for (const r of rows) { const a = (r.token || "").toLowerCase(); if (r.kind === "profile" && !PROFILE.has(a)) PROFILE.set(a, r.data || {}); else if (r.kind === "boost") BOOST.set(a, r.ends_at); else if (r.kind === "banner" && r.data?.image) BANNERS.push({ ...r.data, house: !r.ends_at }); }
+    // paying advertisers come first: our own (house) banners only show when no paid banner is running
+    if (BANNERS.some((b) => !b.house)) BANNERS = BANNERS.filter((b) => !b.house);
   } catch {}
 }
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
@@ -939,7 +957,7 @@ function renderBanner() {
   const show = () => {
     if (!BANNERS.length) { el.hidden = false; el.className = "pbanner house"; el.innerHTML = `<a href="#promote"><span>📣 Your launchpad or coin here. Seen by every trader on Elysium.</span><b>Advertise →</b></a>`; return; }
     const b = BANNERS[bannerI++ % BANNERS.length]; el.hidden = false; el.className = "pbanner";
-    el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><span class="ad">Ad</span>`;
+    el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
   };
   show(); clearInterval(bannerT); if (BANNERS.length > 1) bannerT = setInterval(show, 9000);
 }

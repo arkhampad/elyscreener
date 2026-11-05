@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=22"><link rel="stylesheet" href="/askai.css?v=17">
+<link rel="stylesheet" href="/styles.css?v=24"><link rel="stylesheet" href="/askai.css?v=17">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=18"></script>
@@ -33,7 +33,7 @@
     <button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search any coin, wallet or contract" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
-    <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a></nav>
+    <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
     <button class="ask-btn" id="ask-btn" aria-label="Ask AI"><img src="/assets/aai/face.png" alt="" width="26" height="26">Ask AI</button>
     <button class="theme-btn" id="theme" aria-label="Toggle light / dark"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
     <button class="connect" id="connect">Connect</button>
@@ -78,7 +78,7 @@
       <p class="sidenote">Labels update every 15 minutes. <a href="/learn/bot-clusters-explained/">How we score</a></p>
     </aside>
     <div class="hm">
-      <div class="htop"><h1>Elysium coins</h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span id="hype">HYPE —</span></div></div>
+      <div class="htop"><h1>Elysium coins</h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span id="hype">HYPE —</span></div><a class="h-promo" href="#promote">🚀 Promote your project</a></div>
       <div class="boards" id="boards"></div>
       <div class="bdots" id="bdots"><i class="on"></i><i></i><i></i></div>
       <div class="chips" id="padchips"></div>
@@ -248,6 +248,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=22"></script>
+<script type="module" src="/app.js?v=24"></script>
 </body>
 </html>

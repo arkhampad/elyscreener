@@ -824,3 +824,17 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 .bbsum{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
 .bbsum b{color:var(--ink);font-weight:700}
 .links .bblink{border-color:transparent!important;background:#C6F01C;color:#0B0A14!important;font-weight:700}
+
+/* Promote entry points: top bar link + "Advertise here" on the banner */
+.nav .nav-promo{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:800}
+.pbanner a.ad{text-decoration:none;cursor:pointer}
+.pbanner a.ad:hover{background:rgba(0,0,0,.75)}
+@media (max-width:560px){.pbanner a.ad{font-size:8.5px;top:3px;right:4px;padding:1px 5px;border-radius:4px}}
+
+/* v24: phones get "Promote your project" under the market numbers; the banner corner just says "Ad" */
+.h-promo{display:none}
+@media (max-width:760px){
+  .h-promo{display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:7px 14px;border-radius:999px;font:700 13px var(--f);text-decoration:none;color:var(--ink);border:1px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,var(--grad) border-box}
+  .h-promo:active{transform:scale(.97)}
+  .pbanner a.ad .adx{display:none}
+}
