@@ -20,13 +20,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=26"><link rel="stylesheet" href="/askai.css?v=17">
+<link rel="stylesheet" href="/styles.css?v=27"><link rel="stylesheet" href="/askai.css?v=17">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=26"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"ElyScreener","url":"https://elyscreener.com/","applicationCategory":"FinanceApplication","operatingSystem":"Web","description":"Elysium’s live screener, every coin on every launchpad. Volume, holders, bot clusters per coin, and in-page swaps.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
+<div class="ptr" id="ptr" aria-hidden="true"><i></i></div>
 <div class="tick" id="tick"><div class="marq-in"></div></div>
 <header class="bar">
   <div class="bar-in">
@@ -78,7 +79,7 @@
       <p class="sidenote">Labels update every 15 minutes. <a href="/learn/bot-clusters-explained/">How we score</a></p>
     </aside>
     <div class="hm">
-      <div class="htop"><h1>Elysium coins</h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span id="hype">HYPE —</span></div><a class="h-promo" href="#promote">🚀 Promote your project</a></div>
+      <div class="htop"><h1>Elysium coins</h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span>HYPE <b id="hype">—</b></span></div><a class="h-promo" href="#promote">🚀 Promote your project</a></div>
       <div class="boards" id="boards"></div>
       <div class="bdots" id="bdots"><i class="on"></i><i></i><i></i></div>
       <div class="chips" id="padchips"></div>
@@ -182,7 +183,7 @@
 
 <main id="wallets" class="wrap view" hidden>
   <div class="ph"><div><h1>Wallets</h1><p>The most profitable wallets on Elysium and what they buy. Paste any address to see its trades.</p></div></div>
-  <form class="wform" id="wform2"><input id="w-in2" placeholder="0x… paste any Elysium wallet" autocomplete="off" spellcheck="false"><button type="submit">Look up</button></form>
+  <form class="wform" id="wform2"><input id="w-in2" placeholder="0x… paste any Elysium wallet" autocomplete="off" spellcheck="false"><button type="submit">Search</button></form>
   <div class="wkpi" id="wkpi"></div>
   <div class="htabs" id="wtabs"><button class="on" data-w="board">Top wallets</button><button data-w="follow">⭐ Following</button><button data-w="buys">Smart buys</button><button data-w="whales">Whales</button><button data-w="devs">Dev sells</button></div>
   <p class="dim" id="wtabs-sub" style="font-size:12.5px;margin:2px 0 6px"></p>
@@ -192,6 +193,7 @@
 <main id="fresh" class="wrap view" hidden>
   <div class="ph"><div><h1>New pairs</h1><p id="fresh-sub">Every new coin on Elysium as it gets a pool — age, first buyers, creator share, safety grade.</p></div></div>
   <div class="seg" id="fseg"><button class="on" data-h="1">Last hour</button><button data-h="6">6h</button><button data-h="24">24h</button><button data-h="168">7d</button></div>
+  <div class="seg fsort" id="fsort"><button class="on" data-o="new">Newest</button><button data-o="vol">Most traded</button><button data-o="holders">Most holders</button></div>
   <div id="freshlist"></div>
 </main>
 
@@ -219,7 +221,7 @@
 
 <main id="wallet" class="wrap view" hidden>
   <div class="ph"><span class="av" id="w-av" style="width:52px;height:52px;font-size:14px"></span><div style="flex:1;min-width:0"><h1 id="w-title" style="font-family:var(--m);font-size:20px">Wallet</h1><p id="w-sub">Paste any Elysium address to see its coins, trades and profit.</p></div><button class="follow" id="w-follow" hidden>+ Follow</button></div>
-  <form class="wform" id="wform"><input id="w-in" placeholder="0x… wallet address" autocomplete="off" spellcheck="false"><button type="submit">Look up</button></form>
+  <form class="wform" id="wform"><input id="w-in" placeholder="Search another wallet: 0x…" autocomplete="off" spellcheck="false"><button type="submit">Search</button></form>
   <div class="kp" id="w-kp" hidden><div><span>PnL (all time)</span><b id="w-k1">—</b></div><div><span>Bought</span><b id="w-k2">—</b></div><div><span>Sold</span><b id="w-k3">—</b></div><div><span>Coins · win</span><b id="w-k4">—</b></div></div>
   <div class="seg" id="wseg" hidden><button class="on" data-s="pos">Positions</button><button data-s="tr">Trades</button><button data-s="cr">Launched coins</button></div>
   <div id="wlist"></div>
@@ -248,6 +250,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=26"></script>
+<script type="module" src="/app.js?v=27"></script>
 </body>
 </html>

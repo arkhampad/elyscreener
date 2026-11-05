@@ -8,6 +8,8 @@ const TTL = [
   [/^rpc\/es_(smart_buys|smart_wallets|dev_sells)$/, 60],
   [/^rpc\/es_promos$/, 30],
   [/^rpc\/es_pad_(daily|quality)$/, 300],
+  // one coin's holders (Holders page, bubble maps): shared by every visitor for a minute
+  [/^ely_balances$/, 60],
   [/^rpc\/es_order_status$/, 0],
 ];
 export async function onRequest({ request, env, params, waitUntil }) {

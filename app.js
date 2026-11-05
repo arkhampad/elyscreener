@@ -52,7 +52,7 @@ function marquee(el, html, speed = 0.4) {
 let tokens = [], byAddr = new Map(), hypeUsd = 0;
 async function loadHype() {
   try { const r = await rest("ely_meta?select=v&k=eq.hype_usd&limit=1"); const v = r?.[0]?.v; hypeUsd = typeof v === "number" ? v : Number(v?.usd ?? v?.price ?? v) || hypeUsd; } catch {}
-  const he = $("hype"); if (he) he.textContent = hypeUsd ? `HYPE $${hypeUsd.toFixed(2)}` : "HYPE —";
+  const he = $("hype"); if (he) he.textContent = hypeUsd ? `$${hypeUsd.toFixed(2)}` : "—";
 }
 async function loadTokens() {
   const cols = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
@@ -72,7 +72,7 @@ function loadCache() {
     const c = JSON.parse(localStorage.getItem(CK) || "null"); if (!c || Date.now() - c.at > 6 * 3600e3 || !c.tokens?.length) return false;
     hypeUsd = c.hype || 0; tokens = c.tokens; byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
     for (const r of c.safe || []) SAFE.set(r.token, r);
-    const he = $("hype"); if (he && hypeUsd) he.textContent = `HYPE $${hypeUsd.toFixed(2)}`;
+    const he = $("hype"); if (he && hypeUsd) he.textContent = `$${hypeUsd.toFixed(2)}`;
     return true;
   } catch { return false; }
 }
@@ -219,16 +219,21 @@ function renderNew() {
 }
 
 /* ---------- new pairs ---------- */
-let freshH = 1;
+let freshH = 1, freshO = "new";
+// Every window starts with the same newest coins, so with "newest first" 1h / 6h / 24h looked identical.
+// A longer window now sorts by trading (the coins that took off in it), and the order can be picked.
+const FRESH_O = { new: "newest first", vol: "most traded first", holders: "most holders first" };
 function renderFresh() {
   const since = Date.now() - freshH * 3600e3;
-  const list = tokens.filter((t) => t.created_at && Date.parse(t.created_at) > since).sort(sorters.new);
-  $("fresh-sub").textContent = `${list.length} new coin${list.length === 1 ? "" : "s"} in the last ${freshH === 1 ? "hour" : freshH === 168 ? "7 days" : freshH + "h"}, every launchpad · newest first`;
+  const list = tokens.filter((t) => t.created_at && Date.parse(t.created_at) > since).sort(sorters[freshO] || sorters.new);
+  $("fresh-sub").textContent = `${list.length} new coin${list.length === 1 ? "" : "s"} in the last ${freshH === 1 ? "hour" : freshH === 168 ? "7 days" : freshH + "h"}, every launchpad · ${FRESH_O[freshO]}`;
+  $("fsort").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.o === freshO));
   $("freshlist").innerHTML = list.slice(0, 120).map((t, i) => `<div class="crow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span>${avatar(t)}
   <span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${gradeChip(t)} ${ago(t.created_at)} old · ${num(t.buys24 || 0)} buys · ${num(t.holders)} holders${t.top10_pct != null ? ` · top10 ${t.top10_pct.toFixed(0)}%` : ""}</span></span>
   <span class="pr"><b>${usd(mcUsd(t))}</b>${pct(t.change24)}</span>${qbHTML(t)}</div>`).join("") || `<div class="empty">No new coins in this window yet.</div>`;
 }
-$("fseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; freshH = +b.dataset.h; $("fseg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderFresh(); });
+$("fseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; freshH = +b.dataset.h; freshO = freshH === 1 ? "new" : "vol"; $("fseg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderFresh(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+$("fsort").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; freshO = b.dataset.o; renderFresh(); });
 
 /* ---------- launchpads page + daily history ---------- */
 let padDaily = null, padDailyAt = 0, padQ = null, padQAt = 0;
@@ -261,7 +266,7 @@ let wAddr = "", wPos = [], wTr = [], wCr = [], wView = "pos";
 async function renderWallet(a) {
   const ok = /^0x[0-9a-f]{40}$/i.test(a || ""); wAddr = ok ? a.toLowerCase() : "";
   $("w-kp").hidden = $("wseg").hidden = !ok; $("w-av").style.background = ok ? hue(wAddr) : "var(--bg3)"; $("w-av").textContent = ok ? wAddr.slice(2, 4).toUpperCase() : "?";
-  $("w-title").textContent = ok ? short(wAddr) : "Wallet"; $("w-in").value = ok ? wAddr : "";
+  $("w-title").textContent = ok ? short(wAddr) : "Wallet"; $("w-in").value = "";
   $("w-follow").hidden = !ok; if (ok) followBtnState();
   if (!ok) { $("w-sub").textContent = "Paste any Elysium address to see its coins, trades and profit."; $("wlist").innerHTML = ""; return; }
   $("w-sub").innerHTML = `<span class="m" style="word-break:break-all">${wAddr}</span> · <a href="#" id="w-copy" style="color:var(--pink)">copy</a>${C.explorer ? ` · <a href="${C.explorer}/address/${wAddr}" target="_blank" rel="noopener" style="color:var(--pink)">explorer ↗</a>` : ""}`;
@@ -286,7 +291,8 @@ function renderWalletList() {
   }
 }
 $("wseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; wView = b.dataset.s; $("wseg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderWalletList(); });
-$("wform").addEventListener("submit", (e) => { e.preventDefault(); const v = $("w-in").value.trim(); if (/^0x[0-9a-f]{40}$/i.test(v)) location.hash = `wallet=${v.toLowerCase()}`; else toast("That doesn't look like a wallet address (0x + 40 characters)."); });
+const goWallet = (v) => { v = v.trim(); if (!v) { toast("Paste a wallet address (0x…) to look it up."); return; } if (!/^0x[0-9a-f]{40}$/i.test(v)) { toast("That doesn't look like a wallet address (0x + 40 characters)."); return; } const h = `wallet=${v.toLowerCase()}`; if (location.hash.slice(1) === h) { renderWallet(v.toLowerCase()); toast("Updated", 1200); } else location.hash = h; };
+$("wform").addEventListener("submit", (e) => { e.preventDefault(); goWallet($("w-in").value); });
 
 /* ---------- wallets hub ---------- */
 let wTab = "board";
@@ -303,7 +309,7 @@ async function renderWalletsHub() {
     : (devSells.map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`);
 }
 $("wtabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; wTab = b.dataset.w; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderWalletsHub(); });
-$("wform2").addEventListener("submit", (e) => { e.preventDefault(); const v = $("w-in2").value.trim(); if (/^0x[0-9a-f]{40}$/i.test(v)) location.hash = `wallet=${v.toLowerCase()}`; else toast("That doesn't look like a wallet address (0x + 40 characters)."); });
+$("wform2").addEventListener("submit", (e) => { e.preventDefault(); goWallet($("w-in2").value); });
 
 /* ---------- search ---------- */
 $("q").addEventListener("input", () => {
@@ -497,11 +503,24 @@ class BubbleMap {
 }
 const coinBM = new BubbleMap("bmap", "bmc", "bm-tip");
 const bigBM = new BubbleMap("hbig", "hbigc", "hbig-tip"); let bigToken = null;
+// holders + recent buys of one coin (cached at the edge for a minute), kept here so the page opens at once
+const holdMemo = new Map();
+async function holdData(addr) {
+  const a = addr.toLowerCase();
+  const [rows, tr] = await Promise.all([rest(`ely_balances?select=holder,amount&token=eq.${a}&order=amount.desc&limit=120`), rest(`ely_trades?select=side,trader,block&token=eq.${a}&side=eq.buy&order=at.desc&limit=600`)]);
+  holdMemo.set(a, { rows, tr, at: Date.now() });
+  return [rows, tr];
+}
+// after the first data load, fetch the default Holders coin in the background so the tab opens instantly
+let holdPre = false;
+function prefetchHolders() { if (holdPre || !tokens.length) return; const p = pads().find((x) => x.name !== "Other" && x.top); if (!p) return; holdPre = true; setTimeout(() => holdData(p.top.address).catch(() => { holdPre = false; }), 2500); }
 async function renderHoldersView(addr) {
   const ps = pads().filter((p) => p.name !== "Other" && p.top); const t = (addr && byAddr.get(addr.toLowerCase())) || bigToken || ps[0]?.top; if (!t) return; bigToken = t;
   $("hchips").innerHTML = ps.map((p) => { const pi = padInfo(p.name); return `<button class="chip${p.top.address === t.address ? " on" : ""}" data-hb="${p.top.address}"><i style="background:${pi.color}"></i>${esc(p.name)}<small>${esc(p.top.symbol)}</small></button>`; }).join("") + (ps.some((p) => p.top.address === t.address) ? "" : `<button class="chip on" data-hb="${t.address}">${esc(t.symbol)}</button>`);
   $("hbig-head").innerHTML = `${avatar(t)}<b>${esc(t.symbol)}</b><span>${esc(padName(t))} · ${num(t.holders)} holders${t.top10_pct != null ? ` · top10 ${t.top10_pct.toFixed(0)}%` : ""} · ${usd(mcUsd(t))} MC</span>`; $("hbig-open").href = `#coin=${t.address}`;
-  try { const [rows, tr] = await Promise.all([rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=120`), rest(`ely_trades?select=side,trader,block&token=eq.${t.address}&side=eq.buy&order=at.desc&limit=600`)]); if (bigToken !== t) return; const r = bigBM.build(t, rows, tr, true); if (r && r.clusters) $("hbig-head").insertAdjacentHTML("beforeend", `<span> · ${r.clustered} wallets in ${r.clusters} bot cluster${r.clusters === 1 ? "" : "s"}</span>`); } catch {}
+  const hk = t.address.toLowerCase(); const memo = holdMemo.get(hk);
+  if (memo) bigBM.build(t, memo.rows, memo.tr, true); else $("hbig").classList.add("loading");
+  try { const [rows, tr] = memo && Date.now() - memo.at < 60e3 ? [memo.rows, memo.tr] : await holdData(t.address); $("hbig").classList.remove("loading"); if (bigToken !== t) return; const r = bigBM.build(t, rows, tr, true); if (r && r.clusters) $("hbig-head").insertAdjacentHTML("beforeend", `<span> · ${r.clustered} wallets in ${r.clusters} bot cluster${r.clusters === 1 ? "" : "s"}</span>`); } catch {}
 }
 $("hchips").addEventListener("click", (e) => { const b = e.target.closest("[data-hb]"); if (b) renderHoldersView(b.dataset.hb); });
 bigBM.onTap = (n) => { if (n) location.hash = `wallet=${n.id}`; };
@@ -1028,7 +1047,7 @@ async function watchOrder(hash, plan) {
 }
 
 let lastRef = 0;
-async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { await Promise.all([loadHype(), loadTokens(), loadSafety(), loadPromos()]); applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
+async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { await Promise.all([loadHype(), loadTokens(), loadSafety(), loadPromos()]); applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
   if (!$("home").hidden) renderHome(); else if (!$("pad").hidden) renderPad(); else if (!$("coins").hidden) renderCoins(); else if (!$("new").hidden) renderNew(); else if (!$("fresh").hidden) renderFresh(); else if (!$("launchpads").hidden) renderPads(); else if (cur) { cur = byAddr.get(cur.address.toLowerCase()) || cur; $("c-price").textContent = usd(mcUsd(cur)); $("c-chg").innerHTML = pct(cur.change24) + ` <span style="color:var(--dim)">MC · ${price((cur.price_hype || 0) * hypeUsd)}</span>`; $("s-mc").textContent = usd(mcUsd(cur)); $("s-vol").textContent = usd(volUsd(cur)); drawGrade(); } }
 $("xlink").href = C.x; $("yr").textContent = new Date().getFullYear();
 addEventListener("hashchange", route);
@@ -1039,3 +1058,20 @@ setInterval(() => { if (!document.hidden) refresh(); }, 45000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 // coin page: live trades every 8s
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
+
+
+/* ---------- pull to refresh (phones): pull down at the top, the data reloads, nothing else moves ---------- */
+(function pullToRefresh() {
+  const el = $("ptr"); if (!el || !("ontouchstart" in window)) return;
+  let y0 = -1, dy = 0, busy = false;
+  const blocked = (t) => t.closest?.(".ai-in,.sh-in,.bmap,canvas,#aib,.tick,input,textarea");
+  addEventListener("touchstart", (e) => { if (busy || window.scrollY > 2 || e.touches.length !== 1 || blocked(e.target)) { y0 = -1; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  addEventListener("touchmove", (e) => { if (y0 < 0) return; dy = e.touches[0].clientY - y0; if (dy <= 0 || window.scrollY > 2) { el.style.cssText = ""; el.classList.remove("ready"); return; } const d = Math.min(90, dy * 0.5); el.style.transform = `translate(-50%, ${d}px)`; el.style.opacity = String(Math.min(1, d / 50)); el.classList.toggle("ready", d >= 60); }, { passive: true });
+  addEventListener("touchend", async () => {
+    if (y0 < 0) return; y0 = -1;
+    if (!el.classList.contains("ready")) { el.style.cssText = ""; return; }
+    busy = true; el.classList.remove("ready"); el.classList.add("spin"); el.style.transform = "translate(-50%, 56px)"; el.style.opacity = "1"; haptic(false);
+    try { lastRef = 0; await refresh(); route(); } catch {}
+    setTimeout(() => { el.classList.remove("spin"); el.style.cssText = ""; busy = false; }, 350);
+  }, { passive: true });
+})();
