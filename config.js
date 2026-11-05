@@ -17,6 +17,7 @@ window.ES = {
     Ronspad:   { color: "#5B7CFF", site: "" },
     Montra:    { color: "#D9B95A", site: "https://montramarkets.xyz" },
     Volta:     { color: "#3FD39A", site: "https://volta.family" },
+    PerpMe:    { color: "#7CFC3A", site: "https://perpme.fun/elysium" },
     ArkhamPad: { color: "#36E3D3", site: "https://arkhampad.com" },
     sasa:      { color: "#9B8CFF", site: "https://sasapad.fun" },
     Other:     { color: "#8A97A8", site: "" },
