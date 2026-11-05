@@ -1,6 +1,6 @@
 // ElyScreener app shell: makes the site installable and keeps it opening when the network is slow.
 // Data (/api) always comes fresh from the network; pages and files fall back to the last copy.
-const C = "es-v24";
+const C = "es-v26";
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => c.addAll(["/", "/styles.css?v=23", "/askai.css?v=17"]).catch(() => {}))); });
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
