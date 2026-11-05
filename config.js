@@ -24,5 +24,8 @@ window.ES = {
   payTo: "0x3523F40DB9428E593E10D002d4935e33F3C4E0Ab",
   slippageBps: 200, // 2%
   quickBuy: "0.5",  // HYPE
-  whaleUsd: 500,    // "whale buys" = single buys above this, in USD
+  whaleUsd: 500,
+  // Ascend buys back coins launched on it with its protocol fees. Put its buyback wallet(s) here (from Nov 9):
+  // the Buybacks tab, the 🔁 badges and the totals switch on by themselves. Empty = "starts Nov 9".
+  buyback: { name: "Ascend", wallets: [] },    // "whale buys" = single buys above this, in USD
 };

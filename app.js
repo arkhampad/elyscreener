@@ -125,7 +125,7 @@ function pads() {
 /* ---------- home ---------- */
 let homeTab = "trend", homePad = "All", hShown = 40;
 const chgPill = (ch) => (ch == null ? `<span class="pill z">—</span>` : `<span class="pill${ch < 0 ? " dn" : ""}">${ch >= 0 ? "+" : "−"}${Math.abs(ch) >= 1000 ? Math.round(Math.abs(ch)).toLocaleString("en-US") : Math.abs(ch).toFixed(1)}%</span>`);
-const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${boostB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
+const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
 function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && sfOk(t)); }
 function homeList() {
   const base = homeBase(); let out = "";
@@ -138,7 +138,8 @@ function homeList() {
   else { $("hmore").hidden = true; const f = (rows) => rows.filter((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); return t && (homePad === "All" || padName(t) === homePad) && sfOk(t); });
     if (homeTab === "smart") out = f(smartBuys).map(smRow).join("") || (smartErr ? `<div class="empty err">${esc(smartErr)}</div>` : `<div class="empty">No smart-money buys in the last 24h.</div>`);
     else if (homeTab === "whales") out = f(whales).map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
-    else if (homeTab === "devs") out = f(devSells).map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`; }
+    else if (homeTab === "devs") out = f(devSells).map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`;
+    else if (homeTab === "buybacks") out = bbList(f); }
   $("hlist").innerHTML = out; $("thead").hidden = !["trend", "fav", "fresh", "gainers", "losers"].includes(homeTab); $("hlist").classList.toggle("feed2", $("thead").hidden);
 }
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
@@ -164,7 +165,7 @@ function renderHome() {
   renderBanner();
   const ps = pads(); const total = ps.reduce((s, p) => s + p.vol, 0);
   $("k-vol").textContent = usd(total); $("k-tx").textContent = num(tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0)); $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(tokens.length);
-  loadWhales().then(() => { if (homeTab === "whales") homeList(); }); loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
+  loadWhales().then(() => { if (homeTab === "whales") homeList(); }); if (BB.length) { const had = bbBy.size; loadBuybacks().then(() => { if (homeTab === "buybacks" || bbBy.size !== had) homeList(); }); } loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
   const all = { name: "All", coins: tokens.length };
   $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}</span><small>${num(p.coins)}</small></button>`).join("");
   $("padchips").innerHTML = `<button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button>` + [all, ...ps].map((p) => `<button class="chip${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}">${p.name === "All" ? "" : `<i style="background:${padInfo(p.name).color}"></i>`}${esc(p.name)}<small>${num(p.coins)}</small></button>`).join("");
@@ -175,7 +176,7 @@ document.addEventListener("click", (e) => {
   const sw = e.target.closest("[data-f]"); if (sw && !$("home").hidden) { if (sw.dataset.f === "safe") fSafe = !fSafe; else fNoRisky = !fNoRisky; hShown = 40; renderHome(); return; }
   const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; renderHome(); }
 });
-$("htabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; homeTab = b.dataset.t; hShown = 40; $("htabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); homeList(); });
+$("htabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; homeTab = b.dataset.t; hShown = 40; $("htabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); homeList(); if (homeTab === "buybacks" && BB.length) loadBuybacks(true).then(() => { if (homeTab === "buybacks") homeList(); }); });
 $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });
 
 /* ---------- pad ---------- */
@@ -331,6 +332,8 @@ async function renderCoin() {
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
   const pf = PROFILE.get(t.address.toLowerCase()); $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
   if (pf) $("c-links").insertAdjacentHTML("afterbegin", [[pf.website, "Website"], [pf.x, "X"], [pf.telegram, "Telegram"]].filter(([h]) => h).map(([h, l]) => `<a href="${esc(h)}" target="_blank" rel="noopener nofollow">${l}</a>`).join(""));
+  const showBB = () => { const g = bbBy.get(t.address.toLowerCase()); if (g && cur === t && !$("c-links").querySelector(".bblink")) $("c-links").insertAdjacentHTML("afterbegin", `<span class="bblink" title="${g.n} buyback${g.n > 1 ? "s" : ""}, last ${ago(g.last)} ago">🔁 ${esc(BBN)} bought back ${usd(g.hype * hypeUsd)}</span>`); };
+  if (BB.length) loadBuybacks().then(showBB);
   const rk = trendRank(t);
   $("c-links").insertAdjacentHTML("afterbegin", `<a class="sharelink" href="#" data-share-trend title="Share this coin on X">📣 ${rk <= 50 ? `Share · #${rk} Trending` : "Share on X"}</a>`);
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
@@ -507,6 +510,24 @@ function bmBuild() { const t = cur; if (!t) return; const r = coinBM.build(t, bm
 function bmDraw() { coinBM.draw(); bigBM.draw(); }
 
 coinBM.onTap = (n) => { if (!n) return; const a = n.id; toast(`<b>${esc(a)}</b><br><span style="color:var(--dim)">${(n.p * 100).toFixed(2)}% of supply${n.pool ? " · liquidity pool" : n.dev ? " · creator" : n.c >= 0 ? ` · bot cluster #${n.c + 1}` : ""}</span><div class="tb"><a href="#wallet=${a}">View wallet</a><button id="t-copy">Copy address</button>${C.explorer ? `<a href="${C.explorer.replace(/\/$/, "")}/address/${a}" target="_blank" rel="noopener">Explorer ↗</a>` : ""}</div>`, 8000); $("t-copy")?.addEventListener("click", () => { navigator.clipboard?.writeText(a).then(() => toast("Copied", 1500)).catch(() => {}); }); };
+/* Ascend buybacks: buys made by the buyback wallet(s) in config (C.buyback) */
+const BB = ((C.buyback && C.buyback.wallets) || []).map((a) => String(a).toLowerCase()).filter((a) => /^0x[0-9a-f]{40}$/.test(a));
+const BBN = (C.buyback && C.buyback.name) || "Ascend";
+let buybacks = [], bbBy = new Map(), bbAt = 0;
+async function loadBuybacks(force) {
+  if (!BB.length || (!force && Date.now() - bbAt < 60e3)) return;
+  try { buybacks = await rest(`ely_trades?select=at,hype,token,trader,tx&side=eq.buy&trader=in.(${BB.join(",")})&order=at.desc&limit=1000`); } catch { return; }
+  bbAt = Date.now(); bbBy = new Map();
+  for (const b of buybacks) { const k = (b.token || "").toLowerCase(); const g = bbBy.get(k) || { hype: 0, n: 0, last: b.at }; g.hype += b.hype || 0; g.n++; bbBy.set(k, g); }
+}
+const bbB = (t) => (bbBy.has(t.address.toLowerCase()) ? `<em class="bbk" title="Bought back by ${esc(BBN)}">🔁<span> Buyback</span></em>` : "");
+function bbList(f) {
+  if (!BB.length) return `<div class="empty">${esc(BBN)} buys back coins launched on it with its protocol fees. Starting Nov 9, every buyback shows up here the moment it hits the chain.</div>`;
+  const rows = f(buybacks);
+  const tot = rows.reduce((s, b) => s + (b.hype || 0), 0), coins = new Set(rows.map((b) => b.token)).size;
+  const head = `<div class="bbsum"><span>${esc(BBN)} bought back <b>${usd(tot * hypeUsd)}</b> (${tot.toFixed(2)} HYPE)</span><span><b>${num(rows.length)}</b> buys</span><span><b>${num(coins)}</b> coins</span></div>`;
+  return head + (rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); const g = bbBy.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">bought back · ${usd((g?.hype || 0) * hypeUsd)} in total</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No buybacks yet.</div>`);
+}
 let whales = [];
 async function loadWhales() {
   const since = new Date(Date.now() - 86400e3).toISOString(); const minHype = Math.max(0.5, (C.whaleUsd || 1000) / (hypeUsd || 40));

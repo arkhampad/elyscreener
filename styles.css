@@ -817,3 +817,10 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 .doc .crumb{font-size:13px;color:var(--dim);margin:0 0 10px}.doc .crumb a{color:var(--mut);font-weight:500}
 .doc code{overflow-wrap:anywhere;word-break:break-word}.doc p,.doc li{overflow-wrap:anywhere}
 .links .sharelink{border-color:transparent!important;background:linear-gradient(90deg,#FF4FA3,#9B5CFF 55%,#4CC9FF);color:#fff!important;font-weight:700}
+
+/* Ascend buybacks */
+.bbk{font:700 9.5px var(--f);font-style:normal;color:#0B0A14;background:#C6F01C;padding:2px 6px;border-radius:6px;flex:none;letter-spacing:.02em}
+@media (max-width:760px){.hrow .bbk span{display:none}.hrow .bbk{padding:2px 4px}}
+.bbsum{display:flex;flex-wrap:wrap;gap:6px 18px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+.bbsum b{color:var(--ink);font-weight:700}
+.links .bblink{border-color:transparent!important;background:#C6F01C;color:#0B0A14!important;font-weight:700}
