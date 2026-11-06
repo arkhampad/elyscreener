@@ -34,7 +34,7 @@
     <button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search any coin, wallet or contract" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
-    <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
+    <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#chat" data-nav="chat">Chat</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
     <button class="ask-btn" id="ask-btn" aria-label="Ask AI"><img src="/assets/aai/face.png" alt="" width="26" height="26">Ask AI</button>
     <a class="bar-promo" href="#promote" aria-label="Promote your coin"><svg viewBox="0 0 24 24"><path d="M5 15c-1 1-1.5 4-1.5 4.5 .5 0 3.5-.5 4.5-1.5M9 15l-3-3c1-3 4-8 12-8 0 8-5 11-8 12zM14.5 9.5h.01"/></svg>Promote</a>
     <button class="theme-btn" id="theme" aria-label="Toggle light / dark"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
@@ -193,6 +193,13 @@
   </div>
 </main>
 
+<main id="chat" class="wrap view" hidden>
+  <div class="ph"><div><h1>Chat <span class="live"><i></i>LIVE</span></h1><p>One room for everyone on Elysium. 160 characters, no links, messages disappear after 4 hours.</p></div></div>
+  <div class="chatbox"><div id="chat-list" class="chat-list"></div>
+  <form id="chat-form" class="chat-form" autocomplete="off"><input id="chat-in" maxlength="160" placeholder="Say something… (no links)" enterkeyhint="send"><span id="chat-n">160</span><button type="submit" id="chat-go">Send</button></form>
+  <p class="dim" id="chat-msg" style="font-size:12.5px;margin:6px 2px 0"></p></div>
+</main>
+
 <main id="wallets" class="wrap view" hidden>
   <div class="ph"><div><h1>Wallets</h1><p>The most profitable wallets on Elysium and what they buy. Paste any address to see its trades.</p></div></div>
   <form class="wform" id="wform2"><input id="w-in2" placeholder="0x… paste any Elysium wallet" autocomplete="off" spellcheck="false"><button type="submit">Search</button></form>
@@ -240,6 +247,8 @@
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tbgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4FA3"/><stop offset=".55" stop-color="#9B5CFF"/><stop offset="1" stop-color="#4CC9FF"/></linearGradient></defs></svg>
+<a class="chatfab" id="chatfab" href="#chat" aria-label="Open chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><b id="chatfab-n" hidden></b></a>
+<a class="chatbar" id="chatbar" href="#chat"><span class="cb-i">💬</span><span class="cb-t" id="chatbar-t"></span><span class="cb-g">Chat →</span></a>
 <div class="tape" id="tape"><span class="lv"><i></i>LIVE</span><div class="tm" id="tape-m"><div class="marq-in"></div></div><button class="tx2" id="tape-x" aria-label="Hide live trades">✕</button></div>
 <nav class="tabbar" id="tabbar">
   <a href="#" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
@@ -247,6 +256,7 @@
   <a href="#holders" data-tab="holders"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="17" cy="15" r="3.5"/><circle cx="16" cy="6" r="2"/></svg>Holders</a>
   <a href="#wallets" data-tab="wallets"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.5"/></svg>Wallets</a>
   <a href="#launchpads" data-tab="launchpads"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Launchpads</a>
+  <a href="#chat" data-tab="chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</a>
 </nav>
 <footer class="foot">
   <div class="foot-in">

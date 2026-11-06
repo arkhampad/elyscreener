@@ -744,11 +744,11 @@ document.addEventListener("click", async (e) => {
 
 /* ---------- routing + refresh ---------- */
 function route() {
-  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "promote"]; let view = VIEWS.includes(k) ? k : "home";
+  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote"]; let view = VIEWS.includes(k) ? k : "home";
   if (k === "smart" || k === "devs" || k === "whales") { wTab = k === "smart" ? (v === "board" ? "board" : "buys") : k; view = "wallets"; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.w === wTab)); }
   if (k === "new") view = "fresh";
   document.querySelectorAll("#tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === view || (a.dataset.tab === "launchpads" && view === "pad") || (a.dataset.tab === "wallets" && view === "wallet") || (a.dataset.tab === "home" && (view === "coin" || view === "coins"))));
-  VIEWS.forEach((id) => ($(id).hidden = id !== view)); $("seo")?.remove(); $("aib").classList.toggle("off", view === "coin" || view === "promote");
+  VIEWS.forEach((id) => ($(id).hidden = id !== view)); document.body.classList.toggle("on-chat", view === "chat"); document.body.classList.toggle("on-coin", view === "coin" || view === "promote"); $("seo")?.remove(); $("aib").classList.toggle("off", view === "coin" || view === "promote");
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === view || (a.dataset.nav === "home" && view === "pad")));
   if (view === "pad") { curPad = decodeURIComponent(v || ""); shown = 25; renderPad(); padChart(curPad); }
   else if (view === "fresh") renderFresh();
@@ -756,6 +756,7 @@ function route() {
   else if (view === "bots") renderBots();
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
+  else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
   else if (view === "coins") { cShown = 50; renderCoins(); }
   else if (view === "new") renderNew();
@@ -1214,3 +1215,38 @@ async function hMost() {
   list.forEach((t) => hMostPrev.set(t.address, t.holders));
   hTimer = setTimeout(hMost, 8000);
 }
+
+/* ---------- chat: one public room, 160 chars, messages live 4 hours. The database does all the filtering and limiting (es_020_chat.sql). ---------- */
+var chatRows = [], chatLast = 0, chatOn = true, chatT = 0, chatBarI = 0, chatSending = false;
+const chatMsg = (m) => `<div class="cm${account && m.wallet === account.toLowerCase() ? " me" : ""}" data-id="${m.id}"><span class="id" style="background:conic-gradient(from ${parseInt(m.wallet.slice(2, 6), 16) % 360}deg,${hue(m.wallet)},${hue(m.wallet.slice(8))},${hue(m.wallet)})"></span><span style="min-width:0"><span class="nm" data-wallet="${m.wallet}">${short(m.wallet)}<i>${ago(m.created_at)}</i></span><div class="tx">${esc(m.body)}</div></span></div>`;
+async function chatPoll() {
+  if (document.hidden) return;
+  let r; try { r = await rest(`rpc/es_chat_list?p_after=${chatLast}`); } catch { return; }
+  if (!r || typeof r !== "object") return; chatOn = r.on !== false; const rows = Array.isArray(r.rows) ? r.rows : [];
+  if (!chatOn) { chatRows = []; chatLast = 0; }
+  for (const m of rows) { if (m.id > chatLast) { chatRows.push(m); chatLast = m.id; } }
+  const cut = Date.now() - 4 * 3600e3; chatRows = chatRows.filter((m) => Date.parse(m.created_at) > cut);
+  const list = $("chat-list");
+  if (!$("chat").hidden) {
+    const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+    if (!chatOn) list.innerHTML = `<div class="empty">Chat is switched off for now.</div>`;
+    else if (rows.length || !list.children.length) { list.innerHTML = chatRows.map(chatMsg).join("") || `<div class="empty">No messages yet — say gm.</div>`; if (atEnd || rows.length === chatRows.length) list.scrollTop = list.scrollHeight; }
+    $("chat-go").disabled = !chatOn;
+  }
+  document.body.classList.toggle("has-chat", chatOn && chatRows.length > 0);
+  { const seen = +(store.get("es_chat_seen", 0)), last = chatRows.length ? chatRows[chatRows.length - 1].id : 0; if (!$("chat").hidden) store.set("es_chat_seen", last); const n = chatOn && $("chat").hidden ? chatRows.filter((m) => m.id > seen && !(account && m.wallet === account.toLowerCase())).length : 0; const b = $("chatfab-n"); b.hidden = !n; b.textContent = n > 9 ? "9+" : n; }
+}
+function chatBar() { const t = $("chatbar-t"); if (!t || !chatRows.length) return; const m = chatRows[chatRows.length - 1 - (chatBarI++ % Math.min(3, chatRows.length))]; t.style.opacity = 0; setTimeout(() => { t.innerHTML = `<b>${short(m.wallet)}</b>${esc(m.body)}`; t.style.opacity = 1; }, 250); }
+function chatOpen() { clearTimeout(chatT); const loop = async () => { if ($("chat").hidden) return; await chatPoll(); chatT = setTimeout(loop, 4000); }; $("chat-list").innerHTML = ""; chatRows = []; chatLast = 0; loop(); $("chat-msg").textContent = account ? "" : "Connect your wallet to write. Reading is open to everyone."; setTimeout(() => $("chat-list").scrollTop = $("chat-list").scrollHeight, 400); }
+$("chat-in").addEventListener("input", () => { $("chat-n").textContent = 160 - $("chat-in").value.length; });
+$("chat-form").addEventListener("submit", async (e) => {
+  e.preventDefault(); if (chatSending) return; const txt = $("chat-in").value.trim(); if (!txt) return;
+  if (!account) { try { await connect(); } catch { $("chat-msg").textContent = "Connect your wallet to write."; return; } if (!account) return; }
+  chatSending = true; $("chat-go").disabled = true; $("chat-msg").textContent = "";
+  try {
+    const r = await fetch(`${C.api}/rpc/es_chat_post`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_wallet: account, p_text: txt }) }); const j = await r.json().catch(() => null);
+    if (j && j.ok) { $("chat-in").value = ""; $("chat-n").textContent = 160; await chatPoll(); $("chat-list").scrollTop = $("chat-list").scrollHeight; } else $("chat-msg").textContent = (j && j.error) || "Could not send. Try again.";
+  } catch { $("chat-msg").textContent = "Could not send. Try again."; }
+  chatSending = false; $("chat-go").disabled = !chatOn;
+});
+setTimeout(chatPoll, 3000); setInterval(() => { if (!$("chat") || $("chat").hidden) chatPoll(); }, 15000); setInterval(chatBar, 4500);

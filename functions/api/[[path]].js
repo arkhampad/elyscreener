@@ -11,6 +11,7 @@ const TTL = [
   // one coin's holders (Holders page, bubble maps): shared by every visitor for a minute
   [/^ely_balances$/, 60],
   [/^rpc\/es_order_status$/, 0],
+  [/^rpc\/es_chat_list$/, 3],
 ];
 export async function onRequest({ request, env, params, waitUntil }) {
   const path = (params.path || []).join("/");
@@ -18,6 +19,14 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (request.method === "POST" && path === "rpc/es_order_submit") {
     const body = await request.text(); if (body.length > 4000) return new Response("too big", { status: 413 });
     const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_order_submit`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
+    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
+  // chat: the browser sends wallet + text; the server adds the visitor's IP (never trusted from the browser) so the database can rate-limit per person
+  if (request.method === "POST" && path === "rpc/es_chat_post") {
+    const raw = await request.text(); if (raw.length > 1200) return new Response("too big", { status: 413 });
+    let j; try { j = JSON.parse(raw); } catch { return new Response("bad", { status: 400 }); }
+    const body = JSON.stringify({ p_wallet: String(j.p_wallet || "").slice(0, 60), p_text: String(j.p_text || "").slice(0, 400), p_ip: request.headers.get("cf-connecting-ip") || "" });
+    const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_chat_post`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
     return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   }
   if (request.method !== "GET") return new Response("read-only", { status: 405 });
