@@ -978,3 +978,13 @@ body.has-tape .wrap{padding-bottom:calc(40px + var(--tape))}
   body.has-tape #coin{padding-bottom:calc(150px + var(--tape))}
 }
 @media (prefers-reduced-motion:reduce){.hrow.bl-b,.hrow.bl-s,.hrow.new-in{animation:none}}
+
+/* v38: Holders page */
+.hcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.hcols{grid-template-columns:1fr}}
+.hh{font:700 12px var(--f);letter-spacing:.08em;text-transform:uppercase;margin:8px 0 2px}.hh.up{color:var(--up)}.hh.dn{color:var(--dn)}
+.wrow .dl{font:800 13px var(--m);padding:3px 8px;border-radius:8px}
+.wrow .dl.u{color:var(--up);background:color-mix(in srgb,var(--up) 15%,transparent)}.wrow .dl.d{color:var(--dn);background:color-mix(in srgb,var(--dn) 15%,transparent)}
+.wrow.hm{grid-template-columns:34px minmax(0,1fr) auto}
+.wrow.fl-up .dl,.wrow.fl-up .hn{animation:flUp 1.2s ease-out}.wrow.fl-dn .dl,.wrow.fl-dn .hn{animation:flDn 1.2s ease-out}
+.hn{font:700 14px var(--m);border-radius:6px;padding:0 3px}

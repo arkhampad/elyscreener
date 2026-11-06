@@ -176,11 +176,21 @@
 </main>
 
 <main id="holders" class="wrap view" hidden>
-  <div class="ph"><div><h1>Holders</h1><p>Who holds each coin — bubble map with bot clusters, creator and pool. Pick a launchpad's top coin or any coin.</p></div></div>
+  <div class="ph"><div><h1>Holders</h1><p>Who is gaining and losing holders right now, which coins have the most, and who holds what.</p></div></div>
+  <div class="seg" id="hmode"><button class="on" data-hm="movers">Movers</button><button data-hm="most">Most holders</button><button data-hm="bubbles">🫧 Bubbles</button></div>
+  <div id="hmov">
+    <div class="seg" id="hwin"><button data-w="15">15m</button><button class="on" data-w="60">1h</button><button data-w="1440">24h</button></div>
+    <div class="chips" id="hpf"></div>
+    <p class="dim" id="hmov-sub" style="font-size:12.5px;margin:2px 0 6px"></p>
+    <div class="hcols"><div><h3 class="hh up">▲ Gaining holders</h3><div id="hup"></div></div><div><h3 class="hh dn">▼ Losing holders</h3><div id="hdn"></div></div></div>
+  </div>
+  <div id="hmostv" hidden><div class="chips" id="hpf2"></div><div id="hmostl"></div></div>
+  <div id="hbub" hidden>
   <div class="chips" id="hchips"></div>
   <div class="bmh" id="hbig-head"></div>
   <div class="bmap xl" id="hbig"><canvas id="hbigc"></canvas><div class="bm-tip" id="hbig-tip" hidden></div><div class="bm-ctl"><button data-z="in">+</button><button data-z="out">−</button><button data-z="fit">⤢</button></div><div class="bm-leg"><span><i style="background:#9B5CFF"></i>holder</span><span><i style="background:#FF4FA3"></i><i style="background:#4CC9FF;margin-left:-2px"></i>bot clusters</span><span><i class="cre"></i>creator</span><span><i style="background:#6B678C"></i>pool</span></div></div>
   <p class="dim" style="font-size:12.5px;margin-top:8px">Tap a bubble → that wallet · <a href="#" id="hbig-open" style="color:var(--pink);font-weight:600">open the coin →</a></p>
+  </div>
 </main>
 
 <main id="wallets" class="wrap view" hidden>

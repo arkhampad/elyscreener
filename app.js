@@ -551,6 +551,10 @@ async function holdData(addr) {
 let holdPre = false;
 function prefetchHolders() { if (holdPre || !tokens.length) return; const p = pads().find((x) => x.name !== "Other" && x.top); if (!p) return; holdPre = true; setTimeout(() => holdData(p.top.address).catch(() => { holdPre = false; }), 2500); }
 async function renderHoldersView(addr) {
+  const mode = addr === "most" ? "most" : addr === "bubbles" || (addr && addr.startsWith("0x")) ? "bubbles" : "movers";
+  $("hmode").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.hm === mode)); $("hmov").hidden = mode !== "movers"; $("hmostv").hidden = mode !== "most"; $("hbub").hidden = mode !== "bubbles";
+  if (mode === "movers") { hLoad(); return; } if (mode === "most") { hMost(); return; }
+  if (addr === "bubbles") addr = "";
   const ps = pads().filter((p) => p.name !== "Other" && p.top); const t = (addr && byAddr.get(addr.toLowerCase())) || bigToken || ps[0]?.top; if (!t) return; bigToken = t;
   $("hchips").innerHTML = ps.map((p) => { const pi = padInfo(p.name); return `<button class="chip${p.top.address === t.address ? " on" : ""}" data-hb="${p.top.address}"><i style="background:${pi.color}"></i>${esc(p.name)}<small>${esc(p.top.symbol)}</small></button>`; }).join("") + (ps.some((p) => p.top.address === t.address) ? "" : `<button class="chip on" data-hb="${t.address}">${esc(t.symbol)}</button>`);
   $("hbig-head").innerHTML = `${avatar(t)}<b>${esc(t.symbol)}</b><span>${esc(padName(t))} · ${num(t.holders)} holders${t.top10_pct != null ? ` · top10 ${t.top10_pct.toFixed(0)}%` : ""} · ${usd(mcUsd(t))} MC</span>`; $("hbig-open").href = `#coin=${t.address}`;
@@ -558,7 +562,7 @@ async function renderHoldersView(addr) {
   if (memo) bigBM.build(t, memo.rows, memo.tr, true); else $("hbig").classList.add("loading");
   try { const [rows, tr] = memo && Date.now() - memo.at < 60e3 ? [memo.rows, memo.tr] : await holdData(t.address); $("hbig").classList.remove("loading"); if (bigToken !== t) return; const r = bigBM.build(t, rows, tr, true); if (r && r.clusters) $("hbig-head").insertAdjacentHTML("beforeend", `<span> · ${r.clustered} wallets in ${r.clusters} bot cluster${r.clusters === 1 ? "" : "s"}</span>`); } catch {}
 }
-$("hchips").addEventListener("click", (e) => { const b = e.target.closest("[data-hb]"); if (b) renderHoldersView(b.dataset.hb); });
+$("hchips").addEventListener("click", (e) => { const b = e.target.closest("[data-hb]"); if (b) location.hash = `holders=${b.dataset.hb}`; });
 bigBM.onTap = (n) => { if (n) location.hash = `wallet=${n.id}`; };
 let bmRows = [];
 function bmBuild() { const t = cur; if (!t) return; const r = coinBM.build(t, bmRows, trades); if (r) $("bm-sub").textContent = `${r.holders} holders · ${r.clustered} in ${r.clusters} bot clusters · drag to pan, pinch or scroll to zoom`; }
@@ -1156,3 +1160,37 @@ setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_
   m.addEventListener("touchend", () => { setTimeout(() => { if (m._m) m._m.paused = false; }, 1500); }, { passive: true });
   setTimeout(load, 2500); setInterval(load, 7000);
 })();
+
+/* ---------- Holders page: movers (15m / 1h / 24h), most holders, bubbles. Every mode is its own hash, so Back works. ---------- */
+let hWin = 60, hPad = "", hPrev = new Map(), hTimer = 0, hSince = null;
+$("hmode").addEventListener("click", (e) => { const b = e.target.closest("[data-hm]"); if (b) location.hash = b.dataset.hm === "movers" ? "holders" : `holders=${b.dataset.hm}`; });
+$("hwin").addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (!b) return; hWin = +b.dataset.w; $("hwin").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); hPrev.clear(); hLoad(true); });
+const hPadChips = () => { const ps = pads().filter((p) => p.name !== "Other"); const h = `<button class="chip${hPad ? "" : " on"}" data-hp="">All</button>` + ps.map((p) => `<button class="chip${hPad === p.name ? " on" : ""}" data-hp="${esc(p.name)}"><i style="background:${padInfo(p.name).color}"></i>${esc(p.name)}</button>`).join(""); $("hpf").innerHTML = h; $("hpf2").innerHTML = h; };
+for (const id of ["hpf", "hpf2"]) $(id).addEventListener("click", (e) => { const b = e.target.closest("[data-hp]"); if (!b) return; hPad = b.dataset.hp; hPrev.clear(); hPadChips(); if (id === "hpf") hLoad(true); else hMost(); });
+const hRow = (t, delta, flashDir) => `<div class="wrow hm${flashDir ? " fl-" + flashDir : ""}" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${usd(mcUsd(t))} MC</span></span><span class="a"><span class="hn">${num(t.holders)}</span> ${delta == null ? "" : `<span class="dl ${delta > 0 ? "u" : "d"}">${delta > 0 ? "+" : ""}${num(delta)}</span>`}</span></div>`;
+async function hLoad(force) {
+  clearTimeout(hTimer); if ($("holders").hidden || $("hmov").hidden) return;
+  hPadChips();
+  try {
+    const [mv, since] = await Promise.all([rest(`rpc/es_holder_moves?p_minutes=${hWin}`), hSince ? Promise.resolve(hSince) : rest("rpc/es_holder_since").catch(() => null)]);
+    if (since) hSince = since; const rows = (Array.isArray(mv) ? mv : []).map((r) => ({ r, t: byAddr.get((r.token || "").toLowerCase()) })).filter((x) => x.t && (!hPad || padName(x.t) === hPad));
+    const mk = (list) => list.slice(0, 25).map(({ r, t }) => { t.holders = r.holders_now; const k = t.address, was = hPrev.get(k), dir = was != null && was !== r.delta ? Math.sign(r.delta - was) : 0; return hRow(t, r.delta, dir > 0 ? "up" : dir < 0 ? "dn" : ""); }).join("");
+    const up = rows.filter((x) => x.r.delta > 0).sort((p, q) => q.r.delta - p.r.delta), dn = rows.filter((x) => x.r.delta < 0).sort((p, q) => p.r.delta - q.r.delta);
+    $("hup").innerHTML = mk(up) || `<div class="empty">No coin gained holders in this window yet.</div>`; $("hdn").innerHTML = mk(dn) || `<div class="empty">No coin lost holders in this window yet.</div>`;
+    rows.forEach(({ r, t }) => hPrev.set(t.address, r.delta));
+    const warm = hSince && Date.now() - Date.parse(hSince) < hWin * 60e3;
+    $("hmov-sub").textContent = warm ? `Collecting data — history started ${ago(hSince)} ago, so this window is not full yet.` : mv === undefined ? "" : `Change in holder count over the last ${hWin === 1440 ? "24 hours" : hWin === 60 ? "hour" : hWin + " minutes"}. Updates live.`;
+    if (!Array.isArray(mv)) $("hmov-sub").textContent = "Holder history is not switched on yet.";
+  } catch { $("hup").innerHTML = `<div class="empty">Holder history is not switched on yet. Check back soon.</div>`; $("hdn").innerHTML = ""; }
+  hTimer = setTimeout(hLoad, 8000);
+}
+let hMostPrev = new Map();
+async function hMost() {
+  clearTimeout(hTimer); if ($("holders").hidden || $("hmostv").hidden) return; hPadChips();
+  let r; try { r = await rest("ely_tokens?select=address,holders&order=holders.desc,address.asc&limit=150"); } catch { r = []; }
+  for (const x of r || []) { const t = byAddr.get((x.address || "").toLowerCase()); if (t && x.holders != null) t.holders = x.holders; }
+  const list = tokens.filter((t) => t.holders != null && !quiet(t) && (!hPad || padName(t) === hPad)).sort((p, q) => q.holders - p.holders).slice(0, 50);
+  $("hmostl").innerHTML = list.map((t) => { const was = hMostPrev.get(t.address), d = was != null && was !== t.holders ? Math.sign(t.holders - was) : 0; return hRow(t, null, d > 0 ? "up" : d < 0 ? "dn" : ""); }).join("") || `<div class="empty">No coins yet.</div>`;
+  list.forEach((t) => hMostPrev.set(t.address, t.holders));
+  hTimer = setTimeout(hMost, 8000);
+}
