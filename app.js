@@ -465,7 +465,19 @@ function drawChart() {
   const key = `${cur?.address}:${tf}`; const fresh = key !== chartKey; chartKey = key;
   candles.setData(cs.map(({ v, ...c }) => c));
   vols.setData(cs.map((c) => ({ time: c.time, value: c.v, color: c.close >= c.open ? "rgba(61,220,151,.35)" : "rgba(255,92,92,.35)" })));
+  try { candles.setMarkers(chartMarkers(cs)); } catch {}
   if (fresh) chart.timeScale().fitContent();
+}
+/* chart markers: the creator's buys (DEV, purple) and sells (DEV, red), plus every whale buy of 30 HYPE or more (🐋, green). At most 40, newest kept. */
+const WHALE_HYPE = 30;
+function chartMarkers(cs) {
+  if (!cur || !cs.length) return []; const cr = (cur.creator || "").toLowerCase(), bucket = tf * 60e3, have = new Set(cs.map((c) => c.time)), out = [];
+  for (const x of trades) {
+    const dev = cr && (x.trader || "").toLowerCase() === cr, buy = x.side === "buy"; if (!dev && !(buy && x.hype >= WHALE_HYPE)) continue;
+    const time = Math.floor(Date.parse(x.at) / bucket) * bucket / 1000; if (!have.has(time)) continue;
+    out.push(dev ? { time, position: buy ? "belowBar" : "aboveBar", shape: buy ? "arrowUp" : "arrowDown", color: buy ? "#B77CFF" : "#FF4D5E", text: "DEV" } : { time, position: "belowBar", shape: "circle", color: "#3DDC97", text: "🐋" });
+  }
+  out.sort((p, q) => p.time - q.time); return out.slice(-40);
 }
 $("cm").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cmode = b.dataset.cm; try { localStorage.setItem("es-cm", cmode); } catch {} $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 try { const m = localStorage.getItem("es-cm"); if (m === "px" || m === "mc") { cmode = m; $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cm === m)); } } catch {}
