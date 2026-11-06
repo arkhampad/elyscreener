@@ -187,7 +187,7 @@ function renderTicker() {
 function renderHome() {
   renderBanner();
   const ps = pads(); const total = ps.reduce((s, p) => s + p.vol, 0);
-  $("k-vol").textContent = usd(total); $("k-tx").textContent = num(tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0)); $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(tokens.length);
+  $("k-vol").textContent = usd(total); $("k-vol").dataset.v = total; const txN = tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0); $("k-tx").textContent = num(txN); $("k-tx").dataset.v = txN; $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(tokens.length);
   loadWhales().then(() => { if (homeTab === "whales") homeList(); }); if (BB.length) { const had = bbBy.size; loadBuybacks().then(() => { if (homeTab === "buybacks" || bbBy.size !== had) homeList(); }); } loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
   const all = { name: "All", coins: tokens.length };
   $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)}</small></button>`).join("");
@@ -1148,7 +1148,7 @@ async function pulse() {
   // the numbers are updated for every coin at once, but the little colour flashes are spread over the next ~3 seconds at random,
   // so the page ticks here and there all the time instead of everything blinking together
   for (const r of rows) {
-    const t = byAddr.get((r.address || "").toLowerCase()); if (!t) continue;
+    const t = byAddr.get((r.address || "").toLowerCase()); if (!t || (t._lt && Date.now() - t._lt < 20000)) continue;
     const m0 = mcUsd(t), v0 = volUsd(t), b0 = t.buys24 || 0, s0 = t.sells24 || 0; Object.assign(t, r);
     const m1 = mcUsd(t), v1 = volUsd(t); const dm = m0 != null && m1 != null && Math.abs(m1 - m0) > 1e-9 ? Math.sign(m1 - m0) : 0, dv = v1 - v0 > 1e-9 ? 1 : 0;
     const db = (t.buys24 || 0) - b0, ds = (t.sells24 || 0) - s0, traded = ((db > 0 || ds > 0) && b0 + s0 > 0);
@@ -1172,18 +1172,29 @@ setInterval(pulse, 3000);
 let liveSeen = "";
 async function livePoll() {
   if (document.hidden || !document.querySelector(".hrow")) return;
-  let r; try { r = await rest("ely_trades?select=token,side,hype,at&order=at.desc&limit=40"); } catch { return; }
+  let r; try { r = await rest("ely_trades?select=token,side,hype,at,price_hype&order=at.desc&limit=40"); } catch { return; }
   if (!Array.isArray(r) || !r.length) return;
-  const fresh = liveSeen ? r.filter((x) => x.at > liveSeen) : [];
+  const fresh = liveSeen ? r.filter((x) => x.at > liveSeen).reverse() : [];
   liveSeen = r[0].at;
   const lx = $("lastx"); if (lx) { const x = r[0], t = byAddr.get((x.token || "").toLowerCase()); lx.innerHTML = `Last trade <b class="${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"} ${usd((x.hype || 0) * hypeUsd)}</b> ${t ? esc(t.symbol) : ""} · ${ago(x.at)} ago`; }
-  for (const x of fresh.slice(0, 18)) {
-    const addr = (x.token || "").toLowerCase();
+  // each new trade moves that coin's numbers right away: price and market cap follow the trade's price, volume and the
+  // buy/sell counters add the trade. Green = up / bought, red = down / sold. (The 3-second table refresh later settles to the database values.)
+  for (const x of fresh.slice(-25)) {
+    const addr = (x.token || "").toLowerCase(), t = byAddr.get(addr); if (!t) continue;
+    const d = x.side === "buy" ? 1 : -1, p0 = t.price_hype, p1 = Number(x.price_hype);
+    let pd = 0; if (p0 > 0 && p1 > 0 && p1 !== p0) { const k = p1 / p0; pd = k > 1 ? 1 : -1; if (t.mcap_usd != null) t.mcap_usd *= k; if (t.mcap_hype != null) t.mcap_hype *= k; t.price_hype = p1; if (t.change24 != null && isFinite(k)) t.change24 = (1 + t.change24 / 100) * k * 100 - 100; }
+    t.vol24_hype = (t.vol24_hype || 0) + (x.hype || 0); if (d > 0) t.buys24 = (t.buys24 || 0) + 1; else t.sells24 = (t.sells24 || 0) + 1; t.last_trade_at = x.at; t._lt = Date.now();
     setTimeout(() => {
-      const row = document.querySelector(`.hrow[data-coin="${addr}"]`); if (!row) return; const d = x.side === "buy" ? 1 : -1;
-      const mc = row.querySelector(".c-mc b"); vflash(mc, d); setTimeout(() => vflash(row.querySelector(".c-v"), d), 250);
-      const host = row.querySelector(".c-mc"); if (host) { const c = document.createElement("span"); c.className = "vtip " + (d > 0 ? "up" : "dn"); c.textContent = `${d > 0 ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}`; host.appendChild(c); setTimeout(() => c.remove(), 1700); }
-    }, Math.random() * 1800);
+      const row = document.querySelector(`.hrow[data-coin="${t.address}"]`); if (!row) return;
+      const set = (sel, v) => { const e = row.querySelector(sel); if (e) e.textContent = v; };
+      set(".c-mc b", usd(mcUsd(t))); set(".c-mc small", price((t.price_hype || 0) * hypeUsd)); set(".c-v", usd(volUsd(t))); set(".sv", ` · ${usd(volUsd(t))} vol`);
+      const ch = row.querySelector(".c-ch"); if (ch) { ch.innerHTML = pct(t.change24); if (pd) vflash(ch.firstElementChild || ch, pd); }
+      vflash(row.querySelector(".c-mc b"), pd || d); setTimeout(() => vflash(row.querySelector(".c-v"), d), 250);
+      // the top strip and the "Most traded" box tick too, so the first screen moves
+      const kv = $("k-vol"), kt = $("k-tx"); if (kv && kv.dataset.v) { kv.dataset.v = +kv.dataset.v + (x.hype || 0) * hypeUsd; kv.textContent = usd(+kv.dataset.v); vflash(kv, d); } if (kt && kt.dataset.v) { kt.dataset.v = +kt.dataset.v + 1; kt.textContent = num(+kt.dataset.v); vflash(kt, d); }
+      const br = document.querySelector(`#boards .bd:first-child .br[data-coin="${t.address}"] em`); if (br) { br.innerHTML = `<small>Vol</small> ${usd(volUsd(t))}`; vflash(br, d); }
+      const host = row.querySelector(".c-mc"); if (host) { const c = document.createElement("span"); c.className = "vtip " + (d > 0 ? "up" : "dn"); c.textContent = `${d > 0 ? "BUY" : "SELL"} ${usd((x.hype || 0) * hypeUsd)}`; host.appendChild(c); setTimeout(() => c.remove(), 1700); }
+    }, Math.random() * 1500);
   }
 }
 setInterval(livePoll, 2000); setTimeout(livePoll, 1200);
