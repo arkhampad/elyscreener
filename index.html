@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=29"><link rel="stylesheet" href="/askai.css?v=17">
+<link rel="stylesheet" href="/styles.css?v=32"><link rel="stylesheet" href="/askai.css?v=17">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=26"></script>
@@ -36,6 +36,7 @@
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search any coin, wallet or contract" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
     <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
     <button class="ask-btn" id="ask-btn" aria-label="Ask AI"><img src="/assets/aai/face.png" alt="" width="26" height="26">Ask AI</button>
+    <a class="bar-promo" href="#promote" aria-label="Promote your coin"><svg viewBox="0 0 24 24"><path d="M5 15c-1 1-1.5 4-1.5 4.5 .5 0 3.5-.5 4.5-1.5M9 15l-3-3c1-3 4-8 12-8 0 8-5 11-8 12zM14.5 9.5h.01"/></svg>Promote</a>
     <button class="theme-btn" id="theme" aria-label="Toggle light / dark"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
     <button class="connect" id="connect">Connect</button>
   </div>
@@ -79,7 +80,7 @@
       <p class="sidenote">Labels update every 15 minutes. <a href="/learn/bot-clusters-explained/">How we score</a></p>
     </aside>
     <div class="hm">
-      <div class="htop"><h1>Elysium coins</h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span>HYPE <b id="hype">—</b></span></div><a class="h-promo" href="#promote">🚀 Promote your project</a></div>
+      <div class="htop"><h1>Elysium coins <span class="live" id="live-t"><i></i>LIVE</span></h1><div class="kline"><span>24h volume <b id="k-vol">—</b></span><span>Txns <b id="k-tx">—</b></span><span>New today <b id="k-new">—</b></span><span>Coins <b id="k-coins">—</b></span><span>HYPE <b id="hype">—</b></span></div><a class="h-promo" href="#promote">🚀 Promote your project</a></div>
       <div class="boards" id="boards"></div>
       <div class="bdots" id="bdots"><i class="on"></i><i></i><i></i></div>
       <div class="chips" id="padchips"></div>
@@ -198,7 +199,7 @@
 </main>
 
 <main id="launchpads" class="wrap view" hidden>
-  <div class="ph"><div><h1>Launchpads on Elysium</h1><p id="pads-sub">Every launchpad we track, with 14 days of volume, trades and new coins. Tap one for its coins.</p></div></div>
+  <div class="ph"><div><h1>Launchpad race on Elysium</h1><p id="pads-sub">Every launchpad we track, with 14 days of volume, trades and new coins. Tap one for its coins.</p></div></div>
   <div id="padgrid" class="padgrid"></div>
   <p class="dim" style="font-size:13px;margin-top:16px"><a href="/compare/" style="color:var(--pink);font-weight:600">Full comparison report (live data) →</a></p>
   <p class="dim" style="font-size:13px;margin-top:8px">Running a launchpad on Elysium that isn't listed, or see your coins under "Other"? <a href="https://x.com/elyscreener" target="_blank" rel="noopener" style="color:var(--pink)">Tell us</a> — listing is free.</p>
@@ -250,6 +251,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=29"></script>
+<script type="module" src="/app.js?v=31"></script>
 </body>
 </html>

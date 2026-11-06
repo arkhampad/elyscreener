@@ -23,7 +23,8 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (request.method !== "GET") return new Response("read-only", { status: 405 });
   if (!/^(ely_tokens|ely_trades|ely_balances|ely_meta|rpc\/(ely_clusters|es_[a-z_]+))$/.test(path)) return new Response("not found", { status: 404 });
   const url = new URL(request.url);
-  const ttl = (TTL.find(([re]) => re.test(path)) || [, 5])[1];
+  // the light 150-coin pulse the home page asks for every 8s: kept at the edge only a few seconds, so every visitor shares one query
+  const ttl = path === "ely_tokens" && url.searchParams.get("limit") === "150" ? 6 : (TTL.find(([re]) => re.test(path)) || [, 5])[1];
   const cache = caches.default;
   const key = new Request(url.toString(), { method: "GET" });
   const hit = await cache.match(key);

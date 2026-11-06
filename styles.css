@@ -771,8 +771,12 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 @media (max-width:760px){.hrow .sx{display:none}}
 
 /* ===================== promotions ===================== */
-.vf{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:3px;flex:none;vertical-align:-2px}.vf svg{width:15px;height:15px;fill:#4C9DFF}
-.ch h1 .vf,.ch h1 .vf svg{width:20px;height:20px}
+.vf{display:inline-grid;place-items:center;width:19px;height:19px;margin-left:4px;flex:none;vertical-align:-4px}.vf svg{width:19px;height:19px;fill:#4C9DFF}
+.ch h1 .vf,.ch h1 .vf svg{width:27px;height:27px}
+.sp .vf,.chip .vf,.padcard .vf{width:16px;height:16px;margin-left:3px;vertical-align:-3px}.sp .vf svg,.chip .vf svg,.padcard .vf svg{width:16px;height:16px}
+.ph h1 .vf,.ph h1 .vf svg{width:24px;height:24px}
+.spn{font:600 9px var(--m);font-style:normal;color:var(--mut);border:1px solid var(--line2);border-radius:5px;padding:0 4px;margin-left:5px;line-height:14px;letter-spacing:.06em;vertical-align:2px}
+.padcard.spon{border-color:color-mix(in srgb,#4C9DFF 40%,transparent)}
 .bst{font:700 9.5px var(--f);font-style:normal;color:#fff;background:linear-gradient(90deg,#FF7A1A,#FF4FA3);padding:2px 6px;border-radius:6px;flex:none;letter-spacing:.02em}
 .pbanner{position:relative;margin:0 0 12px;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .pbanner img{display:block;width:100%;aspect-ratio:6/1;object-fit:cover;background:var(--bg3)}
@@ -799,7 +803,7 @@ body{background-color:var(--bg);background-image:radial-gradient(60% 40% at 12% 
 .pf-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}@media (max-width:560px){.pf-g{grid-template-columns:1fr}}
 .pf-hits{display:flex;flex-direction:column}.pf-hits button,.pf-sel{display:flex;align-items:center;gap:10px;padding:9px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer;font:500 13px var(--f)}
 .pf-hits small,.pf-sel small{color:var(--dim);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pf-hits p{color:var(--dim);margin:6px 0}
-.pf-sel{border:1px solid var(--line2);border-radius:12px;padding:10px 12px;cursor:default}.pf-sel button{border:0;background:none;color:var(--dim);font-size:15px;cursor:pointer}
+.pf-sel .av,.pf-hits .av{width:34px;height:34px;font-size:11px;flex:none}.pf-sel{min-width:0;max-width:100%;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;cursor:default}.pf-sel button{border:0;background:none;color:var(--dim);font-size:15px;cursor:pointer}
 .pf-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
 .pf-p{position:relative;padding:12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:2px;text-align:left;font:500 13px var(--f)}
 .pf-p span{font:800 17px var(--f)}.pf-p em{font:700 10px var(--f);font-style:normal;color:var(--pink);text-transform:uppercase;letter-spacing:.05em}
@@ -877,3 +881,33 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 /* Nov 6: unit labels inside the home boxes and launchpad cards */
 .br em small,.padcard .hd em small{font:500 10.5px var(--f);color:var(--dim);letter-spacing:.04em}
+
+.padcard .rk2{font:700 11px var(--m);font-style:normal;color:var(--mut);margin-right:6px}
+.padcard .pshare{display:inline-block;margin-top:8px;font:600 12px var(--f);color:var(--pink);border:1px solid color-mix(in srgb,var(--pink) 45%,transparent);border-radius:999px;padding:3px 12px;cursor:pointer}
+
+/* v34 safety nets */
+.av{max-width:72px;max-height:72px}
+html,body{max-width:100%;overflow-x:clip}
+.pf-sel b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* v34: always-visible Promote pill in the top bar (phones), theme toggle lives in the menu there */
+.bar-promo{display:none}
+@media (max-width:760px){
+  .bar-promo{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;padding:0 11px 0 9px;border-radius:999px;background:var(--grad);color:#fff!important;font:800 12.5px var(--f);letter-spacing:-.01em;box-shadow:0 4px 14px rgba(155,92,255,.4);animation:hpGlow 2.6s ease-in-out infinite}
+  .bar-promo svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  #theme{display:none!important}
+  /* Ask AI mascot: starts small, top right under the header; drag or pinch still works */
+  .aib{top:calc(178px + env(safe-area-inset-top,0px));bottom:auto;right:8px;width:calc(86px * var(--k))}
+  body:not(.has-appbar) .aib{top:calc(178px + env(safe-area-inset-top,0px));bottom:auto}
+}
+
+/* v34: live feel: LIVE dot, green/red flashes when a number moves */
+.live{display:inline-flex;align-items:center;gap:5px;vertical-align:middle;margin-left:8px;padding:3px 8px;border-radius:999px;font:800 10px var(--m);letter-spacing:.08em;color:var(--up);border:1px solid color-mix(in srgb,var(--up) 55%,transparent);background:color-mix(in srgb,var(--up) 10%,transparent)}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--up);animation:liveDot 1.4s ease-in-out infinite}
+.live.beat{animation:liveBeat .6s ease}
+@keyframes liveDot{0%,100%{opacity:1;box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 70%,transparent)}50%{opacity:.55;box-shadow:0 0 0 5px transparent}}
+@keyframes liveBeat{0%{transform:scale(1.12)}100%{transform:none}}
+.fl-up{animation:flUp 1.3s ease-out}.fl-dn{animation:flDn 1.3s ease-out}
+@keyframes flUp{0%{background:color-mix(in srgb,var(--up) 45%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--up) 45%,transparent);border-radius:6px}100%{background:transparent;box-shadow:0 0 0 4px transparent}}
+@keyframes flDn{0%{background:color-mix(in srgb,var(--dn) 45%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--dn) 45%,transparent);border-radius:6px}100%{background:transparent;box-shadow:0 0 0 4px transparent}}
+@media (prefers-reduced-motion:reduce){.fl-up,.fl-dn,.live i{animation:none}}

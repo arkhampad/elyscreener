@@ -96,3 +96,61 @@ export async function shareTrending(d, url, toast = () => {}) {
   }
   window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
 }
+
+
+/* ---------- launchpad race card: "#N launchpad on Elysium" ---------- */
+/** d: { name, rank, of, vol, coins, today, tx, color } → PNG Blob */
+export async function padCard(d) {
+  try { await document.fonts.ready; } catch {}
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const bg = ctx.createRadialGradient(W * 0.18, 0, 0, W * 0.18, 0, W * 1.1);
+  bg.addColorStop(0, "#2a1650"); bg.addColorStop(0.55, "#140f2a"); bg.addColorStop(1, "#0B0A14");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = grad(ctx, 0, 0, W, 0); ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3); ctx.globalAlpha = 1;
+  const s = 54, g = s * 0.09, h = (s - 2 * g) / 3, ws = [1, 0.72, 0.88];
+  ctx.fillStyle = grad(ctx, 80, 70, 134, 124);
+  ws.forEach((w, i) => { rr(ctx, 80, 70 + i * (h + g), s * w, h, s * 0.11); ctx.fill(); });
+  ctx.fillStyle = "#0B0A14"; ctx.beginPath(); ctx.arc(80 + s * 0.87, 70 + h / 2, h * 0.22, 0, Math.PI * 2); ctx.fill();
+  ctx.font = "800 40px Inter, system-ui, sans-serif"; ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = INK; ctx.fillText("Ely", 150, 112);
+  const ew = ctx.measureText("Ely").width; ctx.fillStyle = grad(ctx, 150 + ew, 0, 150 + ew + 170, 0); ctx.fillText("Screener", 150 + ew, 112);
+  const tag = "LAUNCHPAD RACE · ELYSIUM";
+  ctx.font = "800 22px Inter, system-ui, sans-serif";
+  const tw = ctx.measureText(tag).width + 76;
+  ctx.fillStyle = grad(ctx, W - 80 - tw, 0, W - 80, 0); rr(ctx, W - 80 - tw, 64, tw, 56, 28); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.fillText(tag, W - 118, 100); ctx.textAlign = "left";
+  ctx.fillStyle = d.color || "#9B5CFF"; ctx.beginPath(); ctx.arc(110, 262, 38, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0B0A14"; ctx.font = "800 30px Inter, system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillText(String(d.name).slice(0, 2).toUpperCase(), 110, 273); ctx.textAlign = "left";
+  ctx.fillStyle = INK; ctx.font = "800 70px Inter, system-ui, sans-serif"; ctx.fillText(String(d.name).slice(0, 16), 170, 284);
+  ctx.font = "900 250px Inter, system-ui, sans-serif"; ctx.fillStyle = grad(ctx, 80, 380, 600, 640);
+  ctx.fillText(`#${d.rank}`, 70, 600);
+  ctx.fillStyle = MUT; ctx.font = "600 30px Inter, system-ui, sans-serif"; ctx.fillText(`of ${d.of} launchpads on Elysium, by 24h volume`, 84, 652);
+  const stats = [["24H VOLUME", d.vol, INK], ["COINS", d.coins, INK], ["NEW TODAY", d.today, UP], ["TRADES 24H", d.tx, INK]];
+  stats.forEach(([k, v, c], i) => {
+    const x = 900 + (i % 2) * 340, y = 240 + Math.floor(i / 2) * 150;
+    ctx.fillStyle = DIM; ctx.font = "700 22px Inter, system-ui, sans-serif"; ctx.fillText(k, x, y);
+    ctx.fillStyle = c; ctx.font = "800 54px Inter, system-ui, sans-serif"; ctx.fillText(v, x, y + 62);
+  });
+  ctx.fillStyle = "#FF4FA3"; ctx.font = "600 28px Inter, system-ui, sans-serif"; ctx.fillText("elyscreener.com/launchpads", 80, H - 58);
+  ctx.fillStyle = DIM; ctx.font = "500 24px Inter, system-ui, sans-serif"; ctx.textAlign = "right"; ctx.fillText("Elysium’s live screener", W - 80, H - 58); ctx.textAlign = "left";
+  return new Promise((res) => cv.toBlob((b) => res(b), "image/png"));
+}
+
+export async function sharePad(d, url, toast = () => {}) {
+  const text = d.rank === 1
+    ? `${d.name} is #1 launchpad on Elysium right now 🏆\n\n${d.vol} traded in 24h, ${d.coins} coins. live on @elyscreener`
+    : `${d.name} is #${d.rank} of ${d.of} launchpads on Elysium by 24h volume\n\n${d.vol} traded, ${d.coins} coins. live on @elyscreener`;
+  let blob = null;
+  try { blob = await padCard(d); } catch {}
+  const file = blob ? new File([blob], `${d.name}-launchpad-race.png`, { type: "image/png" }) : null;
+  try {
+    if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${text}\n\n${url}` }); return; }
+  } catch (e) { if (e?.name === "AbortError") return; }
+  if (blob) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+    toast("Card saved. Attach it to your post on X.");
+  }
+  window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, "_blank", "noopener");
+}
