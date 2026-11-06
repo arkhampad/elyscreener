@@ -1121,3 +1121,9 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 @keyframes vfDn{0%,50%{color:var(--dn);text-shadow:0 0 10px color-mix(in srgb,var(--dn) 70%,transparent)}100%{color:inherit;text-shadow:none}}
 .lastx{font:500 12px var(--m);color:var(--dim);margin:2px 0 6px;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lastx b.up{color:var(--up)}.lastx b.dn{color:var(--dn)}
+
+/* v47: chat page never scrolls the document, only the message list does (no shaking, no pull-to-refresh) */
+@media (max-width:760px){
+  html:has(body.on-chat),body.on-chat{overflow:hidden;overscroll-behavior:none;height:100%}
+  #chat .chat-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+}

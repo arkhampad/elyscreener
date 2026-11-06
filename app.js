@@ -1196,7 +1196,7 @@ setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_
 (function pullToRefresh() {
   const el = $("ptr"); if (!el || !("ontouchstart" in window)) return;
   let y0 = -1, dy = 0, busy = false;
-  const blocked = (t) => t.closest?.(".ai-in,.sh-in,.bmap,canvas,#aib,.tick,input,textarea");
+  const blocked = (t) => t.closest?.(".ai-in,.sh-in,.bmap,canvas,#aib,.tick,input,textarea,.chat-list,#chat-form");
   addEventListener("touchstart", (e) => { if (busy || window.scrollY > 2 || e.touches.length !== 1 || blocked(e.target)) { y0 = -1; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
   addEventListener("touchmove", (e) => { if (y0 < 0) return; dy = e.touches[0].clientY - y0; if (dy <= 0 || window.scrollY > 2) { el.style.cssText = ""; el.classList.remove("ready"); return; } const d = Math.min(90, dy * 0.5); el.style.transform = `translate(-50%, ${d}px)`; el.style.opacity = String(Math.min(1, d / 50)); el.classList.toggle("ready", d >= 60); }, { passive: true });
   addEventListener("touchend", async () => {
@@ -1283,21 +1283,22 @@ $("chat-form").addEventListener("submit", async (e) => {
 });
 setTimeout(chatPoll, 3000); setInterval(() => { if (!$("chat") || $("chat").hidden) chatPoll(); }, 15000); 
 
-/* chat on phones: size the message list to what is really visible (keyboard included) */
+/* chat on phones: size the message list once (open / keyboard / rotate). Never while the finger is scrolling it. */
 (function chatFit() {
   const vv = window.visualViewport, list = $("chat-list"), inp = $("chat-in"); if (!list || !inp) return;
-  const fit = () => {
-    if ($("chat").hidden || innerWidth > 760) { list.style.removeProperty("--chl"); return; }
-    if (document.body.classList.contains("typing")) scrollTo(0, 0);
-    const h = vv ? vv.height : innerHeight, top = list.getBoundingClientRect().top - (vv ? vv.offsetTop : 0);
+  let lastH = 0;
+  const fit = (toEnd) => {
+    if ($("chat").hidden || innerWidth > 760) { $("chat").style.removeProperty("--chl"); return; }
     const typing = document.body.classList.contains("typing");
-    const avail = h - top - 50 - 30 - (typing ? 10 : 66 + 8);
-    $("chat").style.setProperty("--chl", Math.max(110, Math.floor(avail)) + "px");
-    list.scrollTop = list.scrollHeight;
+    if (typing) scrollTo(0, 0);
+    const h = vv ? vv.height : innerHeight, top = list.getBoundingClientRect().top - (vv ? vv.offsetTop : 0);
+    const px = Math.max(110, Math.floor(h - top - 50 - 30 - (typing ? 10 : 66 + 8)));
+    if (Math.abs(px - lastH) > 2) { lastH = px; $("chat").style.setProperty("--chl", px + "px"); }
+    if (toEnd) list.scrollTop = list.scrollHeight;
   };
-  const later = () => { requestAnimationFrame(fit); setTimeout(fit, 250); setTimeout(fit, 600); };
-  inp.addEventListener("focus", () => { document.body.classList.add("typing"); later(); });
-  inp.addEventListener("blur", () => { document.body.classList.remove("typing"); later(); });
-  if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
-  addEventListener("hashchange", later); addEventListener("resize", fit); later();
+  const later = (toEnd) => { requestAnimationFrame(() => fit(toEnd)); setTimeout(() => fit(toEnd), 300); };
+  inp.addEventListener("focus", () => { document.body.classList.add("typing"); later(true); });
+  inp.addEventListener("blur", () => { document.body.classList.remove("typing"); later(false); });
+  if (vv) vv.addEventListener("resize", () => { if (document.body.classList.contains("typing")) fit(true); });
+  addEventListener("hashchange", () => later(true)); addEventListener("orientationchange", () => later(false)); later(true);
 })();
