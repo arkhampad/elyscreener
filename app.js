@@ -412,7 +412,7 @@ function drawGrade() {
   const t = cur; if (!t) return; const g = safe(t, coinX); const c = g.c || {}; const [k, txt] = lab(g.score);
   $("c-safe").outerHTML = `<span id="c-safe">${safeChip(t, coinX)}</span>`;
   const dev = coinX.devPct ?? c.dev_pct, sold = coinX.devSold ?? c.dev_sold, bots = coinX.bots ?? c.bots_pct, top = t.top10_pct, sells = t.sells24 || 0;
-  const cell = (lvl, b, s) => `<div class="tc tc-${lvl}"><i>${lvl === "ok" ? "✓" : lvl === "wait" ? "…" : "!"}</i><span><b>${b}</b>${s}</span></div>`;
+  const cell = (lvl, b, s) => `<div class="tk tk-${lvl}"><i>${lvl === "ok" ? "✓" : lvl === "wait" ? "…" : "!"}</i><span><b>${b}</b>${s}</span></div>`;
   $("c-grade").innerHTML = `<div class="tlab sf-${k}"><b>${txt}</b><span>${g.score}/100 · ${g.why.length ? esc(g.why.join(" · ")) : "nothing alarming on-chain"}</span></div>`
     + cell(sells > 0 ? "ok" : (t.buys24 || 0) > 0 ? "warn" : "wait", sells > 0 ? "Sellable" : "No sells yet", sells > 0 ? `${num(sells)} sells today` : "today")
     + cell(dev == null ? "wait" : sold || dev > 20 ? "bad" : dev > 8 ? "warn" : "ok", dev == null ? "Creator" : `Creator ${dev.toFixed(dev < 1 ? 1 : 0)}%`, sold ? "has sold" : dev == null ? "checking" : "holds")
@@ -432,7 +432,7 @@ function pctsFrom() {
   const last = trades.slice(0, 50); const buys = last.filter((x) => x.side === "buy").length; const bb = $("bsbar"); bb.hidden = !last.length; if (last.length) { const p = Math.round((buys / last.length) * 100); bb.querySelector(".bar i").style.width = p + "%"; const sp = bb.querySelectorAll(".bl span"); sp[0].textContent = `buys ${p}%`; sp[1].textContent = `${100 - p}% sells`; }
 }
 function renderTrades() { pctsFrom();
-  $("trades").innerHTML = trades.slice(0, 14).map((x) => `<div class="tr"><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a><span class="a">${(x.hype || 0).toFixed(x.hype >= 10 ? 1 : 2)}</span></div>`).join("") || `<div class="empty">No trades yet</div>`;
+  $("trades").innerHTML = trades.slice(0, 4).map((x) => `<div class="tr"><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a><span class="a">${(x.hype || 0).toFixed(x.hype >= 10 ? 1 : 2)}</span></div>`).join("") || `<div class="empty">No trades yet</div>`;
 }
 function renderHolders(rows) {
   const t = cur; const sup = Number(t.supply || 0); const pool = (t.pool || "").toLowerCase();
@@ -1167,6 +1167,23 @@ async function pulse() {
   const lv = $("live-t"); if (lv) { lv.textContent = "LIVE"; lv.classList.remove("beat"); void lv.offsetWidth; lv.classList.add("beat"); }
 }
 setInterval(pulse, 3000);
+/* Home: real buys and sells. The coin table only refreshes every few minutes, so we also read the newest trades every 3 seconds and
+   tint just the market-cap / volume number of the coin that traded (green = buy, red = sell), each at its own random moment. */
+let liveSeen = "";
+async function livePoll() {
+  if (document.hidden || !document.querySelector(".hrow")) return;
+  let r; try { r = await rest("ely_trades?select=token,side,hype,at&order=at.desc&limit=40"); } catch { return; }
+  if (!Array.isArray(r) || !r.length) return;
+  const fresh = liveSeen ? r.filter((x) => x.at > liveSeen) : [];
+  liveSeen = r[0].at;
+  const seen = new Set();
+  for (const x of fresh.slice(0, 14)) {
+    const addr = (x.token || "").toLowerCase(), k = addr + x.side; if (seen.has(k)) continue; seen.add(k);
+    setTimeout(() => { const row = document.querySelector(`.hrow[data-coin="${addr}"]`); if (!row) return; const d = x.side === "buy" ? 1 : -1; vflash(row.querySelector(".c-mc b"), d); setTimeout(() => vflash(row.querySelector(".c-v"), d), 250); }, Math.random() * 2800);
+  }
+}
+setInterval(livePoll, 3000); setTimeout(livePoll, 1500);
+
 // coin page: live trades every 8s
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 
@@ -1261,3 +1278,22 @@ $("chat-form").addEventListener("submit", async (e) => {
   chatSending = false; $("chat-go").disabled = !chatOn;
 });
 setTimeout(chatPoll, 3000); setInterval(() => { if (!$("chat") || $("chat").hidden) chatPoll(); }, 15000); 
+
+/* chat on phones: size the message list to what is really visible (keyboard included) */
+(function chatFit() {
+  const vv = window.visualViewport, list = $("chat-list"), inp = $("chat-in"); if (!list || !inp) return;
+  const fit = () => {
+    if ($("chat").hidden || innerWidth > 760) { list.style.removeProperty("--chl"); return; }
+    if (document.body.classList.contains("typing")) scrollTo(0, 0);
+    const h = vv ? vv.height : innerHeight, top = list.getBoundingClientRect().top - (vv ? vv.offsetTop : 0);
+    const typing = document.body.classList.contains("typing");
+    const avail = h - top - 50 - 30 - (typing ? 10 : 66 + 8);
+    $("chat").style.setProperty("--chl", Math.max(110, Math.floor(avail)) + "px");
+    list.scrollTop = list.scrollHeight;
+  };
+  const later = () => { requestAnimationFrame(fit); setTimeout(fit, 250); setTimeout(fit, 600); };
+  inp.addEventListener("focus", () => { document.body.classList.add("typing"); later(); });
+  inp.addEventListener("blur", () => { document.body.classList.remove("typing"); later(); });
+  if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+  addEventListener("hashchange", later); addEventListener("resize", fit); later();
+})();
