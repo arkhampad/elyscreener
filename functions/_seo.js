@@ -14,6 +14,8 @@ export async function db(env, path) {
 export async function hypeUsd(env) { try { const r = await db(env, "ely_meta?select=v&k=eq.hype_usd&limit=1"); const v = r?.[0]?.v; return typeof v === "number" ? v : Number(v?.usd ?? v?.price ?? v) || 0; } catch { return 0; } }
 export const TOKEN_COLS = "address,name,symbol,launchpad,venue,creator,created_at,price_hype,mcap_usd,mcap_hype,vol24_hype,buys24,sells24,change24,holders,top10_pct,image";
 export const mcUsd = (t, h) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * h : null);
+/** Same rule as the site's lists (app.js quiet()): older than 2 h, no trades in 24 h, at most 2 holders. */
+export const quiet = (t) => !!t.created_at && Date.now() - Date.parse(t.created_at) > 2 * 3600e3 && ((t.buys24 || 0) + (t.sells24 || 0)) === 0 && (t.holders || 0) <= 2;
 
 /** Wrap the app shell: new head tags + a visible SEO block + the hash route the app will open. */
 export async function page(env, request, { title, desc, canonical, hash, body, jsonld, noindex, keep }) {

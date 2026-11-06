@@ -50,6 +50,13 @@ function marquee(el, html, speed = 0.4) {
 
 /* ---------- data ---------- */
 let tokens = [], byAddr = new Map(), hypeUsd = 0;
+/**
+ * Nov 6: some pads launch thousands of coins a day that nobody ever trades. Like Dexscreener, a coin older
+ * than 2 hours with no trades in 24h and at most 2 holders (its creator and its pool) is left out of the
+ * lists, the "New today" / "Coins" numbers and the launchpad counts.
+ */
+const QUIET_AFTER = 2 * 3600e3;
+const quiet = (t) => !!t.created_at && Date.now() - Date.parse(t.created_at) > QUIET_AFTER && ((t.buys24 || 0) + (t.sells24 || 0)) === 0 && (t.holders || 0) <= 2;
 async function loadHype() {
   try { const r = await rest("ely_meta?select=v&k=eq.hype_usd&limit=1"); const v = r?.[0]?.v; hypeUsd = typeof v === "number" ? v : Number(v?.usd ?? v?.price ?? v) || hypeUsd; } catch {}
   const he = $("hype"); if (he) he.textContent = hypeUsd ? `$${hypeUsd.toFixed(2)}` : "—";
@@ -61,8 +68,10 @@ async function loadTokens() {
   const first = await Promise.all([0, 1000, 2000, 3000].map((o) => pg(o).catch((e) => (o === 0 ? Promise.reject(e) : []))));
   let rows = first.flat(), off = 4000;
   if (first[3].length === 1000) for (let i = 0; i < 4; i++) { const page = await pg(off); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
-  tokens = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
-  byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
+  const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
+  // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
+  tokens = all.filter((t) => !quiet(t));
+  byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
 const CK = "es_cache_v1";
@@ -150,9 +159,9 @@ function renderBoards() {
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
   const hot = [...base].filter(isNew).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
   const card = (title, tag, rows, empty) => `<div class="bd"><h3>${title}<small>${tag}</small></h3>${rows || `<div class="bempty">${empty}</div>`}</div>`;
-  $("boards").innerHTML = card("🔥 Most traded", "24H", top.map((t) => brow(t, usd(volUsd(t)), esc(padName(t)))).join(""), "No trades yet.")
-    + card("🧠 Smart money buying", "24H", sm.map((g) => brow(g.t, `<span class="up">+${usd(g.h * hypeUsd)}</span>`, `${g.ws.size} wallet${g.ws.size > 1 ? "s" : ""}`)).join(""), smartAt ? "No smart-money buys yet today." : "Loading…")
-    + card("✨ Hot new coins", "UNDER 24H", hot.map((t) => brow(t, usd(volUsd(t)), `${num(t.holders)} holders`)).join(""), "No new coins today yet.");
+  $("boards").innerHTML = card("🔥 Most traded", "24H VOLUME", top.map((t) => brow(t, `<small>Vol</small> ${usd(volUsd(t))}`, esc(padName(t)))).join(""), "No trades yet.")
+    + card("🧠 Smart money buying", "24H BUYS", sm.map((g) => brow(g.t, `<span class="up">+${usd(g.h * hypeUsd)}</span>`, `${g.ws.size} wallet${g.ws.size > 1 ? "s" : ""}`)).join(""), smartAt ? "No smart-money buys yet today." : "Loading…")
+    + card("✨ Hot new coins", "UNDER 24H", hot.map((t) => brow(t, `<small>MC</small> ${usd(mcUsd(t))}`, `${num(t.holders)} holders`)).join(""), "No new coins today yet.");
 }
 /* boards on phones: swipe by hand only, dots follow */
 $("boards").addEventListener("scroll", () => { const el = $("boards"); const i = Math.round(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth) * 2); $("bdots").querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === i)); }, { passive: true });
@@ -246,7 +255,7 @@ function bars(cv, data, color) { if (!cv) return; const W = cv.clientWidth || 30
 async function renderPads() {
   const ps = pads().filter((p) => p.name !== "Other"); const other = pads().find((p) => p.name === "Other");
   $("pads-sub").textContent = `${ps.length} launchpads · ${num(tokens.length)} coins · ${usd(ps.reduce((s, p) => s + p.vol, 0))} traded in the last 24h`;
-  $("padgrid").innerHTML = ps.concat(other ? [other] : []).map((p) => { const pi = padInfo(p.name); return `<button class="padcard" data-pad="${esc(p.name)}"><div class="hd"><span class="dot" style="background:${pi.color}">${p.name === "Other" ? "?" : esc(p.name.slice(0, 2).toUpperCase())}</span><span class="nm"><b>${esc(p.name)}</b><span class="sub">${p.coins} coin${p.coins === 1 ? "" : "s"} · ${num(p.holders)} holders</span></span><em>${usd(p.vol)}</em></div><canvas data-padcv="${esc(p.name)}"></canvas><div class="ft"><span>14d volume</span><span>today <b>${p.today} new</b></span><span><b>${num(p.tx)}</b> txns 24h</span></div><div class="q" data-q="${esc(p.name)}"></div></button>`; }).join("");
+  $("padgrid").innerHTML = ps.concat(other ? [other] : []).map((p) => { const pi = padInfo(p.name); return `<button class="padcard" data-pad="${esc(p.name)}"><div class="hd"><span class="dot" style="background:${pi.color}">${p.name === "Other" ? "?" : esc(p.name.slice(0, 2).toUpperCase())}</span><span class="nm"><b>${esc(p.name)}</b><span class="sub">${p.coins} coin${p.coins === 1 ? "" : "s"} · ${num(p.holders)} holders</span></span><em>${usd(p.vol)}<small> 24h</small></em></div><canvas data-padcv="${esc(p.name)}"></canvas><div class="ft"><span>14d volume</span><span>today <b>${p.today} new</b></span><span><b>${num(p.tx)}</b> txns 24h</span></div><div class="q" data-q="${esc(p.name)}"></div></button>`; }).join("");
   await Promise.all([loadPadDaily(), loadPadQ()]); if ($("launchpads").hidden) return;
   document.querySelectorAll("[data-q]").forEach((el) => { el.innerHTML = qHTML(qOf(el.dataset.q)); });
   document.querySelectorAll("[data-padcv]").forEach((cv) => bars(cv, series(cv.dataset.padcv, "vol_hype"), padInfo(cv.dataset.padcv).color));
@@ -285,7 +294,7 @@ function renderWalletList() {
     const rows = [...wPos].sort((a, b) => b.pnl - a.pnl).map((r) => { const t = byAddr.get(r.token); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${r.buys} buys · ${r.sells} sells${r.held > 0 ? ` · holds ${usd(r.hv * hypeUsd)}` : " · exited"} · ${ago(r.last_at)}</span></span><span class="a"><b style="color:${r.pnl >= 0 ? "var(--up)" : "var(--dn)"}">${r.pnl >= 0 ? "+" : "−"}${usd(Math.abs(r.pnl) * hypeUsd)}</b><span>in ${(r.bought_hype || 0).toFixed(2)} HYPE</span></span><span class="tm"></span></div>`; }).join("");
     $("wlist").innerHTML = rows || `<div class="empty">No trades from this wallet on any tracked coin.</div>`;
   } else if (wView === "cr") {
-    $("wlist").innerHTML = wCr.map((r) => { const t = byAddr.get(r.token); const dead = !r.last_trade_at || Date.now() - Date.parse(r.last_trade_at) > 86400e3; return `<div class="wrow" ${t ? `data-coin="${t.address}"` : ""}>${t ? avatar(t) : `<span class="av">?</span>`}<span style="min-width:0"><span class="t">${esc(r.symbol || short(r.token))}<i>${esc(r.launchpad)}</i></span><span class="s">${r.created_at ? ago(r.created_at) + " old" : ""} · ${num(r.holders)} holders · ${dead ? "no trades 24h" : "active"}${r.dev_sold ? " · creator sold" : ""}</span></span><span class="a"><b style="color:var(--fg)">${usd((r.mcap_hype || 0) * hypeUsd)}</b><span>mcap</span></span><span class="tm"></span></div>`; }).join("") || `<div class="empty">This wallet hasn't launched any coins.</div>`;
+    $("wlist").innerHTML = wCr.map((r) => { const t = byAddr.get(r.token); const dead = !r.last_trade_at || Date.now() - Date.parse(r.last_trade_at) > 86400e3; return `<div class="wrow" ${t ? `data-coin="${t.address}"` : ""}>${t ? avatar(t) : `<span class="av">?</span>`}<span style="min-width:0"><span class="t">${esc(r.symbol || short(r.token))}<i>${esc(r.launchpad)}</i></span><span class="s">${r.created_at ? ago(r.created_at) + " old" : ""} · ${num(r.holders)} holders · ${dead ? "no trades 24h" : "active"}${r.dev_sold ? " · creator sold" : ""}</span></span><span class="a"><b style="color:var(--fg)">${usd((t ? mcUsd(t) : null) ?? (r.mcap_hype || 0) * hypeUsd)}</b><span>mcap</span></span><span class="tm"></span></div>`; }).join("") || `<div class="empty">This wallet hasn't launched any coins.</div>`;
   } else {
     $("wlist").innerHTML = wTr.map((x) => { const t = byAddr.get(x.token); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${x.side === "buy" ? "Bought" : "Sold"} ${num(x.amount)} ${esc(t.symbol)}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} HYPE</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades.</div>`;
   }

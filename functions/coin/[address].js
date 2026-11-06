@@ -1,4 +1,4 @@
-import { page, db, hypeUsd, esc, usd, price, num, short, isAddr, TOKEN_COLS, mcUsd, notFound, SITE } from "../_seo.js";
+import { page, db, hypeUsd, esc, usd, price, num, short, isAddr, TOKEN_COLS, mcUsd, notFound, SITE, quiet } from "../_seo.js";
 export async function onRequest({ request, env, params }) {
   const a = String(params.address || "").toLowerCase(); if (!isAddr(a)) return notFound(request, env);
   let t; try { t = (await db(env, `ely_tokens?select=${TOKEN_COLS}&address=ilike.${a}&limit=1`))[0]; } catch {}
@@ -14,5 +14,5 @@ export async function onRequest({ request, env, params }) {
 ${same.length ? `<p>Other ${esc(pad)} coins:</p><ul>${same.map((s) => `<li><a href="/coin/${s.address}">${esc(s.symbol)}</a></li>`).join("")}</ul>` : ""}
 <ul><li><a href="/pad/${encodeURIComponent(pad)}">All ${esc(pad)} coins</a></li><li><a href="/coins/">All Elysium coins</a></li><li><a href="/launchpads/">Elysium launchpads</a></li><li><a href="/learn/how-to-buy-coins-on-elysium/">How to buy on Elysium</a></li></ul>`;
   const jsonld = { "@context": "https://schema.org", "@type": "WebPage", name: title, url: `${SITE}/coin/${t.address}`, description: desc, isPartOf: { "@type": "WebSite", name: "ElyScreener", url: SITE }, about: { "@type": "Thing", name: `${t.symbol} (${t.name})`, identifier: t.address } };
-  return page(env, request, { title, desc, canonical: `/coin/${t.address}`, hash: `coin=${t.address}`, body, jsonld });
+  return page(env, request, { title, desc, canonical: `/coin/${t.address}`, hash: `coin=${t.address}`, body, jsonld, noindex: quiet(t) });
 }
