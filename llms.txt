@@ -17,6 +17,8 @@
 - How to buy coins on Elysium: https://elyscreener.com/learn/how-to-buy-coins-on-elysium/
 - Elysium launchpads compared: https://elyscreener.com/learn/elysium-launchpads-compared/
 - Bot clusters explained: https://elyscreener.com/learn/bot-clusters-explained/
+- Elysium Dexscreener (how to screen every Elysium coin): https://elyscreener.com/learn/elysium-dexscreener/
+- Elysium mainnet day playbook (first 24 hours, Nov 9): https://elyscreener.com/learn/elysium-mainnet-day-playbook/
 - All articles: https://elyscreener.com/learn/
 
 ## Facts
