@@ -1087,22 +1087,23 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 let pulseT = 0;
 const flash = (el, dir) => { if (!el || !dir) return; el.classList.remove("fl-up", "fl-dn"); void el.offsetWidth; el.classList.add(dir > 0 ? "fl-up" : "fl-dn"); };
 async function pulse() {
-  if (document.hidden || Date.now() - pulseT < 6000 || !document.querySelector(".hrow")) return; pulseT = Date.now();
+  if (document.hidden || Date.now() - pulseT < 3000 || !document.querySelector(".hrow")) return; pulseT = Date.now();
   let rows; try { rows = await rest("ely_tokens?select=address,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,last_trade_at&order=vol24_hype.desc,address.asc&limit=150"); } catch { return; }
   if (!Array.isArray(rows)) return; let n = 0;
   for (const r of rows) {
     const t = byAddr.get((r.address || "").toLowerCase()); if (!t) continue;
-    const m0 = mcUsd(t), h0 = t.holders; Object.assign(t, r);
+    const m0 = mcUsd(t), h0 = t.holders, b0 = t.buys24 || 0, s0 = t.sells24 || 0; Object.assign(t, r);
     const row = document.querySelector(`.hrow[data-coin="${t.address}"]`); if (!row) continue;
     const mcEl = row.querySelector(".c-mc"), set = (s, v) => { const e = row.querySelector(s); if (e) e.textContent = v; };
     const m1 = mcUsd(t); const dm = m0 != null && m1 != null && Math.abs(m1 - m0) > 1e-9 ? Math.sign(m1 - m0) : 0, dh = h0 != null && t.holders != null ? Math.sign(t.holders - h0) : 0;
     set(".c-mc b", usd(m1)); set(".c-mc small", price((t.price_hype || 0) * hypeUsd)); set(".c-v", usd(volUsd(t))); set(".c-h", num(t.holders)); set(".sx", ` ${num(t.holders)} holders`); set(".sv", ` · ${usd(volUsd(t))} vol`);
     const ch = row.querySelector(".c-ch"); if (ch) ch.innerHTML = pct(t.change24);
+    const db = (t.buys24 || 0) - b0, ds = (t.sells24 || 0) - s0; if ((db > 0 || ds > 0) && b0 + s0 > 0) { const k = db >= ds ? "bl-b" : "bl-s"; row.classList.remove("bl-b", "bl-s"); void row.offsetWidth; row.classList.add(k); n++; }
     if (dm) { flash(mcEl, dm); flash(ch, dm); n++; } if (dh) { flash(row.querySelector(".c-h"), dh); flash(row.querySelector(".sx"), dh); n++; }
   }
   const lv = $("live-t"); if (lv) { lv.textContent = "LIVE"; lv.classList.remove("beat"); void lv.offsetWidth; lv.classList.add("beat"); }
 }
-setInterval(pulse, 8000);
+setInterval(pulse, 4000);
 // coin page: live trades every 8s
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 
@@ -1125,3 +1126,21 @@ setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_
 
 /* coin page (phones): the floating Buy / Sell bar steps aside while the trade panel itself is on screen */
 (function cbarAside() { const sw = $("swap"), cb = $("cbar"); if (!sw || !cb || !("IntersectionObserver" in window)) return; new IntersectionObserver((en) => { cb.classList.toggle("hide", en[0].isIntersecting); }, { threshold: 0.35 }).observe(sw); })();
+
+/* ---------- live trade tape: every real buy/sell over 1 HYPE, scrolling along the bottom ---------- */
+(function tape() {
+  const bar = $("tape"), m = $("tape-m"); if (!bar || !m) return; let off = false; try { off = localStorage.getItem("es_tape") === "0"; } catch {}
+  const whaleH = () => Math.max(5, (C.whaleUsd || 1000) / (hypeUsd || 40));
+  async function load() {
+    if (document.hidden || off) return;
+    let r; try { r = await rest("ely_trades?select=at,side,hype,token&hype=gte.1&order=at.desc&limit=30"); } catch { return; }
+    if (!Array.isArray(r)) return;
+    const html = r.map((x) => { const t = x.token && byAddr.get(x.token.toLowerCase()); if (!t) return ""; const b = x.side === "buy"; const w = x.hype >= whaleH();
+      return `<a class="tc ${b ? "b" : "s"}${w ? " w" : ""}" href="#coin=${t.address}">${avatar(t)}<span class="sd">${b ? "BUY" : "SELL"}</span><b>${esc(t.symbol)}</b>${x.hype.toFixed(x.hype < 10 ? 2 : 1)} HYPE<small>${esc(padName(t))} · ${ago(x.at)}</small></a>`; }).join("");
+    if (!html) return; document.body.classList.add("has-tape"); marquee(m, html, 0.55);
+  }
+  $("tape-x").addEventListener("click", () => { off = true; document.body.classList.remove("has-tape"); try { localStorage.setItem("es_tape", "0"); } catch {} });
+  m.addEventListener("touchstart", () => { if (m._m) m._m.paused = true; }, { passive: true });
+  m.addEventListener("touchend", () => { setTimeout(() => { if (m._m) m._m.paused = false; }, 1500); }, { passive: true });
+  setTimeout(load, 2500); setInterval(load, 7000);
+})();
