@@ -1127,3 +1127,10 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
   html:has(body.on-chat),body.on-chat{overflow:hidden;overscroll-behavior:none;height:100%}
   #chat .chat-list{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 }
+
+/* v47b: the number that just changed sits in a solid green / red box that fades out */
+.vf-up,.vf-dn{border-radius:6px}
+.vf-up{animation:vbUp 2.4s ease-out}.vf-dn{animation:vbDn 2.4s ease-out}
+@keyframes vbUp{0%,45%{background:var(--up);color:#fff;box-shadow:0 0 0 4px var(--up)}100%{background:transparent;box-shadow:0 0 0 4px transparent}}
+@keyframes vbDn{0%,45%{background:var(--dn);color:#fff;box-shadow:0 0 0 4px var(--dn)}100%{background:transparent;box-shadow:0 0 0 4px transparent}}
+.hrow .c-mc b.vf-up,.hrow .c-mc b.vf-dn{display:inline-block}
