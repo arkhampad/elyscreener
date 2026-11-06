@@ -493,13 +493,14 @@ class BubbleMap {
     const cv = this.cv; let drag = null, pinch = null, down = null; const pts = new Map();
     const pt = (e) => { const r = this.host.getBoundingClientRect(); return { x: (e.clientX - r.left - this.view.x) / this.view.k, y: (e.clientY - r.top - this.view.y) / this.view.k, sx: e.clientX - r.left, sy: e.clientY - r.top }; };
     const hit = (p) => this.nodes?.find((n) => (n.x - p.x) ** 2 + (n.y - p.y) ** 2 <= n.r * n.r);
-    cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, e); cv.setPointerCapture?.(e.pointerId); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), k: this.view.k, cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2, vx: this.view.x, vy: this.view.y }; drag = null; down = null; } else { drag = { x: e.clientX, y: e.clientY, vx: this.view.x, vy: this.view.y }; down = { x: e.clientX, y: e.clientY, t: Date.now(), n: hit(pt(e)) }; } });
+    cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, e); cv.setPointerCapture?.(e.pointerId); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), k: this.view.k, cx: (a.clientX + b.clientX) / 2, cy: (a.clientY + b.clientY) / 2, vx: this.view.x, vy: this.view.y }; drag = null; down = null; } else { drag = { x: e.clientX, y: e.clientY, vx: this.view.x, vy: this.view.y }; down = { x: e.clientX, y: e.clientY, t: Date.now(), n: hit(pt(e)) }; if (down.n) drag = { node: down.n }; } });
     cv.addEventListener("pointermove", (e) => { if (pts.has(e.pointerId)) pts.set(e.pointerId, e);
       if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); const k = Math.min(5, Math.max(0.3, pinch.k * d / pinch.d)); const r = this.host.getBoundingClientRect(); const cx = pinch.cx - r.left, cy = pinch.cy - r.top; this.view.x = cx - (cx - pinch.vx) * (k / pinch.k); this.view.y = cy - (cy - pinch.vy) * (k / pinch.k); this.view.k = k; this.draw(); return; }
+      if (drag?.node) { const p = pt(e); drag.node.fx = p.x; drag.node.fy = p.y; this.sim?.alphaTarget(0.25).restart(); this.draw(); return; }
       if (drag) { this.view.x = drag.vx + e.clientX - drag.x; this.view.y = drag.vy + e.clientY - drag.y; this.draw(); return; }
       const p = pt(e); const n = hit(p); if (n !== this.hover) { this.hover = n; this.draw(); }
       if (n) { this.tip.hidden = false; this.tip.style.left = `${Math.min(p.sx + 12, this.host.clientWidth - 230)}px`; this.tip.style.top = `${p.sy + 12}px`; this.tip.innerHTML = `<b>${short(n.id)}</b>${(n.p * 100).toFixed(2)}% of supply${n.pool ? " · liquidity pool" : n.dev ? " · creator" : n.c >= 0 ? ` · bot cluster #${n.c + 1}` : ""}`; } else this.tip.hidden = true; });
-    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 0) { drag = null; if (down && e.type === "pointerup" && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && Date.now() - down.t < 500) { const n = down.n || hit(pt(e)); this.onTap?.(n, e); } down = null; } };
+    const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 0) { if (drag?.node) { drag.node.fx = drag.node.fy = null; this.sim?.alphaTarget(0); } drag = null; if (down && e.type === "pointerup" && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && Date.now() - down.t < 500) { const n = down.n || hit(pt(e)); this.onTap?.(n, e); } down = null; } };
     cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", (e) => { up(e); this.hover = null; this.tip.hidden = true; this.draw(); });
     cv.addEventListener("wheel", (e) => { e.preventDefault(); const p = pt(e); this.zoomAt(p.sx, p.sy, e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
     this.host.querySelector(".bm-ctl")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const W = this.host.clientWidth, H = this.host.clientHeight; if (b.dataset.z === "fit") { this.view = { x: 0, y: 0, k: 1 }; this.draw(); } else this.zoomAt(W / 2, H / 2, b.dataset.z === "in" ? 1.25 : 0.8); });
@@ -517,26 +518,45 @@ class BubbleMap {
     const maxP = Math.max(...list.map((r) => Number(r.amount) / sup), 1e-9);
     const W = this.host.clientWidth || 600, H = this.host.clientHeight || 360; const base = Math.min(W, H) / 7.5;
     this.nodes = list.map((r) => { const w = r.holder.toLowerCase(); const p = Number(r.amount) / sup; const isPool = w === pool; const c = clusterOf.has(w) ? clusterOf.get(w) : -1;
-      return { id: w, p, r: Math.max(4, Math.sqrt(p / maxP) * base), pool: isPool, dev: w === creator, c, color: isPool ? "#6B678C" : c >= 0 ? PAL[c % PAL.length] : w === creator ? "#FFFFFF" : "#9B5CFF" }; });
-    this.links = []; const first = new Map(); for (const n of this.nodes) if (n.c >= 0) { if (!first.has(n.c)) first.set(n.c, n); else this.links.push({ source: first.get(n.c), target: n }); }
+      return { id: w, p, r: Math.max(4, Math.sqrt(p / maxP) * base), pool: isPool, dev: w === creator, c, color: isPool ? "#6B678C" : c >= 0 ? PAL[c % PAL.length] : w === creator ? "#FFFFFF" : (typeof smartBoard !== "undefined" && smartBoard.some((s) => (s.wallet || "").toLowerCase() === w)) ? "#F5B53F" : "#9B5CFF" }; });
+    this.links = []; const grp = new Map(); for (const n of this.nodes) if (n.c >= 0) (grp.get(n.c) || grp.set(n.c, []).get(n.c)).push(n); for (const g of grp.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < Math.min(g.length, i + 4); j++) this.links.push({ source: g[i], target: g[j] });
+    const sm = new Set((smartBoard || []).map((w) => (w.wallet || "").toLowerCase())); for (const n of this.nodes) n.smart = sm.has(n.id); this.groups = grp;
     this.labels = labels; this.view = { x: 0, y: 0, k: 1 };
     if (this.sim) this.sim.stop();
     this.sim = forceSimulation(this.nodes).force("charge", forceManyBody().strength(-5)).force("collide", forceCollide((d) => d.r + 2.5).iterations(2)).force("center", forceCenter(W / 2, H / 2)).force("link", forceLink(this.links).distance((l) => l.source.r + l.target.r + 6).strength(0.6)).alpha(1).on("tick", () => this.draw());
     return { holders: list.length, clustered: this.nodes.filter((n) => n.c >= 0).length, clusters: new Set(this.nodes.filter((n) => n.c >= 0).map((n) => n.c)).size };
   }
+  pulse(addr, buy) { const n = this.nodes?.find((x) => x.id === addr); if (!n) return; n.pl = Date.now(); n.pb = buy; if (!this.raf) { const f = () => { this.draw(); this.raf = this.nodes?.some((x) => x.pl && Date.now() - x.pl < 1300) ? requestAnimationFrame(f) : 0; }; this.raf = requestAnimationFrame(f); } }
   draw() {
     const cv = this.cv; if (!cv || !this.nodes || this.host.offsetParent === null) return;
     const W = this.host.clientWidth, H = this.host.clientHeight; const dpr = devicePixelRatio || 1;
     if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
     const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.save(); ctx.translate(this.view.x, this.view.y); ctx.scale(this.view.k, this.view.k); const k = this.view.k;
-    for (const l of this.links) { ctx.strokeStyle = l.source.color + "66"; ctx.lineWidth = 1 / k; ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke(); }
-    const light = document.documentElement.getAttribute("data-theme") === "light";
-    for (const n of this.nodes) { ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2); ctx.fillStyle = n.color + (n === this.hover ? "FF" : n.pool ? "66" : "B3"); ctx.fill(); if (n.dev || n === this.hover) { ctx.strokeStyle = light ? "#141230" : "#fff"; ctx.lineWidth = 1.5 / k; ctx.stroke(); }
-      const fs = Math.max(8, Math.min(12, n.r / 2.6)); if (n.r * k > 13) { ctx.fillStyle = "#0B0A14"; ctx.font = `700 ${fs}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.pool ? "POOL" : `${(n.p * 100).toFixed(n.p < 0.01 ? 2 : 1)}%`, n.x, n.y - (this.labels && n.r * k > 22 ? fs * 0.55 : 0)); if (this.labels && n.r * k > 22) { ctx.font = `500 ${Math.max(7, fs * 0.8)}px JetBrains Mono, monospace`; ctx.fillStyle = "#0B0A14AA"; ctx.fillText(n.id.slice(0, 6) + "…" + n.id.slice(-4), n.x, n.y + fs * 0.7); } } }
+    const light = document.documentElement.getAttribute("data-theme") === "light", now = Date.now();
+    const rgba = (hex, al) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${al})`; }, dark = (hex, f) => { const v = parseInt(hex.slice(1), 16); return `rgb(${((v >> 16) * f) | 0},${(((v >> 8) & 255) * f) | 0},${((v & 255) * f) | 0})`; };
+    // bot groups: a soft territory with a dashed edge
+    for (const g of this.groups?.values() || []) { if (g.length < 2) continue; const col = g[0].color, pts = []; for (const n of g) for (let i = 0; i < 8; i++) pts.push([n.x + Math.cos(i * 0.785) * (n.r + 8), n.y + Math.sin(i * 0.785) * (n.r + 8)]);
+      const h = hullOf(pts); ctx.beginPath(); h.forEach((p, i) => { const q = h[(i + 1) % h.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; i ? ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]) : ctx.moveTo(m[0], m[1]); }); ctx.closePath(); ctx.fillStyle = rgba(col, 0.09); ctx.fill(); ctx.setLineDash([5 / k, 5 / k]); ctx.strokeStyle = rgba(col, 0.65); ctx.lineWidth = 1.3 / k; ctx.stroke(); ctx.setLineDash([]); }
+    for (const l of this.links) { ctx.strokeStyle = rgba(l.source.color, 0.55); ctx.lineWidth = 1.2 / k; ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke(); }
+    for (const n of this.nodes) {
+      const hov = n === this.hover, col = n.color, a = n.pool ? 0.7 : 1;
+      // buy / sell pulse ring
+      if (n.pl && now - n.pl < 1300) { const q = (now - n.pl) / 1300; ctx.strokeStyle = (n.pb ? "rgba(61,220,151," : "rgba(255,92,92,") + (1 - q) + ")"; ctx.lineWidth = 2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 + q * 22, 0, 7); ctx.stroke(); }
+      // flat glass: soft body, a thin lighter rim, one small highlight (no heavy glow)
+      const gr = ctx.createRadialGradient(n.x - n.r * 0.3, n.y - n.r * 0.35, n.r * 0.05, n.x, n.y, n.r); gr.addColorStop(0, rgba(col, 0.95 * a)); gr.addColorStop(1, dark(col, 0.6).replace("rgb", "rgba").replace(")", `,${0.9 * a})`));
+      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fillStyle = gr; ctx.fill(); ctx.lineWidth = (hov ? 2 : 1) / k; ctx.strokeStyle = hov ? (light ? "#141230" : "#fff") : "rgba(255,255,255,.28)"; ctx.stroke();
+      if (n.r > 9) { ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.ellipse(n.x - n.r * 0.32, n.y - n.r * 0.4, n.r * 0.28, n.r * 0.14, -0.6, 0, 7); ctx.fill(); }
+      if (n.dev) { ctx.strokeStyle = light ? "#141230" : "#fff"; ctx.lineWidth = 2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3.5, 0, 7); ctx.stroke(); }
+      const fs = Math.max(8, Math.min(12, n.r / 2.6));
+      if (n.r * k > 13) { ctx.fillStyle = "rgba(11,10,20,.88)"; ctx.font = `700 ${fs}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.pool ? "POOL" : `${(n.p * 100).toFixed(n.p < 0.01 ? 2 : 1)}%`, n.x, n.y); }
+      // role badges
+      if (n.dev || n.smart) { const bx = n.x, by = n.y - n.r - 7 / k; ctx.font = `800 ${9 / Math.min(k, 1.6)}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = n.dev ? (light ? "#141230" : "#fff") : "#F5B53F"; ctx.fillText(n.dev ? "DEV" : "★ SMART", bx, by); }
+    }
     ctx.restore();
   }
 }
+function hullOf(pts) { pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = []; for (const p of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } const up = []; for (const p of pts.slice().reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
 const coinBM = new BubbleMap("bmap", "bmc", "bm-tip");
 const bigBM = new BubbleMap("hbig", "hbigc", "hbig-tip"); let bigToken = null;
 // holders + recent buys of one coin (cached at the edge for a minute), kept here so the page opens at once
@@ -1121,7 +1141,7 @@ async function pulse() {
 }
 setInterval(pulse, 4000);
 // coin page: live trades every 8s
-setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
+setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 
 
 /* ---------- pull to refresh (phones): pull down at the top, the data reloads, nothing else moves ---------- */
