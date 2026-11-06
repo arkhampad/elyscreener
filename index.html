@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=44"><link rel="stylesheet" href="/askai.css?v=44">
+<link rel="stylesheet" href="/styles.css?v=45"><link rel="stylesheet" href="/askai.css?v=45">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=26"></script>
@@ -33,7 +33,7 @@
   <div class="bar-in">
     <button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
-    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search any coin, wallet or contract" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
     <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#chat" data-nav="chat">Chat</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
     <button class="ask-btn" id="ask-btn" aria-label="Ask AI"><img src="/assets/aai/face.png" alt="" width="26" height="26">Ask AI</button>
     <a class="bar-promo" href="#promote" aria-label="Promote your coin"><svg viewBox="0 0 24 24"><path d="M5 15c-1 1-1.5 4-1.5 4.5 .5 0 3.5-.5 4.5-1.5M9 15l-3-3c1-3 4-8 12-8 0 8-5 11-8 12zM14.5 9.5h.01"/></svg>Promote</a>
@@ -177,14 +177,14 @@
 
 <main id="holders" class="wrap view" hidden>
   <div class="ph"><div><h1>Holders</h1><p>Who is gaining and losing holders right now, which coins have the most, and who holds what.</p></div></div>
-  <div class="seg" id="hmode"><button class="on" data-hm="movers">Movers</button><button data-hm="most">Most holders</button><button data-hm="bubbles">🫧 Bubbles</button></div>
-  <div id="hmov">
+  <div class="seg" id="hmode"><button class="on" data-hm="most">Most holders</button><button data-hm="movers">Movers</button><button data-hm="bubbles">🫧 Bubbles</button></div>
+  <div id="hmov" hidden>
     <div class="seg" id="hwin"><button data-w="15">15m</button><button class="on" data-w="60">1h</button><button data-w="1440">24h</button></div>
     <div class="chips" id="hpf"></div>
     <p class="dim" id="hmov-sub" style="font-size:12.5px;margin:2px 0 6px"></p>
     <div class="hcols"><div><h3 class="hh up">▲ Gaining holders</h3><div id="hup"></div></div><div><h3 class="hh dn">▼ Losing holders</h3><div id="hdn"></div></div></div>
   </div>
-  <div id="hmostv" hidden><div class="chips" id="hpf2"></div><div id="hmostl"></div></div>
+  <div id="hmostv"><div class="chips" id="hpf2"></div><div id="hmostl"></div></div>
   <div id="hbub" hidden>
   <div class="chips" id="hchips"></div>
   <div class="bmh" id="hbig-head"></div>
@@ -218,6 +218,7 @@
 
 <main id="launchpads" class="wrap view" hidden>
   <div class="ph"><div><h1>Launchpad race on Elysium</h1><p id="pads-sub">Every launchpad we track, with 14 days of volume, trades and new coins. Tap one for its coins.</p></div></div>
+  <div id="padhero" class="padhero"></div>
   <div id="padgrid" class="padgrid"></div>
   <p class="dim" style="font-size:13px;margin-top:16px"><a href="/compare/" style="color:var(--pink);font-weight:600">Full comparison report (live data) →</a></p>
   <p class="dim" style="font-size:13px;margin-top:8px">Running a launchpad on Elysium that isn't listed, or see your coins under "Other"? <a href="https://x.com/elyscreener" target="_blank" rel="noopener" style="color:var(--pink)">Tell us</a> — listing is free.</p>
@@ -247,9 +248,6 @@
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tbgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4FA3"/><stop offset=".55" stop-color="#9B5CFF"/><stop offset="1" stop-color="#4CC9FF"/></linearGradient></defs></svg>
-<a class="chatfab" id="chatfab" href="#chat" aria-label="Open chat"><svg width="23" height="23" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><b id="chatfab-n" hidden></b></a>
-<a class="chatbar" id="chatbar" href="#chat"><span class="cb-i">💬</span><span class="cb-t" id="chatbar-t"></span><span class="cb-g">Chat →</span></a>
-<div class="tape" id="tape"><span class="lv"><i></i>LIVE</span><div class="tm" id="tape-m"><div class="marq-in"></div></div><button class="tx2" id="tape-x" aria-label="Hide live trades">✕</button></div>
 <nav class="tabbar" id="tabbar">
   <a href="#" data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="#fresh" data-tab="fresh"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>New pairs</a>
@@ -273,6 +271,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=44"></script>
+<script type="module" src="/app.js?v=45"></script>
 </body>
 </html>

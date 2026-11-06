@@ -25,7 +25,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
   if (request.method === "POST" && path === "rpc/es_chat_post") {
     const raw = await request.text(); if (raw.length > 1200) return new Response("too big", { status: 413 });
     let j; try { j = JSON.parse(raw); } catch { return new Response("bad", { status: 400 }); }
-    const body = JSON.stringify({ p_wallet: String(j.p_wallet || "").slice(0, 60), p_text: String(j.p_text || "").slice(0, 400), p_ip: request.headers.get("cf-connecting-ip") || "" });
+    const body = JSON.stringify({ p_wallet: String(j.p_wallet || "").slice(0, 60), p_text: String(j.p_text || "").slice(0, 400), p_anon: String(j.p_anon || "").slice(0, 40), p_ip: request.headers.get("cf-connecting-ip") || "" });
     const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_chat_post`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
     return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   }
