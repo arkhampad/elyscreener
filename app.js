@@ -134,11 +134,17 @@ function pads() {
 /* ---------- home ---------- */
 let homeTab = "trend", homePad = "All", hShown = 40;
 const chgPill = (ch) => (ch == null ? `<span class="pill z">—</span>` : `<span class="pill${ch < 0 ? " dn" : ""}">${ch >= 0 ? "+" : "−"}${Math.abs(ch) >= 1000 ? Math.round(Math.abs(ch)).toLocaleString("en-US") : Math.abs(ch).toFixed(1)}%</span>`);
-const hrow = (t, i) => `<div class="hrow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
+const hrow = (t, i) => `<div class="hrow" style="--pc:${padInfo(padName(t)).color}" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
 function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && sfOk(t)); }
+/* sort the home list by MC / 24h / Volume / Holders: tap once = high to low, again = low to high, again = off. ElyAI stays pinned first. */
+let hSort = { k: null, dir: -1 };
+const SORTKEY = { mc: (t) => mcUsd(t), ch: (t) => t.change24, vol: (t) => volUsd(t), holders: (t) => t.holders };
+const srt = (arr) => { if (!hSort.k) return arr; const f = SORTKEY[hSort.k]; return [...arr].sort((x, y) => pinned(y) - pinned(x) || hSort.dir * ((f(y) ?? -1e18) - (f(x) ?? -1e18)) * -1); };
+function sortUI() { document.querySelectorAll("[data-sort]").forEach((b) => { const on = b.dataset.sort === hSort.k; b.classList.toggle("on", on); const ar = b.querySelector(".ar"); if (ar) ar.textContent = on ? (hSort.dir === -1 ? "↓" : "↑") : ""; }); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (!b) return; const k = b.dataset.sort; if (hSort.k !== k) hSort = { k, dir: -1 }; else if (hSort.dir === -1) hSort.dir = 1; else hSort = { k: null, dir: -1 }; hShown = 40; sortUI(); homeList(); });
 function homeList() {
   const base = homeBase(); let out = "";
-  const list = (arr) => { const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
+  const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
   if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
   else if (homeTab === "trend") out = list([...base].sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a)));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
@@ -182,6 +188,7 @@ function renderHome() {
   renderBoards(); homeList();
 }
 document.addEventListener("click", (e) => {
+  if (e.target.closest(".toast .tx")) { $("toast").hidden = true; return; }
   const sw = e.target.closest("[data-f]"); if (sw && !$("home").hidden) { if (sw.dataset.f === "safe") fSafe = !fSafe; else fNoRisky = !fNoRisky; hShown = 40; renderHome(); return; }
   const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; renderHome(); }
 });
@@ -612,7 +619,7 @@ async function connect() {
   if (!eth()) {
     const mobile = /iphone|ipad|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
     const here = location.host + location.pathname + location.hash; const full = location.href;
-    if (mobile) toast(`<b>Open ElyScreener inside your wallet app</b><br><span style="color:var(--dim)">Phone browsers can't talk to wallets — tap one and this page opens in it, with trading on.</span><div class="tb"><a href="https://metamask.app.link/dapp/${here}">MetaMask</a><a href="https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(full)}">Trust Wallet</a><a href="rabby://dapp?url=${encodeURIComponent(full)}">Rabby</a><a href="https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(full)}">Coinbase</a></div>`, 15000);
+    if (mobile) toast(`<button class="tx" aria-label="Close">✕</button><b>Trade inside your wallet app</b><br><span style="color:var(--dim)">Tap one, this page opens in it.</span><div class="tb"><a href="https://metamask.app.link/dapp/${here}">MetaMask</a><a href="https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(full)}">Trust Wallet</a><a href="rabby://dapp?url=${encodeURIComponent(full)}">Rabby</a><a href="https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(full)}">Coinbase</a></div>`, 12000);
     else toast(`No wallet found. Install <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a> or <a href="https://rabby.io" target="_blank" rel="noopener">Rabby</a>, then reload this page.`, 9000);
     return null; }
   const [a] = await eth().request({ method: "eth_requestAccounts" }); account = getAddress(a); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); return account;
@@ -948,6 +955,7 @@ $("ask-btn").addEventListener("click", aiOpen);
   const pos = store.get("es_aib", null); let k = Math.min(1.8, Math.max(0.6, pos?.k || 0.7));
   const apply = () => { box.style.setProperty("--k", k); if (pos) { box.style.left = pos.x + "px"; box.style.top = pos.y + "px"; box.style.right = "auto"; box.style.bottom = "auto"; } };
   apply();
+  addEventListener("scroll", () => box.classList.toggle("away", scrollY > 300), { passive: true });
   const pts = new Map(); let start = null, moved = false, pinch = null;
   box.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, e); box.setPointerCapture(e.pointerId); const r = box.getBoundingClientRect(); start = { x: e.clientX, y: e.clientY, l: r.left, t: r.top }; moved = false;
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), k }; } });
@@ -1114,3 +1122,6 @@ setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_
     setTimeout(() => { el.classList.remove("spin"); el.style.cssText = ""; busy = false; }, 350);
   }, { passive: true });
 })();
+
+/* coin page (phones): the floating Buy / Sell bar steps aside while the trade panel itself is on screen */
+(function cbarAside() { const sw = $("swap"), cb = $("cbar"); if (!sw || !cb || !("IntersectionObserver" in window)) return; new IntersectionObserver((en) => { cb.classList.toggle("hide", en[0].isIntersecting); }, { threshold: 0.35 }).observe(sw); })();
