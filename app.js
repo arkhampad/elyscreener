@@ -1313,3 +1313,25 @@ setTimeout(chatPoll, 3000); setInterval(() => { if (!$("chat") || $("chat").hidd
   if (vv) vv.addEventListener("resize", () => { if (document.body.classList.contains("typing")) fit(true); });
   addEventListener("hashchange", () => later(true)); addEventListener("orientationchange", () => later(false)); later(true);
 })();
+
+/* Home: constant "market heat". Even between real trades the table keeps glowing: every fraction of a second one visible cell
+   lights up green or red, with the chance of green = that coin's share of buys over the last 24h. No trade is claimed here
+   (the BUY / SELL chips above appear only for real trades); this just shows which way each coin is leaning. */
+(function ambient() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const SEL = [".c-mc b", ".c-v", ".c-ch .m", ".c-h", ".c-mc b", ".c-v"];
+  setInterval(() => {
+    const home = $("home") || document.querySelector("main:not([hidden])"); if (document.hidden || !document.querySelector(".hrow") || (home && home.hidden)) return;
+    const vh = innerHeight, rows = [...document.querySelectorAll(".hrow")].filter((r) => { const b = r.getBoundingClientRect(); return b.bottom > 80 && b.top < vh - 60 && b.height > 0; });
+    if (!rows.length) return;
+    const n = Math.random() < 0.55 ? 2 : 1;
+    for (let i = 0; i < n; i++) {
+      const row = rows[Math.floor(Math.random() * rows.length)], t = byAddr.get(row.dataset.coin); if (!t) continue;
+      const b = t.buys24 || 0, sl = t.sells24 || 0, p = (b + 1) / (b + sl + 2), dir = Math.random() < p ? 1 : -1;
+      const el = row.querySelector(SEL[Math.floor(Math.random() * SEL.length)]); if (el && !/vf-(up|dn)/.test(el.className)) vflash(el, dir);
+    }
+    // the top strip and the Most traded box glow now and then too
+    if (Math.random() < 0.25) { const els = [...document.querySelectorAll("#boards .bd:first-child .br em, .kline b")]; const el = els[Math.floor(Math.random() * els.length)]; if (el) vflash(el, Math.random() < 0.6 ? 1 : -1); }
+  }, 330);
+})();
+document.addEventListener("animationend", (e) => { const c = e.target.classList; if (c && (c.contains("vf-up") || c.contains("vf-dn"))) c.remove("vf-up", "vf-dn"); }, true);
