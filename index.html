@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=45"><link rel="stylesheet" href="/askai.css?v=45">
+<link rel="stylesheet" href="/styles.css?v=46"><link rel="stylesheet" href="/askai.css?v=46">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=26"></script>
@@ -179,12 +179,12 @@
   <div class="ph"><div><h1>Holders</h1><p>Who is gaining and losing holders right now, which coins have the most, and who holds what.</p></div></div>
   <div class="seg" id="hmode"><button class="on" data-hm="most">Most holders</button><button data-hm="movers">Movers</button><button data-hm="bubbles">🫧 Bubbles</button></div>
   <div id="hmov" hidden>
-    <div class="seg" id="hwin"><button data-w="15">15m</button><button class="on" data-w="60">1h</button><button data-w="1440">24h</button></div>
+    <div class="seg" id="hwin"><button class="on" data-w="15">15m</button><button data-w="60">1h</button><button data-w="1440">24h</button></div>
     <div class="chips" id="hpf"></div>
     <p class="dim" id="hmov-sub" style="font-size:12.5px;margin:2px 0 6px"></p>
     <div class="hcols"><div><h3 class="hh up">▲ Gaining holders</h3><div id="hup"></div></div><div><h3 class="hh dn">▼ Losing holders</h3><div id="hdn"></div></div></div>
   </div>
-  <div id="hmostv"><div class="chips" id="hpf2"></div><div id="hmostl"></div></div>
+  <div id="hmostv"><p class="dim" style="font-size:12.5px;margin:2px 0 6px">Holder count now, with the change over the last 15 minutes.</p><div class="chips" id="hpf2"></div><div id="hmostl"></div></div>
   <div id="hbub" hidden>
   <div class="chips" id="hchips"></div>
   <div class="bmh" id="hbig-head"></div>
@@ -271,6 +271,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=45"></script>
+<script type="module" src="/app.js?v=46"></script>
 </body>
 </html>

@@ -1077,3 +1077,18 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .padcard.mini .pshare{position:absolute;top:8px;right:8px;margin:0;width:26px;height:26px;padding:0;display:grid;place-items:center;font-size:14px}
 @media (max-width:760px){.aib,body:not(.has-appbar) .aib{top:calc(119px + env(safe-area-inset-top,0px));width:calc(54px * var(--k))}}
 .padcard.mini .nm b .spn{display:inline-block;font:700 9px var(--f);font-style:normal;padding:1px 5px;margin-left:4px;vertical-align:2px;border:1px solid var(--line2);border-radius:5px;color:var(--dim)}
+
+/* v46: calmer rows — only Buy stays green. Safe = soft blue, % change = plain coloured text */
+.sf-safe{background:color-mix(in srgb,#7aa2ff 16%,transparent);color:#9db8ff}
+.hrow .pill,.hrow .pill.dn,.hrow .pill.z{background:transparent!important;height:auto;font-weight:700}
+.hrow .pill{color:var(--up)}.hrow .pill.dn{color:var(--dn)}.hrow .pill.z{color:var(--dim)}
+.hrow .pill:not(.dn):not(.z){color:var(--up)}
+.hrow.bl-b,.hrow.bl-s{animation:none!important}
+/* value-only flash */
+.vf-up{animation:vfUp 1.8s ease-out}.vf-dn{animation:vfDn 1.8s ease-out}
+@keyframes vfUp{0%,35%{color:var(--up)}100%{color:inherit}}
+@keyframes vfDn{0%,35%{color:var(--dn)}100%{color:inherit}}
+/* top boxes: neutral caption chip under the title */
+.bd h3{justify-content:flex-start}
+.bd .bcap{display:inline-block;margin:0 0 6px;padding:3px 8px;border:1px solid var(--line2);border-radius:999px;font:500 11px var(--f);color:var(--mut);background:transparent;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.wrow .dl.z{color:var(--dim);background:transparent}

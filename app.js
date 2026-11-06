@@ -172,10 +172,10 @@ function renderBoards() {
   const agg = new Map(); for (const w of smartBuys) { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t || !base.includes(t)) continue; const g = agg.get(t) || { t, ws: new Set(), h: 0 }; g.ws.add(w.trader); g.h += w.hype || 0; agg.set(t, g); }
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
   const hot = [...base].filter(isNew).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
-  const card = (title, tag, rows, empty) => `<div class="bd"><h3>${title}<small>${tag}</small></h3>${rows || `<div class="bempty">${empty}</div>`}</div>`;
-  $("boards").innerHTML = card("🔥 Most traded", "24H VOLUME", top.map((t) => brow(t, `<small>Vol</small> ${usd(volUsd(t))}`, esc(padName(t)))).join(""), "No trades yet.")
-    + card("🧠 Smart money buying", "24H BUYS", sm.map((g) => brow(g.t, `<span class="up">+${usd(g.h * hypeUsd)}</span>`, `${g.ws.size} wallet${g.ws.size > 1 ? "s" : ""}`)).join(""), smartAt ? "No smart-money buys yet today." : "Loading…")
-    + card("✨ Hot new coins", "UNDER 24H", hot.map((t) => brow(t, `<small>MC</small> ${usd(mcUsd(t))}`, `${num(t.holders)} holders`)).join(""), "No new coins today yet.");
+  const card = (title, tag, rows, empty) => `<div class="bd"><h3>${title}</h3><p class="bcap">${tag}</p>${rows || `<div class="bempty">${empty}</div>`}</div>`;
+  $("boards").innerHTML = card("🔥 Most traded", "Ranked by 24h volume", top.map((t) => brow(t, `<small>Vol</small> ${usd(volUsd(t))}`, esc(padName(t)))).join(""), "No trades yet.")
+    + card("🧠 Smart money buying", "Smart wallets bought, last 24h", sm.map((g) => brow(g.t, `<span class="up">+${usd(g.h * hypeUsd)}</span>`, `${g.ws.size} wallet${g.ws.size > 1 ? "s" : ""}`)).join(""), smartAt ? "No smart-money buys yet today." : "Loading…")
+    + card("✨ Hot new coins", "Launched in the last 24h", hot.map((t) => brow(t, `<small>MC</small> ${usd(mcUsd(t))}`, `${num(t.holders)} holders`)).join(""), "No new coins today yet.");
 }
 /* boards on phones: swipe by hand only, dots follow */
 $("boards").addEventListener("scroll", () => { const el = $("boards"); const i = Math.round(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth) * 2); $("bdots").querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === i)); }, { passive: true });
@@ -1140,6 +1140,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 /* live pulse: every 8s one light query for the 150 busiest coins; the rows on screen update in place and flash green (up) or red (down) */
 let pulseT = 0;
 const flash = (el, dir) => { if (!el || !dir) return; el.classList.remove("fl-up", "fl-dn"); void el.offsetWidth; el.classList.add(dir > 0 ? "fl-up" : "fl-dn"); };
+const vflash = (el, dir) => { if (!el || !dir) return; el.classList.remove("vf-up", "vf-dn"); void el.offsetWidth; el.classList.add(dir > 0 ? "vf-up" : "vf-dn"); };
 async function pulse() {
   if (document.hidden || Date.now() - pulseT < 2500 || !document.querySelector(".hrow")) return; pulseT = Date.now();
   let rows; try { rows = await rest("ely_tokens?select=address,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,last_trade_at&order=vol24_hype.desc,address.asc&limit=150"); } catch { return; }
@@ -1148,17 +1149,19 @@ async function pulse() {
   // so the page ticks here and there all the time instead of everything blinking together
   for (const r of rows) {
     const t = byAddr.get((r.address || "").toLowerCase()); if (!t) continue;
-    const m0 = mcUsd(t), h0 = t.holders, b0 = t.buys24 || 0, s0 = t.sells24 || 0; Object.assign(t, r);
-    const m1 = mcUsd(t); const dm = m0 != null && m1 != null && Math.abs(m1 - m0) > 1e-9 ? Math.sign(m1 - m0) : 0, dh = h0 != null && t.holders != null ? Math.sign(t.holders - h0) : 0;
+    const m0 = mcUsd(t), v0 = volUsd(t), b0 = t.buys24 || 0, s0 = t.sells24 || 0; Object.assign(t, r);
+    const m1 = mcUsd(t), v1 = volUsd(t); const dm = m0 != null && m1 != null && Math.abs(m1 - m0) > 1e-9 ? Math.sign(m1 - m0) : 0, dv = v1 - v0 > 1e-9 ? 1 : 0;
     const db = (t.buys24 || 0) - b0, ds = (t.sells24 || 0) - s0, traded = ((db > 0 || ds > 0) && b0 + s0 > 0);
     const addr = t.address;
+    // only the number itself changes colour: market cap follows the price move, volume follows the side of the latest trades
+    const side = traded ? (db >= ds ? 1 : -1) : dm;
     setTimeout(() => {
       const row = document.querySelector(`.hrow[data-coin="${addr}"]`); if (!row) return;
-      const mcEl = row.querySelector(".c-mc"), set = (sel, v) => { const e = row.querySelector(sel); if (e) e.textContent = v; };
+      const set = (sel, v) => { const e = row.querySelector(sel); if (e) e.textContent = v; };
       set(".c-mc b", usd(mcUsd(t))); set(".c-mc small", price((t.price_hype || 0) * hypeUsd)); set(".c-v", usd(volUsd(t))); set(".c-h", num(t.holders)); set(".sx", ` ${num(t.holders)} holders`); set(".sv", ` · ${usd(volUsd(t))} vol`);
       const ch = row.querySelector(".c-ch"); if (ch) ch.innerHTML = pct(t.change24);
-      if (traded || dm) { const k = traded ? (db >= ds ? "bl-b" : "bl-s") : dm > 0 ? "bl-b" : "bl-s"; row.classList.remove("bl-b", "bl-s"); void row.offsetWidth; row.classList.add(k); }
-      if (dm) { flash(mcEl, dm); flash(ch, dm); } if (dh) { flash(row.querySelector(".c-h"), dh); flash(row.querySelector(".sx"), dh); }
+      if (dm || traded) vflash(row.querySelector(".c-mc b"), dm || side);
+      if (dv && side) setTimeout(() => vflash(row.querySelector(".c-v"), side), 200 + Math.random() * 900);
     }, Math.random() * 3200);
   }
   const lv = $("live-t"); if (lv) { lv.textContent = "LIVE"; lv.classList.remove("beat"); void lv.offsetWidth; lv.classList.add("beat"); }
@@ -1188,13 +1191,13 @@ setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_
 (function cbarAside() { const sw = $("swap"), cb = $("cbar"); if (!sw || !cb || !("IntersectionObserver" in window)) return; new IntersectionObserver((en) => { cb.classList.toggle("hide", en[0].isIntersecting); }, { threshold: 0.35 }).observe(sw); })();
 
 /* ---------- Holders page: movers (15m / 1h / 24h), most holders, bubbles. Every mode is its own hash, so Back works. ---------- */
-let hWin = 60, hPad = "", hPrev = new Map(), hTimer = 0, hSince = null;
+let hWin = 15, hPad = "", hPrev = new Map(), hTimer = 0, hSince = null;
 $("hmode").addEventListener("click", (e) => { const b = e.target.closest("[data-hm]"); if (b) location.hash = `holders=${b.dataset.hm}`; });
 $("hwin").addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (!b) return; hWin = +b.dataset.w; $("hwin").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); hPrev.clear(); hLoad(true); });
 const hPadChips = () => { const ps = pads().filter((p) => p.name !== "Other"); const h = `<button class="chip${hPad ? "" : " on"}" data-hp="">All</button>` + ps.map((p) => `<button class="chip${hPad === p.name ? " on" : ""}" data-hp="${esc(p.name)}"><i style="background:${padInfo(p.name).color}"></i>${esc(p.name)}</button>`).join(""); $("hpf").innerHTML = h; $("hpf2").innerHTML = h; };
 for (const id of ["hpf", "hpf2"]) $(id).addEventListener("click", (e) => { const b = e.target.closest("[data-hp]"); if (!b) return; hPad = b.dataset.hp; hPrev.clear(); hPadChips(); if (id === "hpf") hLoad(true); else hMost(); });
 const hFlash = (addr, dir) => setTimeout(() => { for (const el of document.querySelectorAll(`#holders .wrow[data-coin="${addr}"]`)) { el.classList.remove("fl-up", "fl-dn"); void el.offsetWidth; el.classList.add(dir > 0 ? "fl-up" : "fl-dn"); } }, 300 + Math.random() * 7000);
-const hRow = (t, delta) => `<div class="wrow hm" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${usd(mcUsd(t))} MC</span></span><span class="a"><span class="hn">${num(t.holders)}</span> ${delta == null ? "" : `<span class="dl ${delta > 0 ? "u" : "d"}">${delta > 0 ? "+" : ""}${num(delta)}</span>`}</span></div>`;
+const hRow = (t, delta) => `<div class="wrow hm" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${usd(mcUsd(t))} MC</span></span><span class="a"><span class="hn">${num(t.holders)}</span> ${delta == null ? "" : `<span class="dl ${delta > 0 ? "u" : delta < 0 ? "d" : "z"}">${delta > 0 ? "+" : ""}${num(delta)}</span>`}</span></div>`;
 async function hLoad(force) {
   clearTimeout(hTimer); if ($("holders").hidden || $("hmov").hidden) return;
   hPadChips();
@@ -1209,17 +1212,18 @@ async function hLoad(force) {
     $("hmov-sub").textContent = warm ? `Collecting data — history started ${ago(hSince)} ago, so this window is not full yet.` : mv === undefined ? "" : `Change in holder count over the last ${hWin === 1440 ? "24 hours" : hWin === 60 ? "hour" : hWin + " minutes"}. Updates live.`;
     if (!Array.isArray(mv)) $("hmov-sub").textContent = "Holder history is not switched on yet.";
   } catch { $("hup").innerHTML = `<div class="empty">Holder history is not switched on yet. Check back soon.</div>`; $("hdn").innerHTML = ""; }
-  hTimer = setTimeout(hLoad, 8000);
+  hTimer = setTimeout(hLoad, 6000);
 }
 let hMostPrev = new Map();
 async function hMost() {
   clearTimeout(hTimer); if ($("holders").hidden || $("hmostv").hidden) return; hPadChips();
-  let r; try { r = await rest("ely_tokens?select=address,holders&order=holders.desc,address.asc&limit=150"); } catch { r = []; }
+  let r, mv; try { [r, mv] = await Promise.all([rest("ely_tokens?select=address,holders&order=holders.desc,address.asc&limit=150"), rest("rpc/es_holder_moves?p_minutes=15").catch(() => null)]); } catch { r = []; }
+  const d15 = new Map((Array.isArray(mv) ? mv : []).map((m) => [(m.token || "").toLowerCase(), m.delta]));
   for (const x of r || []) { const t = byAddr.get((x.address || "").toLowerCase()); if (t && x.holders != null) t.holders = x.holders; }
   const list = tokens.filter((t) => t.holders != null && !quiet(t) && (!hPad || padName(t) === hPad)).sort((p, q) => q.holders - p.holders).slice(0, 50);
-  $("hmostl").innerHTML = list.map((t) => { const was = hMostPrev.get(t.address), d = was != null && was !== t.holders ? Math.sign(t.holders - was) : 0; if (d) hFlash(t.address, d); return hRow(t, null); }).join("") || `<div class="empty">No coins yet.</div>`;
+  $("hmostl").innerHTML = list.map((t) => { const was = hMostPrev.get(t.address), d = was != null && was !== t.holders ? Math.sign(t.holders - was) : 0; if (d) hFlash(t.address, d); return hRow(t, d15.size ? (d15.get(t.address.toLowerCase()) || 0) : null); }).join("") || `<div class="empty">No coins yet.</div>`;
   list.forEach((t) => hMostPrev.set(t.address, t.holders));
-  hTimer = setTimeout(hMost, 10000);
+  hTimer = setTimeout(hMost, 5000);
 }
 
 /* ---------- chat: one public room, 160 chars, messages live 4 hours. The database does all the filtering and limiting (es_020_chat.sql). ---------- */
