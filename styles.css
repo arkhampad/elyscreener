@@ -1110,3 +1110,14 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
   body.typing #chat .ph,body.typing .tabbar{display:none}
   body.typing #chat{padding-bottom:8px}
 }
+
+/* v47: Bloomberg-style ticks */
+.hrow .c-mc{position:relative}
+.vtip{position:absolute;right:0;top:-9px;font:800 10.5px var(--m);pointer-events:none;white-space:nowrap;animation:vtip 1.6s ease-out forwards;z-index:2}
+.vtip.up{color:var(--up)}.vtip.dn{color:var(--dn)}
+@keyframes vtip{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.vf-up{animation:vfUp 2.6s ease-out}.vf-dn{animation:vfDn 2.6s ease-out}
+@keyframes vfUp{0%,50%{color:var(--up);text-shadow:0 0 10px color-mix(in srgb,var(--up) 70%,transparent)}100%{color:inherit;text-shadow:none}}
+@keyframes vfDn{0%,50%{color:var(--dn);text-shadow:0 0 10px color-mix(in srgb,var(--dn) 70%,transparent)}100%{color:inherit;text-shadow:none}}
+.lastx{font:500 12px var(--m);color:var(--dim);margin:2px 0 6px;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lastx b.up{color:var(--up)}.lastx b.dn{color:var(--dn)}

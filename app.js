@@ -1176,13 +1176,17 @@ async function livePoll() {
   if (!Array.isArray(r) || !r.length) return;
   const fresh = liveSeen ? r.filter((x) => x.at > liveSeen) : [];
   liveSeen = r[0].at;
-  const seen = new Set();
-  for (const x of fresh.slice(0, 14)) {
-    const addr = (x.token || "").toLowerCase(), k = addr + x.side; if (seen.has(k)) continue; seen.add(k);
-    setTimeout(() => { const row = document.querySelector(`.hrow[data-coin="${addr}"]`); if (!row) return; const d = x.side === "buy" ? 1 : -1; vflash(row.querySelector(".c-mc b"), d); setTimeout(() => vflash(row.querySelector(".c-v"), d), 250); }, Math.random() * 2800);
+  const lx = $("lastx"); if (lx) { const x = r[0], t = byAddr.get((x.token || "").toLowerCase()); lx.innerHTML = `Last trade <b class="${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"} ${usd((x.hype || 0) * hypeUsd)}</b> ${t ? esc(t.symbol) : ""} · ${ago(x.at)} ago`; }
+  for (const x of fresh.slice(0, 18)) {
+    const addr = (x.token || "").toLowerCase();
+    setTimeout(() => {
+      const row = document.querySelector(`.hrow[data-coin="${addr}"]`); if (!row) return; const d = x.side === "buy" ? 1 : -1;
+      const mc = row.querySelector(".c-mc b"); vflash(mc, d); setTimeout(() => vflash(row.querySelector(".c-v"), d), 250);
+      const host = row.querySelector(".c-mc"); if (host) { const c = document.createElement("span"); c.className = "vtip " + (d > 0 ? "up" : "dn"); c.textContent = `${d > 0 ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}`; host.appendChild(c); setTimeout(() => c.remove(), 1700); }
+    }, Math.random() * 1800);
   }
 }
-setInterval(livePoll, 3000); setTimeout(livePoll, 1500);
+setInterval(livePoll, 2000); setTimeout(livePoll, 1200);
 
 // coin page: live trades every 8s
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
