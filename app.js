@@ -70,7 +70,7 @@ async function loadTokens() {
   if (first[3].length === 1000) for (let i = 0; i < 4; i++) { const page = await pg(off); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
   const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
-  tokens = all.filter((t) => !quiet(t));
+  tokens = all.filter((t) => !quiet(t) || pinned(t));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
@@ -134,14 +134,22 @@ function pads() {
 /* ---------- home ---------- */
 let homeTab = "trend", homePad = "All", hShown = 40;
 const chgPill = (ch) => (ch == null ? `<span class="pill z">—</span>` : `<span class="pill${ch < 0 ? " dn" : ""}">${ch >= 0 ? "+" : "−"}${Math.abs(ch) >= 1000 ? Math.round(Math.abs(ch)).toLocaleString("en-US") : Math.abs(ch).toFixed(1)}%</span>`);
-const hrow = (t, i) => `<div class="hrow" style="--pc:${padInfo(padName(t)).color}" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
-function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && sfOk(t)); }
+const mtag = (t) => { if (typeof hSort === "undefined" || !hSort.k) return ""; if (hSort.k === "holders") { const d = hmove(t); return `<em class="mt">👥 ${num(t.holders)}${d ? ` <u class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</u>` : ""}</em>`; } if (hSort.k === "vol") return `<em class="mt">Vol ${usd(volUsd(t))}</em>`; return ""; };
+const hrow = (t, i) => `<div class="hrow" style="--pc:${padInfo(padName(t)).color}" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${mtag(t)}${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
+function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && (sfOk(t) || pinned(t))); }
 /* sort the home list by MC / 24h / Volume / Holders: tap once = high to low, again = low to high, again = off. ElyAI stays pinned first. */
 let hSort = { k: null, dir: -1 };
 const SORTKEY = { mc: (t) => mcUsd(t), ch: (t) => t.change24, vol: (t) => volUsd(t), holders: (t) => t.holders };
-const srt = (arr) => { if (!hSort.k) return arr; const f = SORTKEY[hSort.k]; return [...arr].sort((x, y) => pinned(y) - pinned(x) || hSort.dir * ((f(y) ?? -1e18) - (f(x) ?? -1e18)) * -1); };
-function sortUI() { document.querySelectorAll("[data-sort]").forEach((b) => { const on = b.dataset.sort === hSort.k; b.classList.toggle("on", on); const ar = b.querySelector(".ar"); if (ar) ar.textContent = on ? (hSort.dir === -1 ? "↓" : "↑") : ""; }); }
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (!b) return; const k = b.dataset.sort; if (hSort.k !== k) hSort = { k, dir: -1 }; else if (hSort.dir === -1) hSort.dir = 1; else hSort = { k: null, dir: -1 }; hShown = 40; sortUI(); homeList(); });
+let hMoves = new Map(), hMovesAt = 0;
+const hmove = (t) => hMoves.get((t.address || "").toLowerCase()) || 0;
+const srt = (arr) => { if (!hSort.k) return arr; const hm = hSort.k === "holders" && hMoves.size; const f = hm ? hmove : SORTKEY[hSort.k], nul = hSort.dir === -1 ? -1e18 : 1e18; let r = arr; if (hSort.dir === 1 && (hSort.k === "vol" || hSort.k === "mc")) r = arr.filter((t) => volUsd(t) > 0); return [...r].sort((x, y) => pinned(y) - pinned(x) || hSort.dir * ((f(x) ?? nul) - (f(y) ?? nul))); };
+async function loadHMoves() { if (hSort.k !== "holders" || Date.now() - hMovesAt < 10000) return; hMovesAt = Date.now(); try { const r = await rest("rpc/es_holder_moves?p_minutes=60"); if (Array.isArray(r)) { hMoves = new Map(r.map((x) => [(x.token || "").toLowerCase(), x.delta])); homeList(); } } catch {} }
+setInterval(() => { if (!document.hidden) loadHMoves(); }, 15000);
+function sortUI() { document.querySelectorAll("[data-sort]").forEach((b) => { const on = b.dataset.sort === hSort.k && (!b.dataset.dir || (b.dataset.dir === "up") === (hSort.dir === -1)); b.classList.toggle("on", on); const ar = b.querySelector(".ar"); if (ar) ar.textContent = b.dataset.sort === hSort.k ? (hSort.dir === -1 ? "↓" : "↑") : ""; }); document.querySelectorAll(".sg").forEach((g) => g.classList.toggle("on", !!g.querySelector("button.on"))); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-sort]"); if (!b) return; const k = b.dataset.sort;
+  if (b.dataset.dir) { const d = b.dataset.dir === "up" ? -1 : 1; hSort = hSort.k === k && hSort.dir === d ? { k: null, dir: -1 } : { k, dir: d }; }
+  else if (hSort.k !== k) hSort = { k, dir: -1 }; else if (hSort.dir === -1) hSort.dir = 1; else hSort = { k: null, dir: -1 };
+  hShown = 40; hMovesAt = 0; sortUI(); homeList(); loadHMoves(); });
 function homeList() {
   const base = homeBase(); let out = "";
   const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
@@ -160,7 +168,7 @@ function homeList() {
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
 function renderBoards() {
   const base = homeBase();
-  const top = [...base].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
+  const top = [...base].sort((a, b) => pinned(b) - pinned(a) || volUsd(b) - volUsd(a)).slice(0, 5);
   const agg = new Map(); for (const w of smartBuys) { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t || !base.includes(t)) continue; const g = agg.get(t) || { t, ws: new Set(), h: 0 }; g.ws.add(w.trader); g.h += w.hype || 0; agg.set(t, g); }
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
   const hot = [...base].filter(isNew).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
@@ -989,7 +997,7 @@ $("ask-btn").addEventListener("click", aiOpen);
 /* the floating mascot (phones): drag anywhere, pinch to resize, tap to open */
 (function floatMascot() {
   const box = $("aib"); ai.bot = $("aib-bot"); mountMascot(ai.bot);
-  const pos = store.get("es_aib", null); let k = Math.min(1.8, Math.max(0.6, pos?.k || 0.7));
+  const pos = store.get("es_aib2", null); let k = Math.min(1, Math.max(0.5, pos?.k || 0.7));
   const apply = () => { box.style.setProperty("--k", k); if (pos) { box.style.left = pos.x + "px"; box.style.top = pos.y + "px"; box.style.right = "auto"; box.style.bottom = "auto"; } };
   apply();
   addEventListener("scroll", () => box.classList.toggle("away", scrollY > 300), { passive: true });
@@ -1005,7 +1013,7 @@ $("ask-btn").addEventListener("click", aiOpen);
     Object.assign(box.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
   });
   const end = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size) return;
-    const r = box.getBoundingClientRect(); if (moved) store.set("es_aib", { x: r.left, y: r.top, k }); else aiOpen(); };
+    const r = box.getBoundingClientRect(); if (moved) store.set("es_aib2", { x: r.left, y: r.top, k }); else aiOpen(); };
   box.addEventListener("pointerup", end); box.addEventListener("pointercancel", end);
   const tips = ["Is this coin safe? 👀", "Ask me anything 👋", "What's pumping? 🔥", "Who's buying? 🧠"]; let ti = 0;
   setInterval(() => { if (document.hidden || ai.open) return; const b = $("aib-tip"); b.textContent = tips[ti++ % tips.length]; b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }, 7000);
@@ -1035,14 +1043,19 @@ async function loadPromos() {
 }
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
 let bannerI = 0, bannerT = 0;
+/* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
+const ARK_BANNER = `<a class="ark" href="https://arkhampad.com" target="_blank" rel="noopener sponsored nofollow"><img class="am" src="/assets/ark-mark.png" alt="" width="56" height="56"><span class="at"><small>ARKHAMPAD · ELYSIUM LAUNCHPAD</small><b>Launch a coin. Pass <em>$25K</em>.</b><span class="as">Creators earn up to <u>60%</u> of every trade fee</span><i class="bar"><s></s></i></span><span class="ab">Launch →</span></a>`;
 function renderBanner() {
   const el = $("pbanner"); if (!el) return;
+  const list = () => [...BANNERS.filter((b) => !/arkhampad\.com/i.test(b.url || "")), { ark: true }];
   const show = () => {
-    if (!BANNERS.length) { el.hidden = false; el.className = "pbanner house"; el.innerHTML = `<a href="#promote"><span>📣 Your launchpad or coin here. Seen by every trader on Elysium.</span><b>Advertise →</b></a>`; return; }
-    const b = BANNERS[bannerI++ % BANNERS.length]; el.hidden = false; el.className = "pbanner";
+    const L = list(); const b = L[bannerI++ % L.length]; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    if (b.ark) { el.className = "pbanner arkb in"; el.innerHTML = ARK_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`; return; }
+    el.className = "pbanner in";
     el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
   };
-  show(); clearInterval(bannerT); if (BANNERS.length > 1) bannerT = setInterval(show, 9000);
+  if (el.dataset.k !== String(BANNERS.length)) { el.dataset.k = String(BANNERS.length); bannerI = 0; show(); }
+  if (!bannerT) bannerT = setInterval(() => { const e2 = $("pbanner"); if (e2 && !e2.closest("[hidden]")) show(); }, 60000);
 }
 /* the Promote page */
 const PLAN_LIST = [
@@ -1124,7 +1137,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 let pulseT = 0;
 const flash = (el, dir) => { if (!el || !dir) return; el.classList.remove("fl-up", "fl-dn"); void el.offsetWidth; el.classList.add(dir > 0 ? "fl-up" : "fl-dn"); };
 async function pulse() {
-  if (document.hidden || Date.now() - pulseT < 3000 || !document.querySelector(".hrow")) return; pulseT = Date.now();
+  if (document.hidden || Date.now() - pulseT < 2500 || !document.querySelector(".hrow")) return; pulseT = Date.now();
   let rows; try { rows = await rest("ely_tokens?select=address,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,last_trade_at&order=vol24_hype.desc,address.asc&limit=150"); } catch { return; }
   if (!Array.isArray(rows)) return; let n = 0;
   for (const r of rows) {
@@ -1135,12 +1148,12 @@ async function pulse() {
     const m1 = mcUsd(t); const dm = m0 != null && m1 != null && Math.abs(m1 - m0) > 1e-9 ? Math.sign(m1 - m0) : 0, dh = h0 != null && t.holders != null ? Math.sign(t.holders - h0) : 0;
     set(".c-mc b", usd(m1)); set(".c-mc small", price((t.price_hype || 0) * hypeUsd)); set(".c-v", usd(volUsd(t))); set(".c-h", num(t.holders)); set(".sx", ` ${num(t.holders)} holders`); set(".sv", ` · ${usd(volUsd(t))} vol`);
     const ch = row.querySelector(".c-ch"); if (ch) ch.innerHTML = pct(t.change24);
-    const db = (t.buys24 || 0) - b0, ds = (t.sells24 || 0) - s0; if ((db > 0 || ds > 0) && b0 + s0 > 0) { const k = db >= ds ? "bl-b" : "bl-s"; row.classList.remove("bl-b", "bl-s"); void row.offsetWidth; row.classList.add(k); n++; }
+    const db = (t.buys24 || 0) - b0, ds = (t.sells24 || 0) - s0; if (((db > 0 || ds > 0) && b0 + s0 > 0) || dm) { const k = (db > 0 || ds > 0) ? (db >= ds ? "bl-b" : "bl-s") : dm > 0 ? "bl-b" : "bl-s"; row.classList.remove("bl-b", "bl-s"); void row.offsetWidth; row.classList.add(k); n++; }
     if (dm) { flash(mcEl, dm); flash(ch, dm); n++; } if (dh) { flash(row.querySelector(".c-h"), dh); flash(row.querySelector(".sx"), dh); n++; }
   }
   const lv = $("live-t"); if (lv) { lv.textContent = "LIVE"; lv.classList.remove("beat"); void lv.offsetWidth; lv.classList.add("beat"); }
 }
-setInterval(pulse, 4000);
+setInterval(pulse, 3000);
 // coin page: live trades every 8s
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 

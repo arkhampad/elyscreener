@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=36"><link rel="stylesheet" href="/askai.css?v=17">
+<link rel="stylesheet" href="/styles.css?v=44"><link rel="stylesheet" href="/askai.css?v=44">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=26"></script>
@@ -88,7 +88,7 @@
       <div class="tbl">
         <div class="htabs" id="htabs"><button class="on" data-t="trend">🔥 Trending</button><button data-t="fav">⭐ Favorites</button><button data-t="fresh">✨ New</button><button data-t="gainers">📈 Gainers</button><button data-t="losers">📉 Losers</button><button data-t="smart">🧠 Smart buys</button><button data-t="whales">🐋 Whales</button><button data-t="devs">🚨 Dev sells</button><button data-t="buybacks">🔁 Buybacks</button></div>
         <div class="thead" id="thead"><span>#</span><span>Coin</span><span data-sort="mc" class="sortable">MC <i class="ar"></i></span><span data-sort="ch" class="sortable">24h <i class="ar"></i></span><span data-sort="vol" class="sortable">Volume <i class="ar"></i></span><span data-sort="holders" class="sortable">Holders <i class="ar"></i></span><span>Top 10</span><span>Price</span><span></span></div>
-        <div class="sortbar" id="sortbar"><span>Sort</span><button data-sort="mc">MC <i class="ar"></i></button><button data-sort="vol">Volume <i class="ar"></i></button><button data-sort="holders">Holders <i class="ar"></i></button><button data-sort="ch">24h <i class="ar"></i></button></div>
+        <div class="sortbar" id="sortbar"><span>Sort</span><span class="sg"><b>MC</b><button data-sort="mc" data-dir="up" aria-label="MC up">▲</button><button data-sort="mc" data-dir="dn" aria-label="MC down">▼</button></span><span class="sg"><b>Volume</b><button data-sort="vol" data-dir="up" aria-label="Volume up">▲</button><button data-sort="vol" data-dir="dn" aria-label="Volume down">▼</button></span><span class="sg"><b>Holders</b><button data-sort="holders" data-dir="up" aria-label="Holders up">▲</button><button data-sort="holders" data-dir="dn" aria-label="Holders down">▼</button></span><span class="sg"><b>24h</b><button data-sort="ch" data-dir="up" aria-label="24h up">▲</button><button data-sort="ch" data-dir="dn" aria-label="24h down">▼</button></span></div>
         <div id="hlist"><div class="empty">Loading…</div></div>
       </div>
       <button class="more" id="hmore" hidden>Show more</button>
@@ -247,7 +247,7 @@
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="tbgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4FA3"/><stop offset=".55" stop-color="#9B5CFF"/><stop offset="1" stop-color="#4CC9FF"/></linearGradient></defs></svg>
-<a class="chatfab" id="chatfab" href="#chat" aria-label="Open chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><b id="chatfab-n" hidden></b></a>
+<a class="chatfab" id="chatfab" href="#chat" aria-label="Open chat"><svg width="23" height="23" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><b id="chatfab-n" hidden></b></a>
 <a class="chatbar" id="chatbar" href="#chat"><span class="cb-i">💬</span><span class="cb-t" id="chatbar-t"></span><span class="cb-g">Chat →</span></a>
 <div class="tape" id="tape"><span class="lv"><i></i>LIVE</span><div class="tm" id="tape-m"><div class="marq-in"></div></div><button class="tx2" id="tape-x" aria-label="Hide live trades">✕</button></div>
 <nav class="tabbar" id="tabbar">
@@ -273,6 +273,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=31"></script>
+<script type="module" src="/app.js?v=44"></script>
 </body>
 </html>
