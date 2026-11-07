@@ -496,7 +496,7 @@ function drawPnl() {
   const m = $("pnl-more"); if (m) m.onclick = () => { pnlShown += 25; drawPnl(); };
   $("pnl-sort").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pnlSort = b.dataset.s; pnlShown = 15; drawPnl(); };
 }
-let chart = null, candles = null, vols = null, chartKey = "";
+let chart = null, candles = null, area = null, vols = null, chartKey = ""; let cstyle = "line"; try { if (localStorage.getItem("es-cs") === "candle") cstyle = "candle"; } catch {}
 let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** cur.decimals : 1);
 function fmtPrice(v) { if (!(v > 0) || v < 1e-15) return "0"; if (cmode === "mc") return usd(v).slice(1); if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); const s = v.toPrecision(4); return Number(s).toString(); }
 function ensureChart() {
@@ -509,6 +509,9 @@ function ensureChart() {
     handleScroll: true, handleScale: true, localization: { locale: "en-US", priceFormatter: (v) => (v > 0 ? "$" + fmtPrice(v) : "") } });
   candles = chart.addCandlestickSeries({ upColor: c("--up"), downColor: c("--dn"), borderVisible: false, wickUpColor: c("--up"), wickDownColor: c("--dn"), priceFormat: { type: "custom", minMove: 1e-12, formatter: (v) => (v > 0 ? "$" + fmtPrice(v) : "") },
     autoscaleInfoProvider: (orig) => { const r = orig(); if (r && r.priceRange) r.priceRange.minValue = Math.max(0, r.priceRange.minValue); return r; } });
+  area = chart.addAreaSeries({ lineColor: c("--up"), topColor: "rgba(61,220,151,.28)", bottomColor: "rgba(61,220,151,0)", lineWidth: 2, crosshairMarkerRadius: 4, priceFormat: { type: "custom", minMove: 1e-12, formatter: (v) => (v > 0 ? "$" + fmtPrice(v) : "") },
+    autoscaleInfoProvider: (orig) => { const r = orig(); if (r && r.priceRange) r.priceRange.minValue = Math.max(0, r.priceRange.minValue); return r; } });
+  candles.applyOptions({ visible: cstyle === "candle" }); area.applyOptions({ visible: cstyle === "line" });
   vols = chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol", color: "rgba(155,92,255,.35)", lastValueVisible: false, priceLineVisible: false });
   chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 }
@@ -533,7 +536,10 @@ function drawChart() {
   const key = `${cur?.address}:${tf}`; const fresh = key !== chartKey; chartKey = key;
   candles.setData(cs.map(({ v, ...c }) => c));
   vols.setData(cs.map((c) => ({ time: c.time, value: c.v, color: c.close >= c.open ? "rgba(61,220,151,.35)" : "rgba(255,92,92,.35)" })));
-  try { candles.setMarkers(chartMarkers(cs)); } catch {}
+  area.setData(cs.map((c) => ({ time: c.time, value: c.close })));
+  { const up = cs.length < 2 || cs[cs.length - 1].close >= cs[0].open, css = getComputedStyle(document.documentElement), col = css.getPropertyValue(up ? "--up" : "--dn").trim() || (up ? "#3DDC97" : "#FF5C5C"); area.applyOptions({ lineColor: col, topColor: up ? "rgba(61,220,151,.28)" : "rgba(255,92,92,.28)", bottomColor: up ? "rgba(61,220,151,0)" : "rgba(255,92,92,0)" }); }
+  candles.applyOptions({ visible: cstyle === "candle" }); area.applyOptions({ visible: cstyle === "line" });
+  try { const mk = chartMarkers(cs); (cstyle === "candle" ? candles : area).setMarkers(mk); (cstyle === "candle" ? area : candles).setMarkers([]); } catch {}
   if (fresh) chart.timeScale().fitContent();
 }
 /* chart markers: the creator's buys (DEV, purple) and sells (DEV, red), plus every whale buy of 30 HYPE or more (🐋, green). At most 40, newest kept. */
@@ -549,6 +555,8 @@ function chartMarkers(cs) {
 }
 $("cm").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cmode = b.dataset.cm; try { localStorage.setItem("es-cm", cmode); } catch {} $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 try { const m = localStorage.getItem("es-cm"); if (m === "px" || m === "mc") { cmode = m; $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cm === m)); } } catch {}
+$("cs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cstyle = b.dataset.cs; try { localStorage.setItem("es-cs", cstyle); } catch {} $("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); drawChart(); });
+$("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cs === cstyle));
 $("tf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tf = +b.dataset.tf; $("tf").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 
 $("ctabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("ctabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ["holders", "bots", "creator"].forEach((v) => ($("cv-" + v).hidden = v !== b.dataset.c)); if (b.dataset.c === "holders") bmDraw(); });
