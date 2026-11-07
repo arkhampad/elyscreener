@@ -381,7 +381,26 @@ $("wform").addEventListener("submit", (e) => { e.preventDefault(); goWallet($("w
 
 /* ---------- wallets hub ---------- */
 let wTab = "board";
+let trSort = "worth", trRows = [], trTotal = 0, trBusy = false;
+async function renderTraders(more) {
+  const ws = $("wsort"); if (ws) ws.hidden = true;
+  let ts = $("tsort"); if (!ts) { ts = document.createElement("div"); ts.id = "tsort"; ts.className = "pnlsort"; $("wlist2").before(ts); ts.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; trSort = b.dataset.s; trRows = []; renderTraders(); }; }
+  ts.hidden = false; ts.innerHTML = [["worth", "Total worth"], ["pnl", "PnL"], ["volume", "Volume"], ["trades", "Trades"]].map(([k, l]) => `<button data-s="${k}" class="${trSort === k ? "on" : ""}">${l}</button>`).join("");
+  $("wtabs-sub").textContent = trTotal ? `${num(trTotal)} wallets holding or trading Elysium launchpad coins (all-time, refreshed every 10 minutes).` : "Every wallet that traded an Elysium launchpad coin.";
+  if (trBusy) return;
+  if (!trRows.length || more) { trBusy = true; if (!trRows.length) $("wlist2").innerHTML = `<div class="empty">Loading…</div>`;
+    try { const r = await rest(`rpc/es_traders?p_sort=${trSort}&p_limit=50&p_offset=${trRows.length}`); trRows = trRows.concat(r); if (r[0]) trTotal = Number(r[0].total) || trTotal; }
+    catch { if (!trRows.length) $("wlist2").innerHTML = `<div class="empty err">Couldn't load traders. Try again in a moment.</div>`; }
+    trBusy = false; if (wTab !== "traders") return; $("wtabs-sub").textContent = `${num(trTotal)} wallets holding or trading Elysium launchpad coins (all-time, refreshed every 10 minutes).`; }
+  $("wkpi").innerHTML = trTotal ? `<div><span>Wallets tracked</span><b>${num(trTotal)}</b></div>` : "";
+  const row = (w, i) => { const ic = (w.top || []).slice(0, 5).map((x) => { const t = byAddr.get(x.t); return t ? avatar(t) : ""; }).join(""); const up = w.pnl >= 0;
+    return `<div class="wl" data-wallet="${w.wallet}"><span class="rk${i < 3 ? " r" + (i + 1) : ""}">${i + 1}</span><span class="id" style="background:conic-gradient(from ${parseInt(w.wallet.slice(2, 6), 16) % 360}deg,${hue(w.wallet)},${hue(w.wallet.slice(-6))},${hue(w.wallet)})"></span><span style="min-width:0"><span class="a">${short(w.wallet)}</span><span class="s">${w.tokens} coin${w.tokens === 1 ? "" : "s"} · ${w.buys}B / ${w.sells}S · vol ${usd(w.volume * hypeUsd)}${w.last_at ? " · " + ago(w.last_at) + " ago" : ""}</span>${ic ? `<span class="hold"><span class="hic">${ic}</span></span>` : ""}</span><span class="v"><b>${usd(w.worth * hypeUsd)}</b><small style="color:var(--${up ? "up" : "dn"})">${up ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)} PnL</small></span></div>`; };
+  $("wlist2").innerHTML = trRows.map(row).join("") + (trRows.length < trTotal && trRows.length < 500 ? `<button class="more" id="tr-more">Show more</button>` : "");
+  const m = $("tr-more"); if (m) m.onclick = () => renderTraders(true);
+}
 async function renderWalletsHub() {
+  { const ts = $("tsort"); if (ts) ts.hidden = wTab !== "traders"; }
+  if (wTab === "traders") { renderTraders(); return; }
   if (wTab === "follow") { renderFollowing(); return; }
   await Promise.all([loadSmart(), loadWhales()]);
   const sub = { board: `The 50 most profitable wallets on Elysium this week (realised + unrealised), every launchpad.`, buys: `What those wallets bought in the last 24h.`, whales: `${whales.length} buys over ${usd(C.whaleUsd || 1000)} in the last 24h.`, devs: `Creators selling their own coin, last 24h.` };
