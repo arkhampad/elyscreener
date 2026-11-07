@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elysium Block Explorer Guide: How to Look Up Any Transaction, Wallet or Token — ElyScreener</title>
+<meta name="description" content="How to read a transaction, wallet or token on Elysium (chain ID 99901): what the fields mean, how to confirm a swap or bridge, and how ElyScreener presents the same data in plain language.">
+<link rel="canonical" href="https://elyscreener.com/learn/elysium-block-explorer-guide/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Elysium Block Explorer Guide: How to Look Up Any Transaction, Wallet or Token">
+<meta property="og:description" content="How to read a transaction, wallet or token on Elysium (chain ID 99901): what the fields mean, how to confirm a swap or bridge, and how ElyScreener presents the same data in plain language.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/elysium-block-explorer-guide/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Elysium Block Explorer Guide: How to Look Up Any Transaction, Wallet or Token", "description": "How to read a transaction, wallet or token on Elysium (chain ID 99901): what the fields mean, how to confirm a swap or bridge, and how ElyScreener presents the same data in plain language.", "datePublished": "2026-11-07", "dateModified": "2026-11-07", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/elysium-block-explorer-guide/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Elysium Block Explorer Guide: How to Look Up Any Transaction, Wallet or Token", "item": "https://elyscreener.com/learn/elysium-block-explorer-guide/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the Elysium block explorer?", "acceptedAnswer": {"@type": "Answer", "text": "A website that shows every transaction, wallet and token on Elysium. An official one from Kinetiq is planned for mainnet day; community explorers exist already."}}, {"@type": "Question", "name": "How do I find my transaction?", "acceptedAnswer": {"@type": "Answer", "text": "Copy the hash from your wallet and paste it into the explorer's search box."}}, {"@type": "Question", "name": "What does a failed transaction mean?", "acceptedAnswer": {"@type": "Answer", "text": "The transaction was included in a block but did not execute. You pay gas, but no tokens move."}}, {"@type": "Question", "name": "Can I look up someone else's wallet?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Blockchain data is public. ElyScreener's wallet page shows a plain-language summary."}}, {"@type": "Question", "name": "Is the explorer the same as ElyScreener?", "acceptedAnswer": {"@type": "Answer", "text": "No. An explorer shows raw chain data. ElyScreener turns launchpad activity into charts, safety labels, holders and wallet profit and loss."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Elysium Block Explorer Guide: How to Look Up Any Transaction, Wallet or Token</h1><p class="meta">ElyScreener · November 7, 2026</p>
+<p class="lead"><strong>A block explorer lets you look up any transaction, wallet or token on Elysium by its hash or address.</strong> Kinetiq has announced an official explorer for mainnet day, November 9, 2026, and community explorers work in the meantime. For everyday questions, ElyScreener shows the same on-chain facts in plain language.</p>
+<h2>The three things you can look up</h2>
+<div class="tw"><table><tr><th>You have</th><th>It is called</th><th>You will see</th></tr>
+<tr><td>A 66-character code starting 0x</td><td>Transaction hash</td><td>Status, block, sender, recipient, amount, gas paid.</td></tr>
+<tr><td>A 42-character code starting 0x</td><td>Address</td><td>Wallet balance, token holdings, history. Or a token or pool contract.</td></tr>
+<tr><td>A number</td><td>Block number</td><td>All transactions in that block, with time.</td></tr>
+</table></div>
+<h2>How to confirm a transaction went through</h2>
+<ol>
+<li>Copy the transaction hash from your wallet's activity list.</li>
+<li>Paste it into the explorer. <strong>Status: Success</strong> means it executed; <strong>Failed</strong> means it reverted and you only paid gas.</li>
+<li>Check <strong>To</strong>: for a swap it is a router or pool contract, not the coin.</li>
+<li>Check the <strong>token transfers</strong> section to see what actually moved.</li>
+</ol>
+<p>Gas on Elysium is paid in HYPE and is very small. For typical costs, read <a href="/learn/elysium-gas-fees/">Elysium gas fees explained</a>.</p>
+<h2>Read a token or wallet the easy way</h2>
+<p>Raw explorer pages are accurate but hard to read. On ElyScreener, paste a coin address into the search bar and you get the price, market cap, holders, the creator's behaviour, bot clusters and a live trade list with a link to each transaction. Paste a wallet address and you get its coins, profit and loss and last activity: <a href="/learn/elysium-wallet-pnl-tracker/">wallet PnL tracker</a>.</p>
+<h2>Check that a contract is the right one</h2>
+<p>Many fake coins copy a real coin's name and ticker. Always compare the contract address, not the name. Copy it from the official X account or from the ElyScreener coin page, and confirm that holders, volume and age match what you expect. See the <a href="/learn/elysium-rug-pull-checklist/">rug pull checklist</a>.</p>
+<h2>Network details</h2>
+<ul>
+<li><strong>Network:</strong> Elysium, Kinetiq's Hyperliquid L2, built on the Arbitrum Orbit stack (<a href="/learn/elysium-tech-stack-arbitrum-orbit/">how it works</a>).</li>
+<li><strong>Chain ID:</strong> 99901 for the network used by launchpads before mainnet; check the official docs for the final mainnet settings on launch day.</li>
+<li><strong>Gas token:</strong> HYPE.</li>
+<li>To add the network to your wallet, follow <a href="/learn/add-elysium-to-metamask/">add Elysium to MetaMask</a>.</li>
+</ul>
+<h2>Common questions answered by the explorer</h2>
+<ul>
+<li><strong>Did my bridge arrive?</strong> Look up your wallet and check the HYPE balance and the incoming transfer. See <a href="/learn/how-to-bridge-to-elysium/">how to bridge to Elysium</a>.</li>
+<li><strong>Why did my swap fail?</strong> Open the hash and read the revert reason; slippage and insufficient gas are the usual causes.</li>
+<li><strong>Who holds this coin?</strong> Open the token page's holders list, or the ElyScreener holder map.</li>
+</ul>
+<h2>FAQ</h2>
+<h3>What is the Elysium block explorer?</h3>
+<p>A website that shows every transaction, wallet and token on Elysium. An official one from Kinetiq is planned for mainnet day; community explorers exist already.</p>
+<h3>How do I find my transaction?</h3>
+<p>Copy the hash from your wallet and paste it into the explorer's search box.</p>
+<h3>What does a failed transaction mean?</h3>
+<p>The transaction was included in a block but did not execute. You pay gas, but no tokens move.</p>
+<h3>Can I look up someone else's wallet?</h3>
+<p>Yes. Blockchain data is public. ElyScreener's wallet page shows a plain-language summary.</p>
+<h3>Is the explorer the same as ElyScreener?</h3>
+<p>No. An explorer shows raw chain data. ElyScreener turns launchpad activity into charts, safety labels, holders and wallet profit and loss.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/add-elysium-to-metamask/"><b>How to add Elysium to MetaMask (chain ID, RPC, testnet and mainnet)</b></a><a class="card-l" href="/learn/elysium-launchpad-statistics-2026/"><b>Elysium Launchpad Statistics 2026: How Many Coins Each Launchpad Has Created</b></a><a class="card-l" href="/learn/elysium-tech-stack-arbitrum-orbit/"><b>Elysium Tech Stack: Arbitrum Orbit L2 Settling to HyperEVM</b></a><a class="card-l" href="/learn/bot-clusters-explained/"><b>Bot clusters on memecoins: what the % means and how to use it</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>
