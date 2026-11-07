@@ -16,6 +16,7 @@ window.ES = {
     Kleos:     { color: "#F6A04D", site: "" },
     Ronspad:   { color: "#5B7CFF", site: "" },
     Montra:    { color: "#D9B95A", site: "https://montramarkets.xyz" },
+    Mesa:      { color: "#7FE7C4", site: "" },
     Volta:     { color: "#3FD39A", site: "https://volta.family" },
     PerpMe:    { color: "#7CFC3A", site: "https://perpme.fun/elysium" },
     ArkhamPad: { color: "#36E3D3", site: "https://arkhampad.com" },
