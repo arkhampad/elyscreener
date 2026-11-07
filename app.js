@@ -419,7 +419,7 @@ async function renderCoin() {
   // trades + chart + holders + clusters in parallel
   rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => { trades = []; renderTrades(); drawChart(); });
   bmRows = [];
-  rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); }).catch(() => ($("holders-list").innerHTML = ""));
+  rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); loadPnl(t); }).catch(() => ($("holders-list").innerHTML = ""));
   rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
     const al = $("bots-alert"); al.hidden = false; $("ctabs").children[1].textContent = `Bots · ${c.clusters || 0}`; al.className = "alert" + (p < 10 ? " ok" : ""); al.innerHTML = p > 0 ? `<span>${p >= 10 ? "⚠" : "✓"}</span><div><b>${p.toFixed(1)}% of supply in ${c.clusters} bot cluster${c.clusters === 1 ? "" : "s"}</b> · ${c.cluster_wallets} wallets bought in the same block. Biggest cluster ${Number(c.biggest_cluster_pct || 0).toFixed(1)}%.</div>` : `<span>✓</span><div><b>No bot clusters found</b> · no same-block bundle buys.</div>`; }).catch(() => ($("s-bots").textContent = "—"));
 }
@@ -473,6 +473,26 @@ function renderHolders(rows) {
   $("h-sub").textContent = `${t.holders ? num(t.holders) + " holders" : ""}${t.top10_pct != null ? ` · top 10 = ${t.top10_pct.toFixed(1)}%` : ""}`;
   $("holders-list").innerHTML = ok.slice(0, 6).map((r) => { const p = sup > 0 ? (Number(r.amount) / sup) * 100 : 0; const isPool = r.holder.toLowerCase() === pool; return `<div class="hr"><a class="w" href="#wallet=${r.holder}">${short(r.holder)}</a><span class="b"><i style="--p:${Math.min(100, p * 2)}%"></i></span><span class="p">${p.toFixed(1)}%</span>${isPool ? `<span class="tag pool">POOL</span>` : `<span></span>`}</div>`; }).join("") || `<div class="empty">No holders yet</div>`;
 }
+/* wallet PNL on the coin page: bought / sold / still held per trader, in USD, with the live price */
+let pnlRows = [], pnlShown = 15, pnlSort = "pnl";
+async function loadPnl(t) {
+  let host = $("pnl-sec"); if (!host) { host = document.createElement("div"); host.id = "pnl-sec"; $("holders-sec").after(host); }
+  host.innerHTML = `<h3 class="h3">Wallet PNL <span id="pnl-sub">loading…</span></h3>`;
+  let r; try { r = await rest(`rpc/es_coin_pnl?p_coin=${t.address}`); } catch { host.innerHTML = ""; return; }
+  if (cur !== t) return; const dec = t.decimals ?? 18, pool = (t.pool || "").toLowerCase(), cr = (t.creator || "").toLowerCase();
+  pnlRows = (r || []).filter((x) => x.wallet !== pool).map((x) => { const heldH = (Number(x.held) / 10 ** dec) * (t.price_hype || 0); const b = Number(x.bought) || 0, sd = Number(x.sold) || 0; const pnl = sd + heldH - b; return { ...x, b, sd, heldH, pnl, pct: b > 0 ? (pnl / b) * 100 : null, dev: x.wallet === cr }; });
+  pnlShown = 15; pnlSort = "pnl"; drawPnl();
+}
+function drawPnl() {
+  const host = $("pnl-sec"); if (!host || !cur) return; const k = hypeUsd;
+  const rows = [...pnlRows].sort((a, b) => (pnlSort === "pnl" ? b.pnl - a.pnl : pnlSort === "loss" ? a.pnl - b.pnl : Math.max(b.b, b.sd) - Math.max(a.b, a.sd)));
+  const win = pnlRows.filter((x) => x.pnl > 0).length;
+  const row = (x) => `<a class="pr2" href="#wallet=${x.wallet}"><span class="w">${short(x.wallet)}${x.dev ? ` <em class="devtag">DEV</em>` : ""}<small>${x.buys}B / ${x.sells}S · ${ago(x.last_at)} ago</small></span><span class="bs"><small>bought</small>${usd(x.b * k)}<small>sold</small>${usd(x.sd * k)}</span><span class="hd"><small>holding</small>${usd(x.heldH * k)}</span><span class="pl ${x.pnl >= 0 ? "up" : "dn"}">${x.pnl >= 0 ? "+" : "−"}${usd(Math.abs(x.pnl) * k)}<small>${x.pct == null ? "" : `${x.pct >= 0 ? "+" : ""}${Math.abs(x.pct) >= 1000 ? Math.round(x.pct) : x.pct.toFixed(0)}%`}</small></span></a>`;
+  host.innerHTML = `<h3 class="h3">Wallet PNL <span id="pnl-sub">${pnlRows.length} wallets · ${win} in profit</span></h3><div class="pnlsort" id="pnl-sort"><button data-s="pnl" class="${pnlSort === "pnl" ? "on" : ""}">Top profit</button><button data-s="loss" class="${pnlSort === "loss" ? "on" : ""}">Top loss</button><button data-s="size" class="${pnlSort === "size" ? "on" : ""}">Biggest</button></div>` +
+    (rows.slice(0, pnlShown).map(row).join("") || `<div class="empty">No trades yet</div>`) + (rows.length > pnlShown ? `<button class="more" id="pnl-more">Show more</button>` : "");
+  const m = $("pnl-more"); if (m) m.onclick = () => { pnlShown += 25; drawPnl(); };
+  $("pnl-sort").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pnlSort = b.dataset.s; pnlShown = 15; drawPnl(); };
+}
 let chart = null, candles = null, vols = null, chartKey = "";
 let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** cur.decimals : 1);
 function fmtPrice(v) { if (!(v > 0) || v < 1e-15) return "0"; if (cmode === "mc") return usd(v).slice(1); if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); const s = v.toPrecision(4); return Number(s).toString(); }
@@ -520,7 +540,7 @@ function chartMarkers(cs) {
   for (const x of trades) {
     const dev = cr && (x.trader || "").toLowerCase() === cr, buy = x.side === "buy"; if (!dev && !(buy && x.hype >= WHALE_HYPE)) continue;
     const time = Math.floor(Date.parse(x.at) / bucket) * bucket / 1000; if (!have.has(time)) continue;
-    out.push(dev ? { time, position: buy ? "belowBar" : "aboveBar", shape: buy ? "arrowUp" : "arrowDown", color: buy ? "#B77CFF" : "#FF4D5E", text: "DEV" } : { time, position: "belowBar", shape: "circle", color: "#3DDC97", text: "🐋" });
+    out.push(dev ? { time, position: buy ? "belowBar" : "aboveBar", shape: buy ? "arrowUp" : "arrowDown", color: buy ? "#B77CFF" : "#FF4D5E", text: `DEV ${usd((x.hype || 0) * hypeUsd)}` } : { time, position: "belowBar", shape: "circle", color: "#3DDC97", text: `🐋 ${usd((x.hype || 0) * hypeUsd)}` });
   }
   out.sort((p, q) => p.time - q.time); return out.slice(-40);
 }
