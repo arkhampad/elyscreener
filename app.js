@@ -576,7 +576,38 @@ $("cs").addEventListener("click", (e) => { const b = e.target.closest("button");
 $("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cs === cstyle));
 $("tf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tf = +b.dataset.tf; $("tf").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 
-$("ctabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("ctabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ["holders", "bots", "creator"].forEach((v) => ($("cv-" + v).hidden = v !== b.dataset.c)); if (b.dataset.c === "holders") bmDraw(); });
+$("ctabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("ctabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ["holders", "bots", "creator", "trades"].forEach((v) => ($("cv-" + v).hidden = v !== b.dataset.c)); if (b.dataset.c === "holders") bmDraw(); if (b.dataset.c === "trades") drawFull(); });
+/* ---------- full trades table on the coin page (filter, sort, 24h / 7d window, load older) ---------- */
+let tFilt = "all", tSort = "new", tWin = "all", tBusy = false, tShown = 40;
+const tKey = (x) => `${x.tx || ""}|${x.at}|${x.side}|${x.hype}`;
+async function olderTrades(until) {
+  if (tBusy || !cur) return; tBusy = true; const t = cur; const seen = new Set(trades.map(tKey));
+  try { for (let i = 0; i < 5 && trades.length < 2400; i++) {
+      const page = await rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=400&offset=${trades.length}`);
+      if (cur !== t) break; let add = 0; for (const x of page) { if (!seen.has(tKey(x))) { seen.add(tKey(x)); trades.push(x); add++; } }
+      if (page.length < 400 || !add) break; if (until && Date.parse(trades[trades.length - 1].at) < until) break; }
+  } catch {}
+  tBusy = false; drawFull();
+}
+function drawFull() {
+  const host = $("tfull"); if (!host || !cur) return; const now = Date.now(), k = hypeUsd;
+  const cut = tWin === "24h" ? now - 86400e3 : tWin === "7d" ? now - 7 * 86400e3 : 0;
+  let rows = trades.filter((x) => (tFilt === "all" || x.side === tFilt || (tFilt === "big" && (x.hype || 0) * k >= 200)) && Date.parse(x.at) >= cut);
+  if (tSort === "big") rows = [...rows].sort((a, b) => (b.hype || 0) - (a.hype || 0));
+  const oldest = trades.length ? Date.parse(trades[trades.length - 1].at) : now; const span = (now - oldest) / 86400e3;
+  const chip = (g, v, l, cur2) => `<button data-${g}="${v}" class="${cur2 === v ? "on" : ""}">${l}</button>`;
+  const row = (x) => `<div class="tr2 ${x.side}"><span class="tt">${ago(x.at)}</span><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><span class="tv"><b>${usd((x.hype || 0) * k)}</b><small>${(x.hype || 0).toFixed(2)} HYPE</small></span><span class="tp">${price((x.price_hype || 0) * k)}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a>${x.tx && C.explorer ? `<a class="tx" href="${C.explorer}/tx/${x.tx}" target="_blank" rel="noopener">↗</a>` : "<span></span>"}</div>`;
+  host.innerHTML = `<div class="pnlsort" id="tf-f">${chip("f", "all", "All", tFilt)}${chip("f", "buy", "Buys", tFilt)}${chip("f", "sell", "Sells", tFilt)}${chip("f", "big", "Big $200+", tFilt)}</div>
+    <div class="pnlsort" id="tf-s">${chip("s", "new", "Latest", tSort)}${chip("s", "big", "Biggest", tSort)}<span class="tsp"></span>${chip("w", "24h", "24h", tWin)}${chip("w", "7d", "7d", tWin)}${chip("w", "all", "All loaded", tWin)}</div>
+    <div class="tr2 th"><span>Age</span><span>Type</span><span>Value</span><span>Price</span><span>Trader</span><span></span></div>` +
+    (rows.slice(0, tShown).map(row).join("") || `<div class="empty">${tBusy ? "Loading…" : "No trades in this view"}</div>`) +
+    (rows.length > tShown ? `<button class="more" id="tf-more">Show more</button>` : "") +
+    `<button class="more" id="tf-old"${tBusy || trades.length >= 2400 ? " disabled" : ""}>${tBusy ? "Loading…" : trades.length >= 2400 ? "Showing the last 2,400 trades" : `Load older trades · ${trades.length} loaded, back ${span < 1 ? Math.max(1, Math.round(span * 24)) + "h" : span.toFixed(1) + "d"}`}</button>`;
+  const bind = (id, fn) => { const e = $(id); if (e) e.onclick = (ev) => { const b = ev.target.closest("button"); if (b) fn(b); }; };
+  bind("tf-f", (b) => { tFilt = b.dataset.f; tShown = 40; drawFull(); });
+  bind("tf-s", (b) => { if (b.dataset.s) { tSort = b.dataset.s; } else { tWin = b.dataset.w; if (tWin === "7d") olderTrades(now - 7 * 86400e3); } tShown = 40; drawFull(); });
+  const m = $("tf-more"); if (m) m.onclick = () => { tShown += 60; drawFull(); }; const o = $("tf-old"); if (o) o.onclick = () => olderTrades(0);
+}
 /* ---------- bubble map (reusable) ---------- */
 const PAL = ["#FF4FA3", "#4CC9FF", "#F5B53F", "#3DDC97", "#FF7A59", "#A8FF3E", "#FF5C5C", "#7CF2E6"];
 class BubbleMap {
