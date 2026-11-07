@@ -61,6 +61,10 @@ async function loadHype() {
   try { const r = await rest("ely_meta?select=v&k=eq.hype_usd&limit=1"); const v = r?.[0]?.v; hypeUsd = typeof v === "number" ? v : Number(v?.usd ?? v?.price ?? v) || hypeUsd; } catch {}
   const he = $("hype"); if (he) he.textContent = hypeUsd ? `$${hypeUsd.toFixed(2)}` : "—";
 }
+let TOT = new Map(), totAll = 0, totActive = 0;
+async function loadTotals() {
+  try { const r = await rest("rpc/es_pad_totals"); const m = new Map(); let a = 0, b = 0; for (const x of r) { m.set(x.launchpad, x); a += x.total; b += x.active; } if (m.size) { TOT = m; totAll = a; totActive = b; } } catch {}
+}
 async function loadTokens() {
   const cols = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
   // first 4 pages at once instead of one after another; more only if the 4th page is full
@@ -72,6 +76,7 @@ async function loadTokens() {
   // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
   tokens = all.filter((t) => !quiet(t) || pinned(t));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
+  for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
 const CK = "es_cache_v1";
@@ -127,6 +132,8 @@ function pads() {
     if (!p.top || volUsd(t) > volUsd(p.top)) p.top = t;
     m.set(n, p);
   }
+  for (const p of m.values()) { p.active = p.coins; const x = TOT.get(p.name); if (x && x.total > p.coins) p.coins = x.total; }
+  for (const [n, x] of TOT) if (!m.has(n)) m.set(n, { name: n, coins: x.total, active: 0, vol: 0, tx: 0, holders: 0, today: 0, top: null });
   // real launchpads first, by volume; coins that no listed pad launched go last
   return [...m.values()].sort((a, b) => (a.name === "Other") - (b.name === "Other") || sponsored(b.name) - sponsored(a.name) || b.vol - a.vol || b.coins - a.coins);
 }
@@ -187,9 +194,9 @@ function renderTicker() {
 function renderHome() {
   renderBanner();
   const ps = pads(); const total = ps.reduce((s, p) => s + p.vol, 0);
-  $("k-vol").textContent = usd(total); $("k-vol").dataset.v = total; const txN = tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0); $("k-tx").textContent = num(txN); $("k-tx").dataset.v = txN; $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(tokens.length);
+  $("k-vol").textContent = usd(total); $("k-vol").dataset.v = total; const txN = tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0); $("k-tx").textContent = num(txN); $("k-tx").dataset.v = txN; $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(totAll || tokens.length);
   loadWhales().then(() => { if (homeTab === "whales") homeList(); }); if (BB.length) { const had = bbBy.size; loadBuybacks().then(() => { if (homeTab === "buybacks" || bbBy.size !== had) homeList(); }); } loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
-  const all = { name: "All", coins: tokens.length };
+  const all = { name: "All", coins: totAll || tokens.length };
   $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)}</small></button>`).join("");
   $("padchips").innerHTML = `<button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button>` + [all, ...ps].map((p) => `<button class="chip${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}">${p.name === "All" ? "" : `<i style="background:${padInfo(p.name).color}"></i>`}${esc(p.name)}${padTick(p.name)}<small>${num(p.coins)}</small></button>`).join("");
   document.querySelectorAll(".sw[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === "safe" ? fSafe : fNoRisky));
@@ -221,24 +228,50 @@ const crow = (t, i, showPad) => `<div class="crow" data-coin="${t.address}" role
 function renderPad() {
   const p = pads().find((x) => x.name === curPad); if (!p) { location.hash = ""; return; }
   const pi = padInfo(p.name); const lg = $("p-lg"); lg.textContent = p.name.slice(0, 2).toUpperCase(); lg.style.background = pi.color;
-  $("p-nm").innerHTML = esc(p.name) + padTick(p.name); $("p-sub").textContent = `${p.coins} coins · ${p.today} launched today`;
+  $("p-nm").innerHTML = esc(p.name) + padTick(p.name); $("p-sub").textContent = `${num(p.coins)} coins · ${num(p.active ?? p.coins)} active · ${p.today} launched today`;
   const L = []; if (pi.site) L.push([pi.site, "Website ↗"]); if (pi.x) L.push([pi.x, "X ↗"]); if (pi.tg) L.push([pi.tg, "Telegram ↗"]);
   $("p-links").innerHTML = L.map(([h, l]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("") || `<span class="dim" style="font-size:13px">Know this pad's website or X? <a href="${C.x}" target="_blank" rel="noopener" style="color:var(--pink)">Tell us</a>.</span>`;
   $("p-k1").textContent = usd(p.vol); $("p-k2").textContent = num(p.tx); $("p-k3").textContent = num(p.holders); $("p-k4").textContent = p.today;
   const list = tokens.filter((t) => padName(t) === curPad).sort(sorters[sortBy]);
   $("plist").innerHTML = list.slice(0, shown).map((t, i) => crow(t, i, false)).join("") || `<div class="empty">No coins yet.</div>`;
   $("more").hidden = list.length <= shown;
+  quietUI("plist", "pqmore", curPad, p.coins - (p.active ?? p.coins), list.length <= shown);
 }
 $("sort").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; sortBy = b.dataset.s; shown = 25; $("sort").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderPad(); });
 $("more").addEventListener("click", () => { shown += 25; renderPad(); });
+
+/* ---------- quiet coins: every coin the launchpads made, loaded 100 at a time only when asked ---------- */
+const QCOLS = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
+const QS = new Map(); // key (pad or "*") -> { rows, off, done, busy }
+async function quietMore(key, pad) {
+  const st = QS.get(key) || { rows: [], off: 0, done: false, busy: false }; QS.set(key, st); if (st.busy || st.done) return st; st.busy = true;
+  try {
+    const f = pad == null ? "" : pad === "Other" ? "&launchpad=is.null" : `&launchpad=eq.${encodeURIComponent(pad)}`;
+    const page = await rest(`ely_tokens?select=${QCOLS}${f}&symbol=not.is.null&order=created_at.desc,address.asc&limit=100&offset=${st.off}`);
+    st.off += 100; if (page.length < 100) st.done = true;
+    for (const t of page) { if (!t.symbol || t.symbol === "?" || byAddr.has(t.address.toLowerCase()) && !byAddr.get(t.address.toLowerCase())._q) continue; t._q = 1; byAddr.set(t.address.toLowerCase(), t); st.rows.push(t); }
+  } catch { st.done = st.done || false; }
+  st.busy = false; return st;
+}
+function quietUI(listId, btnId, pad, n, activeDone) {
+  const host = $(listId); if (!host) return; const key = pad == null ? "*" : pad;
+  let box = $(listId + "-q"); if (!box) { box = document.createElement("div"); box.id = listId + "-q"; host.after(box); }
+  const st = QS.get(key);
+  if (!activeDone || n <= 0) { box.innerHTML = ""; return; }
+  const rows = st ? st.rows : [];
+  box.innerHTML = (rows.length ? `<div class="qhead">Quiet coins · no trades in 24h</div>` + rows.map((t, i) => crow(t, i, pad == null)).join("") : "") +
+    (st && st.done ? "" : `<button class="more" id="${btnId}">${rows.length ? "Show more quiet coins" : `Show ${num(n)} quiet coins`}</button>`);
+  const b = $(btnId); if (b) b.onclick = async () => { b.textContent = "Loading…"; await quietMore(key, pad); quietUI(listId, btnId, pad, n, true); };
+}
 
 /* ---------- all coins ---------- */
 let cSort = "vol", cShown = 50;
 function renderCoins() {
   const list = [...tokens].sort(sorters[cSort]);
-  $("coins-sub").textContent = `${tokens.length} coins · ${pads().filter((p) => p.name !== "Other").length} launchpads · ${usd(tokens.reduce((s, t) => s + volUsd(t), 0))} traded today`;
+  $("coins-sub").textContent = `${num(totAll || tokens.length)} coins (${num(tokens.length)} active) · ${pads().filter((p) => p.name !== "Other").length} launchpads · ${usd(tokens.reduce((s, t) => s + volUsd(t), 0))} traded today`;
   $("clist").innerHTML = list.slice(0, cShown).map((t, i) => crow(t, i, true)).join("") || `<div class="empty">No coins yet.</div>`;
   $("cmore").hidden = list.length <= cShown;
+  quietUI("clist", "cqmore", null, (totAll || tokens.length) - tokens.length, list.length <= cShown);
 }
 $("csort").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cSort = b.dataset.s; cShown = 50; $("csort").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderCoins(); });
 $("cmore").addEventListener("click", () => { cShown += 50; renderCoins(); });
@@ -1128,7 +1161,7 @@ async function watchOrder(hash, plan) {
 }
 
 let lastRef = 0;
-async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { await Promise.all([loadHype(), loadTokens(), loadSafety(), loadPromos()]); applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch (e) { if (!tokens.length) $("pads").innerHTML = `<div class="empty">Can't reach the data right now. Retrying…</div>`; return; }
+async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { const rs = await Promise.allSettled([loadHype(), loadTokens(), loadSafety(), loadPromos(), loadTotals()]); if (rs[1].status === "rejected" && !tokens.length) throw rs[1].reason; try { applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch {} } catch (e) { if (!tokens.length) { for (const id of ["pads", "hlist", "list"]) { const el = $(id); if (el) el.innerHTML = `<div class="empty">Reconnecting to the market data… this page retries by itself.</div>`; } setTimeout(() => { lastRef = 0; refresh().then(() => { try { route(); } catch {} }); }, 6000); } return; }
   if (!$("home").hidden) renderHome(); else if (!$("pad").hidden) renderPad(); else if (!$("coins").hidden) renderCoins(); else if (!$("new").hidden) renderNew(); else if (!$("fresh").hidden) renderFresh(); else if (!$("launchpads").hidden) renderPads(); else if (cur) { cur = byAddr.get(cur.address.toLowerCase()) || cur; $("c-price").textContent = usd(mcUsd(cur)); $("c-chg").innerHTML = pct(cur.change24) + ` <span style="color:var(--dim)">MC · ${price((cur.price_hype || 0) * hypeUsd)}</span>`; $("s-mc").textContent = usd(mcUsd(cur)); $("s-vol").textContent = usd(volUsd(cur)); drawGrade(); } }
 $("xlink").href = C.x; $("yr").textContent = new Date().getFullYear();
 addEventListener("hashchange", route);

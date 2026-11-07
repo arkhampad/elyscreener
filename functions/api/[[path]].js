@@ -4,6 +4,7 @@
 const TTL = [
   [/^ely_tokens$/, 30],
   [/^rpc\/es_safety$/, 300],
+  [/^rpc\/es_pad_totals$/, 120],
   [/^ely_meta$/, 60],
   [/^rpc\/es_(smart_buys|smart_wallets|dev_sells)$/, 60],
   [/^rpc\/es_promos$/, 30],
@@ -38,9 +39,20 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const key = new Request(url.toString(), { method: "GET" });
   const hit = await cache.match(key);
   if (hit && ttl) return hit;
-  const r = await fetch(`${env.DB_URL}/rest/v1/${path}${url.search}`, { headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, Accept: "application/json" } });
-  const body = await r.arrayBuffer();
+  // if the database is slow or down, serve the last good copy of this exact query (kept up to a day) instead of an error, so the site never looks empty
+  const staleKey = new Request(url.toString() + (url.search ? "&" : "?") + "__stale=1", { method: "GET" });
+  let r, body;
+  try {
+    r = await fetch(`${env.DB_URL}/rest/v1/${path}${url.search}`, { headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, Accept: "application/json" }, signal: AbortSignal.timeout(9000) });
+    body = await r.arrayBuffer();
+  } catch { r = null; }
+  if (!r || !r.ok) {
+    const old = await cache.match(staleKey);
+    if (old) return new Response(old.body, { status: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=5", "access-control-allow-origin": "*", "x-es-stale": "1" } });
+    return new Response(r ? body : "upstream timeout", { status: r ? r.status : 504, headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" } });
+  }
   const res = new Response(body, { status: r.status, headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}`, "access-control-allow-origin": "*" } });
-  if (r.ok && ttl) waitUntil(cache.put(key, res.clone()));
+  if (ttl) waitUntil(cache.put(key, res.clone()));
+  waitUntil(cache.put(staleKey, new Response(body, { status: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=86400" } })));
   return res;
 }
