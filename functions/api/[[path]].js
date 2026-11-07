@@ -7,6 +7,7 @@ const TTL = [
   [/^rpc\/es_pad_totals$/, 120],
   [/^rpc\/es_coin_pnl$/, 60],
   [/^rpc\/es_spark$/, 300],
+  [/^rpc\/es_wallet_holdings$/, 120],
   [/^ely_meta$/, 60],
   [/^rpc\/es_(smart_buys|smart_wallets|dev_sells)$/, 60],
   [/^rpc\/es_promos$/, 30],

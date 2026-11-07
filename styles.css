@@ -1147,3 +1147,5 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .spk{vertical-align:middle;margin-right:6px}.crow .s .age{color:var(--mut);font-weight:600}
 
 .side .sp small{text-align:right;line-height:1.15}.side .sp small em{display:block;font:600 10px var(--mono);font-style:normal;color:var(--up);opacity:.85}
+
+.wl .hold{display:flex;align-items:center;gap:8px;margin-top:5px;min-width:0}.hold .hic{display:flex}.hold .av{width:18px;height:18px;font-size:7px;margin-left:-5px;border:1.5px solid var(--bg);flex:none}.hold .hic .av:first-child{margin-left:0}.hold em{font:600 11px var(--m);font-style:normal;color:var(--mut);white-space:nowrap}
