@@ -609,7 +609,7 @@ function drawFull() {
   const m = $("tf-more"); if (m) m.onclick = () => { tShown += 60; drawFull(); }; const o = $("tf-old"); if (o) o.onclick = () => olderTrades(0);
 }
 /* ---------- bubble map (reusable) ---------- */
-const PAL = ["#FF4FA3", "#4CC9FF", "#F5B53F", "#3DDC97", "#FF7A59", "#A8FF3E", "#FF5C5C", "#7CF2E6"];
+const PAL = ["#F06EAA", "#8F7BEF", "#F5B53F", "#3DDC97", "#FF7A59", "#4CC9FF", "#FF5C5C", "#7CF2E6"];
 class BubbleMap {
   constructor(hostId, cvId, tipId) {
     this.host = $(hostId); this.cv = $(cvId); this.tip = $(tipId); this.onTap = null; this.nodes = null; this.links = []; this.sim = null; this.view = { x: 0, y: 0, k: 1 }; this.hover = null;
@@ -642,7 +642,7 @@ class BubbleMap {
     const maxP = Math.max(...list.map((r) => Number(r.amount) / sup), 1e-9);
     const W = this.host.clientWidth || 600, H = this.host.clientHeight || 360; const base = Math.min(W, H) / 7.5;
     this.nodes = list.map((r) => { const w = r.holder.toLowerCase(); const p = Number(r.amount) / sup; const isPool = w === pool; const c = clusterOf.has(w) ? clusterOf.get(w) : -1;
-      return { id: w, p, r: Math.max(4, Math.sqrt(p / maxP) * base), pool: isPool, dev: w === creator, c, color: isPool ? "#6B678C" : c >= 0 ? PAL[c % PAL.length] : w === creator ? "#FFFFFF" : (typeof smartBoard !== "undefined" && smartBoard.some((s) => (s.wallet || "").toLowerCase() === w)) ? "#F5B53F" : "#9B5CFF" }; });
+      return { id: w, p, r: Math.max(4, Math.sqrt(p / maxP) * base), pool: isPool, dev: w === creator, c, color: isPool ? "#2AA8D8" : c >= 0 ? PAL[c % PAL.length] : w === creator ? "#FFFFFF" : (typeof smartBoard !== "undefined" && smartBoard.some((s) => (s.wallet || "").toLowerCase() === w)) ? "#F5B53F" : "#7E8CA3" }; });
     this.links = []; const grp = new Map(); for (const n of this.nodes) if (n.c >= 0) (grp.get(n.c) || grp.set(n.c, []).get(n.c)).push(n); for (const g of grp.values()) for (let i = 0; i < g.length; i++) for (let j = i + 1; j < Math.min(g.length, i + 4); j++) this.links.push({ source: g[i], target: g[j] });
     const sm = new Set((smartBoard || []).map((w) => (w.wallet || "").toLowerCase())); for (const n of this.nodes) n.smart = sm.has(n.id); this.groups = grp;
     this.labels = labels; this.view = { x: 0, y: 0, k: 1 };
@@ -659,21 +659,21 @@ class BubbleMap {
     ctx.save(); ctx.translate(this.view.x, this.view.y); ctx.scale(this.view.k, this.view.k); const k = this.view.k;
     const light = document.documentElement.getAttribute("data-theme") === "light", now = Date.now();
     const rgba = (hex, al) => { const v = parseInt(hex.slice(1), 16); return `rgba(${v >> 16},${(v >> 8) & 255},${v & 255},${al})`; }, dark = (hex, f) => { const v = parseInt(hex.slice(1), 16); return `rgb(${((v >> 16) * f) | 0},${(((v >> 8) & 255) * f) | 0},${((v & 255) * f) | 0})`; };
-    // bot groups: a soft territory with a dashed edge
-    for (const g of this.groups?.values() || []) { if (g.length < 2) continue; const col = g[0].color, pts = []; for (const n of g) for (let i = 0; i < 8; i++) pts.push([n.x + Math.cos(i * 0.785) * (n.r + 8), n.y + Math.sin(i * 0.785) * (n.r + 8)]);
-      const h = hullOf(pts); ctx.beginPath(); h.forEach((p, i) => { const q = h[(i + 1) % h.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; i ? ctx.quadraticCurveTo(p[0], p[1], m[0], m[1]) : ctx.moveTo(m[0], m[1]); }); ctx.closePath(); ctx.fillStyle = rgba(col, 0.09); ctx.fill(); ctx.setLineDash([5 / k, 5 / k]); ctx.strokeStyle = rgba(col, 0.65); ctx.lineWidth = 1.3 / k; ctx.stroke(); ctx.setLineDash([]); }
-    for (const l of this.links) { ctx.strokeStyle = rgba(l.source.color, 0.55); ctx.lineWidth = 1.2 / k; ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke(); }
+    for (const l of this.links) { ctx.strokeStyle = rgba(l.source.color, 0.6); ctx.lineWidth = 1.8 / k; ctx.beginPath(); ctx.moveTo(l.source.x, l.source.y); ctx.lineTo(l.target.x, l.target.y); ctx.stroke(); }
     for (const n of this.nodes) {
       const hov = n === this.hover, col = n.color, a = n.pool ? 0.7 : 1;
       // buy / sell pulse ring
       if (n.pl && now - n.pl < 1300) { const q = (now - n.pl) / 1300; ctx.strokeStyle = (n.pb ? "rgba(61,220,151," : "rgba(255,92,92,") + (1 - q) + ")"; ctx.lineWidth = 2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3 + q * 22, 0, 7); ctx.stroke(); }
-      // flat glass: soft body, a thin lighter rim, one small highlight (no heavy glow)
-      const gr = ctx.createRadialGradient(n.x - n.r * 0.3, n.y - n.r * 0.35, n.r * 0.05, n.x, n.y, n.r); gr.addColorStop(0, rgba(col, 0.95 * a)); gr.addColorStop(1, dark(col, 0.6).replace("rgb", "rgba").replace(")", `,${0.9 * a})`));
-      ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fillStyle = gr; ctx.fill(); ctx.lineWidth = (hov ? 2 : 1) / k; ctx.strokeStyle = hov ? (light ? "#141230" : "#fff") : "rgba(255,255,255,.28)"; ctx.stroke();
-      if (n.r > 9) { ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.beginPath(); ctx.ellipse(n.x - n.r * 0.32, n.y - n.r * 0.4, n.r * 0.28, n.r * 0.14, -0.6, 0, 7); ctx.fill(); }
+      // glossy sphere: light from the top left, darker underside, a thin lighter rim (Agora-style)
+      const mixW = (hex, t) => { const v = parseInt(hex.slice(1), 16), m = (c) => Math.round(c + (255 - c) * t); return `rgb(${m(v >> 16)},${m((v >> 8) & 255)},${m(v & 255)})`; };
+      const gr = ctx.createRadialGradient(n.x - n.r * 0.35, n.y - n.r * 0.4, n.r * 0.04, n.x, n.y, n.r * 1.02);
+      gr.addColorStop(0, mixW(col, 0.5)); gr.addColorStop(0.45, col); gr.addColorStop(1, dark(col, 0.5));
+      ctx.globalAlpha = a; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.fillStyle = gr; ctx.fill();
+      ctx.lineWidth = (hov ? 2.2 : 1.3) / k; ctx.strokeStyle = hov ? (light ? "#141230" : "#fff") : mixW(col, 0.42); ctx.stroke(); ctx.globalAlpha = 1;
+      if (n.r > 8) { ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.ellipse(n.x - n.r * 0.3, n.y - n.r * 0.42, n.r * 0.3, n.r * 0.15, -0.6, 0, 7); ctx.fill(); }
       if (n.dev) { ctx.strokeStyle = light ? "#141230" : "#fff"; ctx.lineWidth = 2 / k; ctx.beginPath(); ctx.arc(n.x, n.y, n.r + 3.5, 0, 7); ctx.stroke(); }
       const fs = Math.max(8, Math.min(12, n.r / 2.6));
-      if (n.r * k > 13) { ctx.fillStyle = "rgba(11,10,20,.88)"; ctx.font = `700 ${fs}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.pool ? "POOL" : `${(n.p * 100).toFixed(n.p < 0.01 ? 2 : 1)}%`, n.x, n.y); }
+      if (n.r * k > 13) { ctx.fillStyle = "rgba(255,255,255,.96)"; ctx.font = `700 ${n.pool ? fs + 2 : fs}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(n.pool ? "POOL" : `${(n.p * 100).toFixed(n.p < 0.01 ? 2 : 1)}%`, n.x, n.y); }
       // role badges
       if (n.dev || n.smart) { const bx = n.x, by = n.y - n.r - 7 / k; ctx.font = `800 ${9 / Math.min(k, 1.6)}px Manrope, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = n.dev ? (light ? "#141230" : "#fff") : "#F5B53F"; ctx.fillText(n.dev ? "DEV" : "★ SMART", bx, by); }
     }

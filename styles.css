@@ -1154,3 +1154,5 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .tr2.th{color:var(--dim);font:600 10.5px var(--m);text-transform:uppercase;letter-spacing:.05em}.tr2 .tt{font:500 11.5px var(--m);color:var(--dim)}.tr2 .k{font:700 11px var(--m)}
 .tr2 .tv b{display:block;font:600 13px var(--m)}.tr2 .tv small{display:block;color:var(--dim);font:500 10.5px var(--m)}.tr2 .tp{font:500 11.5px var(--m);color:var(--mut);overflow:hidden;text-overflow:ellipsis}.tr2 .w{font-family:var(--m);color:inherit;overflow:hidden;text-overflow:ellipsis}.tr2 .tx{color:var(--dim)}
 @media(max-width:480px){.tr2{grid-template-columns:36px 36px minmax(0,1fr) minmax(0,1fr) 16px}.tr2 .tp{display:none}.tr2.th span:nth-child(4){display:none}}
+
+:root:not([data-theme="light"]) .bmap{background:#121216}
