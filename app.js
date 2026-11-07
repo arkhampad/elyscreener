@@ -93,7 +93,7 @@ async function loadTokens() {
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
 const CK = "es_cache_v1";
-function saveCache() { try { localStorage.setItem(CK, JSON.stringify({ at: Date.now(), hype: hypeUsd, tokens: tokens.slice(0, 1500), safe: [...SAFE.values()].slice(0, 4000) })); } catch {} }
+function saveCache() { try { localStorage.setItem(CK, JSON.stringify({ at: Date.now(), hype: hypeUsd, tokens: [...tokens.slice(0, 1500), ...tokens.slice(1500).filter(pinned)], safe: [...SAFE.values()].slice(0, 4000) })); } catch {} }
 function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || "null"); if (!c || Date.now() - c.at > 6 * 3600e3 || !c.tokens?.length) return false;
@@ -1167,6 +1167,12 @@ $("ask-btn").addEventListener("click", aiOpen);
    Paid promotions: Verified profile, Boost, Banner. Paid in USDC or HYPE, checked on-chain.
    ==================================================================================== */
 const PROFILE = new Map(), BOOST = new Map(); let BANNERS = [], PLANS = [];
+/* promotions survive a database hiccup: the last good copy is kept in this browser, and our own pinned coin always has its profile */
+const PROMO_CK = "es_promos_v1";
+const HOUSE_PROFILE = new Map([["0x496f1dbbd5a31f160b886c6e00ec10721851d9d8", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
+const mergeHouse = () => { for (const [a, d] of HOUSE_PROFILE) { if (!PROFILE.has(a)) PROFILE.set(a, d); if (!BOOST.has(a)) BOOST.set(a, null); } };
+try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && Date.now() - c.at < 3 * 86400e3) { for (const [a, d] of c.profile || []) PROFILE.set(a, d); for (const [a, e] of c.boost || []) if (!e || Date.parse(e) > Date.now()) BOOST.set(a, e); BANNERS = (c.banners || []).filter((b) => !b.ends || Date.parse(b.ends) > Date.now()); } } catch {}
+mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const padTick = (n) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i><em class="spn">Ad</em>` : "");
 const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) || pinned(t) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
@@ -1182,7 +1188,8 @@ async function loadPromos() {
     for (const r of rows) { const a = (r.token || "").toLowerCase(); if (r.kind === "profile" && !PROFILE.has(a)) PROFILE.set(a, r.data || {}); else if (r.kind === "boost") BOOST.set(a, r.ends_at); else if (r.kind === "banner" && r.data?.image) BANNERS.push({ ...r.data, house: !r.ends_at }); }
     // paying advertisers come first: our own (house) banners only show when no paid banner is running
     if (BANNERS.some((b) => !b.house)) BANNERS = BANNERS.filter((b) => !b.house);
-  } catch {}
+    mergeHouse(); try { localStorage.setItem(PROMO_CK, JSON.stringify({ at: Date.now(), profile: [...PROFILE], boost: [...BOOST], banners: BANNERS })); } catch {}
+  } catch { mergeHouse(); }
 }
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
 let bannerI = 0, bannerT = 0;
