@@ -65,6 +65,19 @@ let TOT = new Map(), totAll = 0, totActive = 0;
 async function loadTotals() {
   try { const r = await rest("rpc/es_pad_totals"); const m = new Map(); let a = 0, b = 0; for (const x of r) { m.set(x.launchpad, x); a += x.total; b += x.active; } if (m.size) { TOT = m; totAll = a; totActive = b; } } catch {}
 }
+/* 24h mini charts: hourly last prices per coin (server cache, refreshed every 10 min) */
+const SPK = new Map(); let spkAt = 0;
+async function loadSpark() {
+  if (Date.now() - spkAt < 240e3) return; spkAt = Date.now();
+  try { const r = await rest("rpc/es_spark"); const nowH = Math.floor(Date.now() / 3600e3);
+    for (const x of r) { const pts = x.pts || []; const a = []; let j = 0, last = null;
+      for (let h = nowH - 24; h <= nowH; h++) { while (j < pts.length && pts[j][0] <= h) { last = pts[j][1]; j++; } a.push(last); }
+      const first = a.find((v) => v != null); SPK.set(x.token.toLowerCase(), a.map((v) => (v == null ? first : v))); }
+  } catch { spkAt = 0; }
+}
+const spark = (t) => { const a = SPK.get(t.address.toLowerCase()); if (!a || a.length < 3) return ""; const mn = Math.min(...a), mx = Math.max(...a), w = 44, h = 14; const up = a[a.length - 1] >= a[0];
+  const d = a.map((v, i) => `${i ? "L" : "M"}${(i / (a.length - 1) * w).toFixed(1)} ${(mx === mn ? h / 2 : h - 1 - ((v - mn) / (mx - mn)) * (h - 2)).toFixed(1)}`).join("");
+  return `<svg class="spk" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="none" stroke="${up ? "var(--up)" : "var(--dn)"}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`; };
 async function loadTokens() {
   const cols = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
   // first 4 pages at once instead of one after another; more only if the 4th page is full
@@ -223,8 +236,8 @@ const sorters = { vol: (a, b) => volUsd(b) - volUsd(a), new: (a, b) => Date.pars
 for (const k of Object.keys(sorters)) { const f = sorters[k]; sorters[k] = (a, b) => pinned(b) - pinned(a) || f(a, b); }
 const qbHTML = (t) => `<span class="bs2"><button class="tb buy" data-tr="buy" data-a="${t.address}" ${canTrade(t) ? "" : "disabled"}>Buy</button><button class="tb sell" data-tr="sell" data-a="${t.address}" ${canTrade(t) ? "" : "disabled"}>Sell</button></span>`;
 const crow = (t, i, showPad) => `<div class="crow" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span>${avatar(t)}
-  <span style="min-width:0"><span class="t">${esc(t.symbol)}${isNew(t) ? "<em>NEW</em>" : ""}${showPad ? `<i>${esc(padName(t))}</i>` : ""}</span><span class="s">${gradeChip(t)} MC ${usd(mcUsd(t))} · ${num(t.holders)} holders · ${num((t.buys24 || 0) + (t.sells24 || 0))} txns</span></span>
-  <span class="pr"><b>${price((t.price_hype || 0) * hypeUsd)}</b>${pct(t.change24)}</span>${qbHTML(t)}</div>`;
+  <span style="min-width:0"><span class="t">${esc(t.symbol)}${isNew(t) ? "<em>NEW</em>" : ""}${showPad ? `<i>${esc(padName(t))}</i>` : ""}</span><span class="s">${gradeChip(t)} <b class="age">${t.created_at ? ago(t.created_at) : "—"}</b> · MC ${usd(mcUsd(t))} · ${num(t.holders)} holders · ${num((t.buys24 || 0) + (t.sells24 || 0))} txns</span></span>
+  <span class="pr"><b>${price((t.price_hype || 0) * hypeUsd)}</b>${spark(t)}${pct(t.change24)}</span>${qbHTML(t)}</div>`;
 function renderPad() {
   const p = pads().find((x) => x.name === curPad); if (!p) { location.hash = ""; return; }
   const pi = padInfo(p.name); const lg = $("p-lg"); lg.textContent = p.name.slice(0, 2).toUpperCase(); lg.style.background = pi.color;
@@ -1192,7 +1205,7 @@ async function watchOrder(hash, plan) {
 }
 
 let lastRef = 0;
-async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { const rs = await Promise.allSettled([loadHype(), loadTokens(), loadSafety(), loadPromos(), loadTotals()]); if (rs[1].status === "rejected" && !tokens.length) throw rs[1].reason; try { applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch {} } catch (e) { if (!tokens.length) { for (const id of ["pads", "hlist", "list"]) { const el = $(id); if (el) el.innerHTML = `<div class="empty">Reconnecting to the market data… this page retries by itself.</div>`; } setTimeout(() => { lastRef = 0; refresh().then(() => { try { route(); } catch {} }); }, 6000); } return; }
+async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { const rs = await Promise.allSettled([loadHype(), loadTokens(), loadSafety(), loadPromos(), loadTotals(), loadSpark()]); if (rs[1].status === "rejected" && !tokens.length) throw rs[1].reason; try { applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch {} } catch (e) { if (!tokens.length) { for (const id of ["pads", "hlist", "list"]) { const el = $(id); if (el) el.innerHTML = `<div class="empty">Reconnecting to the market data… this page retries by itself.</div>`; } setTimeout(() => { lastRef = 0; refresh().then(() => { try { route(); } catch {} }); }, 6000); } return; }
   if (!$("home").hidden) renderHome(); else if (!$("pad").hidden) renderPad(); else if (!$("coins").hidden) renderCoins(); else if (!$("new").hidden) renderNew(); else if (!$("fresh").hidden) renderFresh(); else if (!$("launchpads").hidden) renderPads(); else if (cur) { cur = byAddr.get(cur.address.toLowerCase()) || cur; $("c-price").textContent = usd(mcUsd(cur)); $("c-chg").innerHTML = pct(cur.change24) + ` <span style="color:var(--dim)">MC · ${price((cur.price_hype || 0) * hypeUsd)}</span>`; $("s-mc").textContent = usd(mcUsd(cur)); $("s-vol").textContent = usd(volUsd(cur)); drawGrade(); } }
 $("xlink").href = C.x; $("yr").textContent = new Date().getFullYear();
 addEventListener("hashchange", route);
