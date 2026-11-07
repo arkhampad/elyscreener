@@ -209,9 +209,9 @@ function renderHome() {
   const ps = pads(); const total = ps.reduce((s, p) => s + p.vol, 0);
   $("k-vol").textContent = usd(total); $("k-vol").dataset.v = total; const txN = tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0); $("k-tx").textContent = num(txN); $("k-tx").dataset.v = txN; $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(totAll || tokens.length);
   loadWhales().then(() => { if (homeTab === "whales") homeList(); }); if (BB.length) { const had = bbBy.size; loadBuybacks().then(() => { if (homeTab === "buybacks" || bbBy.size !== had) homeList(); }); } loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
-  const all = { name: "All", coins: totAll || tokens.length };
-  $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)}</small></button>`).join("");
-  $("padchips").innerHTML = `<button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button>` + [all, ...ps].map((p) => `<button class="chip${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}">${p.name === "All" ? "" : `<i style="background:${padInfo(p.name).color}"></i>`}${esc(p.name)}${padTick(p.name)}<small>${num(p.coins)}</small></button>`).join("");
+  const all = { name: "All", coins: totAll || tokens.length, active: tokens.length };
+  $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)}<em>${num(p.active ?? p.coins)} live</em></small></button>`).join("");
+  $("padchips").innerHTML = `<button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button>` + [all, ...ps].map((p) => `<button class="chip${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}">${p.name === "All" ? "" : `<i style="background:${padInfo(p.name).color}"></i>`}${esc(p.name)}${padTick(p.name)}<small title="${num(p.active ?? p.coins)} live">${num(p.coins)}</small></button>`).join("");
   document.querySelectorAll(".sw[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === "safe" ? fSafe : fNoRisky));
   renderBoards(); homeList();
 }
