@@ -1200,14 +1200,16 @@ async function loadPromos() {
   } catch { mergeHouse(); }
 }
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
-let bannerI = 0, bannerT = 0;
+let bannerI = 0, bannerT = 0; const IMG_OK = new Set(), IMG_TRY = new Set();
 /* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
 const ARK_BANNER = `<a class="ark" href="https://arkhampad.com" target="_blank" rel="noopener sponsored nofollow"><img class="am" src="/assets/ark-mark.png" alt="" width="56" height="56"><span class="at"><small>ARKHAMPAD · ELYSIUM LAUNCHPAD</small><b>Launch a coin. Pass <em>$25K</em>.</b><span class="as">Creators earn up to <u>60%</u> of every trade fee</span><i class="bar"><s></s></i></span><span class="ab">Launch →</span></a>`;
 function renderBanner() {
   const el = $("pbanner"); if (!el) return;
   const list = () => [...BANNERS.filter((b) => !/arkhampad\.com/i.test(b.url || "")), { ark: true }];
+  /* a paid banner is only shown once its picture is loaded; until then our own banner fills the slot, so the slot is never an empty grey box (slow phones) */
+  for (const b of BANNERS) if (b.image && !IMG_OK.has(b.image) && !IMG_TRY.has(b.image)) { IMG_TRY.add(b.image); const im = new Image(); im.onload = () => { IMG_OK.add(b.image); const e2 = $("pbanner"); if (e2) { e2.dataset.k = ""; renderBanner(); } }; im.src = b.image; }
   const show = () => {
-    const L = list(); const b = L[bannerI++ % L.length]; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ark || IMG_OK.has(c.image)) b = c; } b = b || { ark: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
     if (b.ark) { el.className = "pbanner arkb in"; el.innerHTML = ARK_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`; return; }
     el.className = "pbanner in";
     el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
