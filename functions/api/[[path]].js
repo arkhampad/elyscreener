@@ -26,6 +26,15 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_order_submit`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
     return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   }
+  // swaps made on this site: only a transaction hash (and wallet) is stored, so /ops can tell which router fees came from here
+  if (request.method === "POST" && path === "rpc/es_swap_log") {
+    const raw = await request.text(); if (raw.length > 400) return new Response("too big", { status: 413 });
+    let j; try { j = JSON.parse(raw); } catch { return new Response("bad", { status: 400 }); }
+    if (!/^0x[0-9a-fA-F]{64}$/.test(String(j.p_tx || ""))) return new Response("bad", { status: 400 });
+    const body = JSON.stringify({ p_tx: j.p_tx, p_wallet: String(j.p_wallet || "").slice(0, 42) });
+    const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_swap_log`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
+    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
   // chat: the browser sends wallet + text; the server adds the visitor's IP (never trusted from the browser) so the database can rate-limit per person
   if (request.method === "POST" && path === "rpc/es_chat_post") {
     const raw = await request.text(); if (raw.length > 1200) return new Response("too big", { status: 413 });
