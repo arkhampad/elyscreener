@@ -1158,3 +1158,5 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 :root:not([data-theme="light"]) .bmap{background:#121216}
 /* v62: sidebar rows keep their counts on one line */
 .side .sp small,.side .sp small em{white-space:nowrap}.side .sp>span{flex:1 1 auto;min-width:0}.side .sp>small{flex:none}
+/* v63: verified tick in the launchpad sidebar is no longer clipped */
+.side .sp>span{overflow:visible;line-height:1.2}.side .sp .vf{width:16px;height:16px;margin:0 0 0 2px;vertical-align:middle;flex:none;display:inline-grid}.side .sp .vf svg{width:16px;height:16px;display:block}
