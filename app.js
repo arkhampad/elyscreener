@@ -506,7 +506,7 @@ function pctsFrom() {
   const last = trades.slice(0, 50); const buys = last.filter((x) => x.side === "buy").length; const bb = $("bsbar"); bb.hidden = !last.length; if (last.length) { const p = Math.round((buys / last.length) * 100); bb.querySelector(".bar i").style.width = p + "%"; const sp = bb.querySelectorAll(".bl span"); sp[0].textContent = `buys ${p}%`; sp[1].textContent = `${100 - p}% sells`; }
 }
 let liveShown = 5;
-function renderTrades() { pctsFrom(); drawFlow();
+function renderTrades() { pctsFrom(); drawFlow(); drawAct();
   $("trades").innerHTML = trades.slice(0, liveShown).map((x) => `<div class="tr"><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a><span class="a">${(x.hype || 0).toFixed(x.hype >= 10 ? 1 : 2)}</span></div>`).join("") || `<div class="empty">No trades yet</div>`;
   if (trades.length > liveShown) $("trades").insertAdjacentHTML("beforeend", `<button class="more" id="tr-more" type="button">Load more</button>`);
 }
@@ -634,6 +634,19 @@ function drawFull() {
   const m = $("tf-more"); if (m) m.onclick = () => { tShown += 20; drawFull(); }; const o = $("tf-old"); if (o) o.onclick = () => olderTrades(0);
 }
 
+/* Activity: transactions, volume and wallets, buys vs sells (DexScreener-style) */
+function drawAct() {
+  const el = $("act"); if (!el || !cur) return; const t = cur; const k = hypeUsd || 0; const now = Date.now();
+  const rows = trades.filter((x) => Date.parse(x.at) >= now - 86400e3); if (!rows.length && !(t.buys24 || t.sells24)) { el.hidden = true; return; }
+  const trunc = trades.length >= 400 && Date.parse(trades[trades.length - 1].at) > now - 86400e3;
+  const b = (t.buys24 ?? rows.filter((x) => x.side === "buy").length) || 0, s = (t.sells24 ?? rows.filter((x) => x.side === "sell").length) || 0;
+  const bv = rows.filter((x) => x.side === "buy").reduce((m, x) => m + (x.hype || 0), 0) * k, sv = rows.filter((x) => x.side === "sell").reduce((m, x) => m + (x.hype || 0), 0) * k;
+  const bw = new Set(rows.filter((x) => x.side === "buy").map((x) => x.trader)).size, sw = new Set(rows.filter((x) => x.side === "sell").map((x) => x.trader)).size;
+  const bar = (l, r) => { const p = l + r > 0 ? Math.round((l / (l + r)) * 100) : 50; return `<span class="ab"><i style="width:${p}%"></i></span>`; };
+  const cell = (name, total, l, r, lt, rt) => `<div><small>${name}</small><b>${total}</b>${bar(l, r)}<span class="al"><em>${lt}</em><em>${rt}</em></span></div>`;
+  el.hidden = false;
+  el.innerHTML = cell("Txns 24h", num(b + s), b, s, `Buys ${num(b)}`, `${num(s)} Sells`) + cell(trunc ? "Volume · latest" : "Volume 24h", usd(bv + sv), bv, sv, `Buy ${usd(bv)}`, `${usd(sv)} Sell`) + cell("Wallets", num(new Set(rows.map((x) => x.trader)).size), bw, sw, `Buyers ${num(bw)}`, `${num(sw)} Sellers`);
+}
 /* ---------- coin page extras: live flow over the chart, whale card, "Can you sell it?", pair info ---------- */
 let flowAt = null;
 function drawFlow() {

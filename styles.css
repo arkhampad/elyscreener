@@ -1222,3 +1222,11 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .pair .st{margin:0 12px;border-top:1px solid var(--line)}
 .pairrows{padding:4px 12px 10px}.pairrows>div{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;min-width:0}.pairrows>div>span:first-child{width:56px;color:var(--dim);flex:none}.pairrows .cpy{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.pairrows a{flex:none;color:var(--vio);font-weight:700;font-size:12px}
 .feed .more,#trades .more{width:100%;margin-top:8px}
+
+.act{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.act>div{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:9px 10px;min-width:0}
+.act small{display:block;font:600 10px var(--f);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.act b{display:block;font:700 15px var(--m);margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+.act .ab{display:block;height:4px;border-radius:3px;background:var(--dn);margin-top:7px;overflow:hidden}.act .ab i{display:block;height:100%;background:var(--up)}
+.act .al{display:flex;justify-content:space-between;gap:4px;margin-top:5px;font:600 10px var(--f);min-width:0}.act .al em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.act .al em:first-child{color:var(--up)}.act .al em:last-child{color:var(--dn)}
+@media (max-width:420px){.act{gap:6px}.act>div{padding:8px 7px}.act b{font-size:13px}.act .al{font-size:9px}}
