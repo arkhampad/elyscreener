@@ -210,7 +210,7 @@ function renderHome() {
   $("k-vol").textContent = usd(total); $("k-vol").dataset.v = total; const txN = tokens.reduce((s, t) => s + (t.buys24 || 0) + (t.sells24 || 0), 0); $("k-tx").textContent = num(txN); $("k-tx").dataset.v = txN; $("k-new").textContent = num(tokens.filter(isNew).length); $("k-coins").textContent = num(totAll || tokens.length);
   loadWhales().then(() => { if (homeTab === "whales") homeList(); }); if (BB.length) { const had = bbBy.size; loadBuybacks().then(() => { if (homeTab === "buybacks" || bbBy.size !== had) homeList(); }); } loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
   const all = { name: "All", coins: totAll || tokens.length, active: tokens.length };
-  $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)}<em>${num(p.active ?? p.coins)} live</em></small></button>`).join("");
+  $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name, true)}</span><small>${num(p.coins)}<em>${num(p.active ?? p.coins)} live</em></small></button>`).join("");
   $("padchips").innerHTML = `<button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button>` + [all, ...ps].map((p) => `<button class="chip${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}">${p.name === "All" ? "" : `<i style="background:${padInfo(p.name).color}"></i>`}${esc(p.name)}${padTick(p.name)}<small title="${num(p.active ?? p.coins)} live">${num(p.coins)}</small></button>`).join("");
   document.querySelectorAll(".sw[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === "safe" ? fSafe : fNoRisky));
   renderBoards(); homeList();
@@ -1174,13 +1174,21 @@ const mergeHouse = () => { for (const [a, d] of HOUSE_PROFILE) { if (!PROFILE.ha
 try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && Date.now() - c.at < 3 * 86400e3) { for (const [a, d] of c.profile || []) PROFILE.set(a, d); for (const [a, e] of c.boost || []) if (!e || Date.parse(e) > Date.now()) BOOST.set(a, e); BANNERS = (c.banners || []).filter((b) => !b.ends || Date.parse(b.ends) > Date.now()); } } catch {}
 mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const padTick = (n) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i><em class="spn">Ad</em>` : "");
-const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) || pinned(t) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
+const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare ? "" : `<em class="spn">Ad</em>`}` : "");
+const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => BOOST.has(t.address.toLowerCase()) || pinned(t);
 /** 2 = paid boost (has an end date), 1 = our own pinned coin (no end date), 0 = not boosted. */
 const boostRank = (t) => { if (pinned(t)) return 3; const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
 const boostB = (t) => (isBoosted(t) ? `<em class="bst">🚀<span> Boosted</span></em>` : "");
 let promosAt = 0;
+/* every promoted coin (our pinned one, verified profiles, boosts) is always in the lists, even when it trades too little to be in the top rows we load */
+const PCOLS = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";
+async function ensurePromoted() {
+  const want = new Set([...PIN_FIRST, ...PROFILE.keys(), ...BOOST.keys()]); const miss = [...want].filter((a) => !byAddr.has(a)); if (!miss.length) return;
+  const list = miss.flatMap((a) => { try { return [a, getAddress(a)]; } catch { return [a]; } }).join(",");
+  const rows = await rest(`ely_tokens?select=${PCOLS}&address=in.(${list})&limit=100`);
+  for (const t of rows) { const k = t.address.toLowerCase(); if (byAddr.has(k) || !t.symbol) continue; byAddr.set(k, t); tokens.push(t); }
+}
 async function loadPromos() {
   if (Date.now() - promosAt < 30e3) return; promosAt = Date.now();
   try {
@@ -1274,7 +1282,7 @@ async function watchOrder(hash, plan) {
 }
 
 let lastRef = 0;
-async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { const rs = await Promise.allSettled([loadHype(), loadTokens(), loadSafety(), loadPromos(), loadTotals(), loadSpark()]); if (rs[1].status === "rejected" && !tokens.length) throw rs[1].reason; try { applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch {} } catch (e) { if (!tokens.length) { for (const id of ["pads", "hlist", "list"]) { const el = $(id); if (el) el.innerHTML = `<div class="empty">Reconnecting to the market data… this page retries by itself.</div>`; } setTimeout(() => { lastRef = 0; refresh().then(() => { try { route(); } catch {} }); }, 6000); } return; }
+async function refresh() { if (Date.now() - lastRef < 15000) return; lastRef = Date.now(); try { const rs = await Promise.allSettled([loadHype(), loadTokens(), loadSafety(), loadPromos(), loadTotals(), loadSpark()]); if (rs[1].status === "rejected" && !tokens.length) throw rs[1].reason; try { await ensurePromoted(); } catch {} try { applyPromos(); renderTicker(); saveCache(); checkAlarms(); checkFollow(); prefetchHolders(); } catch {} } catch (e) { if (!tokens.length) { for (const id of ["pads", "hlist", "list"]) { const el = $(id); if (el) el.innerHTML = `<div class="empty">Reconnecting to the market data… this page retries by itself.</div>`; } setTimeout(() => { lastRef = 0; refresh().then(() => { try { route(); } catch {} }); }, 6000); } return; }
   if (!$("home").hidden) renderHome(); else if (!$("pad").hidden) renderPad(); else if (!$("coins").hidden) renderCoins(); else if (!$("new").hidden) renderNew(); else if (!$("fresh").hidden) renderFresh(); else if (!$("launchpads").hidden) renderPads(); else if (cur) { cur = byAddr.get(cur.address.toLowerCase()) || cur; $("c-price").textContent = usd(mcUsd(cur)); $("c-chg").innerHTML = pct(cur.change24) + ` <span style="color:var(--dim)">MC · ${price((cur.price_hype || 0) * hypeUsd)}</span>`; $("s-mc").textContent = usd(mcUsd(cur)); $("s-vol").textContent = usd(volUsd(cur)); drawGrade(); } }
 $("xlink").href = C.x; $("yr").textContent = new Date().getFullYear();
 addEventListener("hashchange", route);

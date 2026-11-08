@@ -1156,3 +1156,5 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 @media(max-width:480px){.tr2{grid-template-columns:36px 36px minmax(0,1fr) minmax(0,1fr) 16px}.tr2 .tp{display:none}.tr2.th span:nth-child(4){display:none}}
 
 :root:not([data-theme="light"]) .bmap{background:#121216}
+/* v62: sidebar rows keep their counts on one line */
+.side .sp small,.side .sp small em{white-space:nowrap}.side .sp>span{flex:1 1 auto;min-width:0}.side .sp>small{flex:none}
