@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=59"><link rel="stylesheet" href="/askai.css?v=59">
+<link rel="stylesheet" href="/styles.css?v=60"><link rel="stylesheet" href="/askai.css?v=59">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=26"></script>
@@ -142,14 +142,18 @@
       <div class="ch"><span class="av" id="c-av"></span><div class="cname"><h1 id="c-sym"></h1><p id="c-sub"></p></div><div class="cpx"><b class="m" id="c-price">—</b><span class="m" id="c-chg"></span></div></div>
       <p class="c-about" id="c-about" hidden></p>
       <div class="links" id="c-links"></div>
+      <a class="cbanner" id="c-banner" hidden target="_blank" rel="noopener"></a>
       <div class="pcts" id="pcts"><div><small>5m</small><b>—</b></div><div><small>1h</small><b>—</b></div><div><small>6h</small><b>—</b></div><div><small>24h</small><b>—</b></div></div>
       <div class="tfrow"><div class="tf" id="tf"><button data-tf="1">1m</button><button data-tf="5">5m</button><button class="on" data-tf="15">15m</button><button data-tf="60">1h</button><button data-tf="240">4h</button></div><div class="tf cm" id="cm"><button class="on" data-cm="mc">MCap</button><button data-cm="px">Price</button></div><div class="tf cm" id="cs"><button data-cs="line">Line</button><button data-cs="candle">Candles</button></div><span class="live" id="live"><i></i>live</span></div>
-      <div class="chart" id="chart"><div class="cempty" id="cempty" hidden>No trades yet</div></div>
+      <div class="chart" id="chart"><div class="cempty" id="cempty" hidden>No trades yet</div><div class="lflow" id="lflow" aria-hidden="true"></div><a class="whale" id="whale" hidden></a></div>
       <div class="trust" id="c-grade"></div>
+      <div class="sellchk" id="sellchk" hidden></div>
+      <details class="pair" id="pair"><summary><b>Pair info</b><span>Market cap · Volume · Holders</span></summary>
       <div class="st">
         <div><span>Market cap</span><b id="s-mc">—</b></div><div><span>Volume 24h</span><b id="s-vol">—</b></div><div><span>Trades 24h</span><b id="s-tx">—</b></div>
         <div><span>Holders</span><b id="s-h">—</b></div><div><span>Smart money</span><b id="s-sm">—</b></div><div><span>Bots</span><b id="s-bots">—</b></div>
       </div>
+      <div class="pairrows" id="pairrows"></div></details>
       <div class="split">
         <div class="feed"><div class="fh"><span>Live trades</span><span>HYPE · wallet</span></div><div id="trades"></div><div class="bsbar" id="bsbar" hidden><div class="bar"><i></i><b></b></div><div class="bl"><span></span><span></span></div></div></div>
         <aside class="swap" id="swap">
@@ -233,7 +237,7 @@
 <main id="promote" class="wrap view" hidden>
   <div class="pr-hero"><h1>Get seen by every trader on Elysium</h1><p>One screen shows every coin on every launchpad. Put yours at the top. Pay with USDC or HYPE from your wallet, live in about a minute, no sign-up.</p></div>
   <div class="pr-cards" id="pr-cards">
-    <button class="pr-c on" data-k="profile"><span class="pr-i">✓</span><b>Verified profile</b><em>$129 <small>one time</small></em><ul><li>Blue ✓ next to your coin everywhere</li><li>Your logo, website, X and Telegram</li><li>A short description on the coin page</li></ul></button>
+    <button class="pr-c on" data-k="profile"><span class="pr-i">✓</span><b>Verified profile</b><em>$129 <small>one time</small></em><ul><li>Blue ✓ next to your coin everywhere</li><li>Your logo, website, X and Telegram</li><li>A short description on the coin page</li><li>A wide banner image above your chart</li></ul></button>
     <button class="pr-c" data-k="boost"><span class="pr-i">🚀</span><b>Boost</b><em>from $49</em><ul><li>Pinned at the top of Trending</li><li>🚀 Boosted badge on your coin</li><li>12 hours, 24 hours or 3 days</li></ul></button>
     <button class="pr-c" data-k="banner"><span class="pr-i">📣</span><b>Banner ad</b><em>from $149</em><ul><li>Big banner on the home page</li><li>For launchpads, projects and coins</li><li>24 hours or 7 days</li></ul></button>
   </div>
@@ -272,6 +276,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=59"></script>
+<script type="module" src="/app.js?v=60"></script>
 </body>
 </html>
