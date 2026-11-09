@@ -439,7 +439,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $(
 /* ---------- coin ---------- */
 let cur = null, tf = 15, trades = [], side = "buy";
 async function renderCoin() {
-  const t = cur; if (!t) return;
+  const t = cur; if (!t) return; liveFrom = 0n;
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `${esc(t.name)} · ${esc(padName(t))}${t.created_at ? ` · ${ago(t.created_at)} old` : ""} · <span class="m cpy" data-copy="${t.address}" title="Copy contract address">${short(t.address)} ⧉</span>`;
@@ -1458,8 +1458,45 @@ async function livePoll() {
 }
 setInterval(livePoll, 2000); setTimeout(livePoll, 1200);
 
+// coin page: on-chain live trades (the indexer lags ~2 min on busy nights; read the pool's Swap logs directly)
+const SWAP_T = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67";
+const wInt = (d, i) => { const x = BigInt("0x" + d.slice(2 + i * 64, 66 + i * 64)); return x >= 2n ** 255n ? x - 2n ** 256n : x; };
+let liveBusy = false, liveFrom = 0n;
+async function liveChain() {
+  const t = cur; if (liveBusy || !t || t.venue !== "v3" || !t.pool || !(t.launchpad === "ElyScreener" || t.launchpad === "ArkhamPad")) return;
+  liveBusy = true;
+  try {
+    const tip = await pub.getBlockNumber(); const dbMax = trades.reduce((m, x) => Math.max(m, Number(x.block || 0)), 0);
+    let from = liveFrom && liveFrom > BigInt(dbMax) ? liveFrom : BigInt(dbMax || Number(tip) - 3000) + 1n; if (tip - from > 5000n) from = tip - 5000n; if (from > tip) return;
+    const logs = await pub.request({ method: "eth_getLogs", params: [{ address: t.pool, topics: [SWAP_T], fromBlock: "0x" + from.toString(16), toBlock: "0x" + tip.toString(16) }] });
+    if (cur !== t) return; liveFrom = tip + 1n;
+    const have = new Set(trades.map((x) => x.tx)); const add = [];
+    for (const l of logs) {
+      if (have.has(l.transactionHash)) continue;
+      const a0 = wInt(l.data, 0), a1 = wInt(l.data, 1), sq = BigInt("0x" + l.data.slice(2 + 128, 66 + 128));
+      const tok = t.token_is0 ? a0 : a1, hy = t.token_is0 ? a1 : a0; const dec = t.decimals ?? 18;
+      const ab = (x) => Number(x < 0n ? -x : x);
+      const hype = ab(hy) / 1e18, amount = ab(tok) / 10 ** dec; if (!(hype > 0 && amount > 0)) continue;
+      const s = Number(sq) / 2 ** 96, p = s * s, raw = t.token_is0 ? p : 1 / p;
+      add.push({ l, side: tok > 0n ? "sell" : "buy", hype, amount, price_hype: raw * 10 ** (dec - 18), tx: l.transactionHash, block: parseInt(l.blockNumber, 16) });
+    }
+    if (!add.length) return;
+    const blocks = [...new Set(add.map((x) => x.block))]; const ts = {};
+    await Promise.all(blocks.slice(-20).map((b) => pub.getBlock({ blockNumber: BigInt(b) }).then((bk) => { ts[b] = Number(bk.timestamp) * 1000; }).catch(() => {})));
+    const rows = [];
+    for (const x of add) {
+      let trader = x.l.topics[2] ? "0x" + x.l.topics[2].slice(26) : "";
+      try { const tx = await pub.getTransaction({ hash: x.tx }); trader = tx.from; } catch {}
+      rows.push({ at: new Date(ts[x.block] || Date.now()).toISOString(), side: x.side, hype: x.hype, amount: x.amount, price_hype: x.price_hype, trader: trader.toLowerCase(), tx: x.tx, block: x.block });
+    }
+    rows.sort((a, b) => (a.at < b.at ? 1 : -1));
+    for (const x of rows) coinBM.pulse(x.trader, x.side === "buy");
+    trades = [...rows, ...trades].slice(0, 400); renderTrades(); drawChart();
+  } catch {} finally { liveBusy = false; }
+}
+setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) liveChain(); }, 3000);
 // coin page: live trades every 8s
-setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } trades = r; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
+setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } const mx = r.reduce((m, x) => Math.max(m, Number(x.block || 0)), 0); const keep = trades.filter((x) => Number(x.block || 0) > mx && !r.some((y) => y.tx === x.tx)); trades = [...keep, ...r]; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 
 
 /* ---------- pull to refresh (phones): pull down at the top, the data reloads, nothing else moves ---------- */
