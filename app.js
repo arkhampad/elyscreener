@@ -445,7 +445,7 @@ async function renderCoin() {
     al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} HYPE in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} HYPE` : ""} · <span class="m">${short(d.creator)}</span></div>`; }).catch(() => {});
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
   const pf = PROFILE.get(t.address.toLowerCase()); $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
-  if (pf) $("c-links").insertAdjacentHTML("afterbegin", [[pf.website, "Website"], [pf.x, "X"], [pf.telegram, "Telegram"]].filter(([h]) => h).map(([h, l]) => `<a href="${esc(h)}" target="_blank" rel="noopener nofollow">${l}</a>`).join(""));
+  if (pf) $("c-links").insertAdjacentHTML("afterbegin", [[pf.website, "Website"], [pf.x, "X"], [pf.telegram, "Telegram"]].filter(([h]) => h).map(([h, l]) => `<a class="mlink" href="${esc(h)}" target="_blank" rel="noopener nofollow">${l} ↗</a>`).join(""));
   const showBB = () => { const g = bbBy.get(t.address.toLowerCase()); if (g && cur === t && !$("c-links").querySelector(".bblink")) $("c-links").insertAdjacentHTML("afterbegin", `<span class="bblink" title="${g.n} buyback${g.n > 1 ? "s" : ""}, last ${ago(g.last)} ago">🔁 ${esc(BBN)} bought back ${usd(g.hype * hypeUsd)}</span>`); };
   if (BB.length) loadBuybacks().then(showBB);
   const rk = trendRank(t);
@@ -456,7 +456,9 @@ async function renderCoin() {
   $("note").textContent = tradable ? "Pay with HYPE on Elysium. One transaction; you pay only network gas." : "This pool type can't be traded here yet.";
   $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
-  rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=400`).then((r) => { trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => { trades = []; renderTrades(); drawChart(); });
+  const TQ = (n) => `ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
+  rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
+  rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
   bmRows = [];
   rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); loadPnl(t); }).catch(() => ($("holders-list").innerHTML = ""));
   rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
@@ -521,8 +523,10 @@ const fixW = (x) => (/^https?:/i.test(x) ? x : `https://${x}`);
 async function metaLinks(t) {
   const note = (txt) => { if (cur === t && !$("c-links").querySelector(".mlink,.nolinks")) $("c-links").insertAdjacentHTML("afterbegin", `<span class="nolinks">${txt}</span>`); };
   if (!t.uri) { note("No links added by the creator"); return; }
+  const ck = "es-ml-" + t.address.toLowerCase(); let f = null;
+  try { const c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && (c.f.w || c.f.x || c.f.tg || Date.now() - c.at < 6e5)) f = c.f; } catch {}
   try {
-    const j = await readMeta(imgUrl(t.uri)); const f = findLinks(j);
+    if (!f) { f = findLinks(await readMeta(imgUrl(t.uri))); try { localStorage.setItem(ck, JSON.stringify({ at: Date.now(), f })); } catch {} }
     if (cur !== t) return; const add = [];
     if (f.w) add.push([fixW(f.w), "Website"]); if (f.x) add.push([fixX(f.x), "X"]); if (f.tg) add.push([fixTg(f.tg), "Telegram"]);
     if (!add.length) { note("No links added by the creator"); return; }
