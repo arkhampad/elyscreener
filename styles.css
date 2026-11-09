@@ -1220,3 +1220,5 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .wsheet .wopt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wsheet .wcopy i{background:linear-gradient(135deg,#ff4fa3,#8b5cf6)}
 .wsheet .wnote{margin:14px 0 0;font-size:12.5px;color:var(--dim);line-height:1.4}
+
+.nolinks{display:inline-flex;align-items:center;font-size:12.5px;color:var(--dim)}

@@ -491,10 +491,43 @@ function drawGrade() {
     + cell(top == null ? "wait" : top > 60 ? "bad" : top > 40 ? "warn" : "ok", top == null ? "Top 10" : `Top 10 ${top.toFixed(0)}%`, "of supply")
     + cell(bots == null ? "wait" : bots >= 25 ? "bad" : bots >= 10 ? "warn" : "ok", bots == null ? "Bots" : bots >= 1 ? `Bots ${bots.toFixed(0)}%` : "No bot", bots == null ? "checking" : "bundles");
 }
+const GATES = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/", "https://gateway.pinata.cloud/ipfs/", "https://w3s.link/ipfs/"];
+async function readMeta(uri) {
+  if (uri.startsWith("data:")) { const r = await fetch(uri); return r.json(); }
+  if (uri.startsWith("ipfs://") || /\/ipfs\//.test(uri)) {
+    const path = uri.startsWith("ipfs://") ? uri.slice(7) : uri.split("/ipfs/")[1];
+    return Promise.any(GATES.map((g) => fetch(g + path, { signal: AbortSignal.timeout(9000) }).then((r) => { if (!r.ok) throw 0; return r.json(); })));
+  }
+  const r = await fetch(uri, { signal: AbortSignal.timeout(9000) }); return r.json();
+}
+// pulls website / X / Telegram out of whatever shape a launchpad stored them in
+function findLinks(j) {
+  const out = { w: "", x: "", tg: "" }; const seen = new Set();
+  const put = (k, v) => { if (typeof v !== "string") return; v = v.trim(); if (!v || v.length > 300) return; if (/t\.me\/|telegram/i.test(v) && !out.tg) out.tg = v; else if (/(^|\/\/|www\.)(x|twitter)\.com\//i.test(v) && !out.x) out.x = v; else if (/^https?:\/\//i.test(v) && !/ipfs|\.(png|jpe?g|gif|webp|svg|mp4)(\?|$)/i.test(v) && !out.w && /web|site|home|external|^url$|link/i.test(k)) out.w = v; };
+  const walk = (o, key) => { if (!o || typeof o !== "object" || seen.has(o)) return; seen.add(o);
+    if (Array.isArray(o)) { o.forEach((e) => { if (e && typeof e === "object") { const n = String(e.type || e.name || e.platform || e.label || e.title || ""); const u = e.url || e.link || e.href || e.value; if (u) { if (/tele|^tg$/i.test(n)) out.tg ||= u; else if (/^(x|twitter)/i.test(n)) out.x ||= u; else if (/web|site|home/i.test(n)) out.w ||= u; } } walk(e, key); }); return; }
+    for (const [k, v] of Object.entries(o)) {
+      if (typeof v === "string") { const val = v.trim(); if (!val || val.length > 300) continue;
+        if (/t\.me\/|telegram\.(me|org)\//i.test(val) || /^(telegram|tg|telegram_url|tg_url)$/i.test(k)) out.tg ||= val;
+        else if (/(^|\/\/|www\.)(x|twitter)\.com\//i.test(val) || /^(twitter|x|twitter_url|x_url|twitterurl)$/i.test(k)) out.x ||= val;
+        else if (/^(website|web|homepage|site|website_url|external_url|url)$/i.test(k) && !/ipfs|\.(png|jpe?g|gif|webp|svg|mp4)(\?|$)/i.test(val)) out.w ||= val; }
+      else walk(v, k); } };
+  walk(j, "");
+  return out;
+}
+const fixX = (x) => (/^https?:/i.test(x) ? x : `https://x.com/${x.replace(/^@/, "")}`);
+const fixTg = (x) => (/^https?:/i.test(x) ? x : `https://t.me/${x.replace(/^@/, "").replace(/^t\.me\//, "")}`);
+const fixW = (x) => (/^https?:/i.test(x) ? x : `https://${x}`);
 async function metaLinks(t) {
-  if (!t.uri) return; try { const r = await fetch(imgUrl(t.uri), { signal: AbortSignal.timeout(5000) }); const j = await r.json(); const x = j.twitter || j.x || j.twitter_url || j.extensions?.twitter || j.links?.twitter || j.socials?.twitter; const w = j.website || j.web || j.homepage || j.extensions?.website || j.links?.website; const tg = j.telegram || j.tg || j.extensions?.telegram || j.links?.telegram;
-    if (cur !== t) return; const add = []; if (w) add.push([w, "Website"]); if (x) add.push([x.startsWith("http") ? x : `https://x.com/${x.replace(/^@/, "")}`, "X"]); if (tg) add.push([tg.startsWith("http") ? tg : `https://t.me/${tg.replace(/^@/, "")}`, "Telegram"]);
-    $("c-links").insertAdjacentHTML("afterbegin", add.map(([h, l]) => `<a href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")); } catch {}
+  const note = (txt) => { if (cur === t && !$("c-links").querySelector(".mlink,.nolinks")) $("c-links").insertAdjacentHTML("afterbegin", `<span class="nolinks">${txt}</span>`); };
+  if (!t.uri) { note("No links added by the creator"); return; }
+  try {
+    const j = await readMeta(imgUrl(t.uri)); const f = findLinks(j);
+    if (cur !== t) return; const add = [];
+    if (f.w) add.push([fixW(f.w), "Website"]); if (f.x) add.push([fixX(f.x), "X"]); if (f.tg) add.push([fixTg(f.tg), "Telegram"]);
+    if (!add.length) { note("No links added by the creator"); return; }
+    $("c-links").insertAdjacentHTML("afterbegin", add.map(([h, l]) => `<a class="mlink" href="${esc(h)}" target="_blank" rel="noopener nofollow">${l} ↗</a>`).join(""));
+  } catch { note("Links could not be loaded"); }
 }
 function pctsFrom() {
   const now = Date.now(); const cur0 = trades[0]?.price_hype; const cells = $("pcts").children;
