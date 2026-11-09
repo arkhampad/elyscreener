@@ -1,0 +1,163 @@
+name: ElyScreener launcher
+
+# test: runs the contract tests. deploy: run once (needs OPS_KEY secret). keeper: runs by itself every 10 minutes.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to run"
+        type: choice
+        options: [test, deploy, keeper]
+        default: test
+      owner:
+        description: "Owner and revenue wallet (deploy only)"
+        required: false
+      level1_usd:
+        description: "Level 1 in USD (creator 50%)"
+        default: "20000"
+      level2_usd:
+        description: "Level 2 in USD (creator 60%)"
+        default: "40000"
+      start_mc:
+        description: "Start market cap in HYPE"
+        default: "50"
+      smoke:
+        description: "Smoke coin first buy in HYPE"
+        default: "0.002"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: es-launcher
+  cancel-in-progress: false
+
+env:
+  RPC: https://rpc-live.elysp.com
+  WHYPE: "0x43Ca3cEe078d8cb8528915B16e8bDcc9aDBe6090"
+  NPM: "0x1a5453a1D4c32a9B46aCCc48B3Fa2CB5C78e072b"
+  FACTORY: "0x75656d8d2A59293DBdA4178F11Af6EE506ef60dD"
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+      - name: Libraries
+        run: |
+          rm -rf lib && mkdir -p lib
+          git clone -q --depth 1 --branch v1.9.6 https://github.com/foundry-rs/forge-std lib/forge-std
+          git clone -q --depth 1 --branch v5.1.0 https://github.com/OpenZeppelin/openzeppelin-contracts lib/openzeppelin-contracts
+      - run: forge test
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+      - name: Libraries
+        run: |
+          rm -rf lib && mkdir -p lib
+          git clone -q --depth 1 --branch v1.9.6 https://github.com/foundry-rs/forge-std lib/forge-std
+          git clone -q --depth 1 --branch v5.1.0 https://github.com/OpenZeppelin/openzeppelin-contracts lib/openzeppelin-contracts
+      - name: Tests
+        run: forge test
+      - name: Not deployed yet?
+        run: |
+          if [ -f deployments/99901.json ] && jq -e '.launcher' deployments/99901.json >/dev/null; then
+            echo "Already deployed: $(jq -r .launcher deployments/99901.json)"; exit 1
+          fi
+      - name: Settings
+        env:
+          OPS_KEY: ${{ secrets.OPS_KEY }}
+          OWNER: ${{ inputs.owner }}
+          L1_USD: ${{ inputs.level1_usd }}
+          L2_USD: ${{ inputs.level2_usd }}
+          START: ${{ inputs.start_mc }}
+        run: |
+          test -n "$OPS_KEY" && test -n "$OWNER"
+          test "$(cast chain-id --rpc-url "$RPC")" = "99901"
+          PRICE=$(curl -s -X POST https://api.hyperliquid.xyz/info -H 'content-type: application/json' -d '{"type":"allMids"}' | jq -r '.HYPE')
+          echo "HYPE price: $PRICE"
+          export PRICE
+          python3 -c "import os; p=float(os.environ['PRICE']); assert 1 < p < 10000, 'bad price'"
+          L1=$(python3 -c "import os; print(round(float(os.environ['L1_USD']) / float(os.environ['PRICE'])))")
+          L2=$(python3 -c "import os; print(round(float(os.environ['L2_USD']) / float(os.environ['PRICE'])))")
+          echo "level 1: $L1 HYPE, level 2: $L2 HYPE, start: $START HYPE"
+          SPACING=$(cast call "$FACTORY" "feeAmountTickSpacing(uint24)(int24)" 10000 --rpc-url "$RPC")
+          echo "tick spacing for the 1% tier: $SPACING"
+          echo "KEEPER=$(cast wallet address --private-key "$OPS_KEY")" >> "$GITHUB_ENV"
+          echo "TICK_SPACING=$SPACING" >> "$GITHUB_ENV"
+          echo "START_MC=$(cast to-wei "$START")" >> "$GITHUB_ENV"
+          echo "LEVEL1_MC=$(cast to-wei "$L1")" >> "$GITHUB_ENV"
+          echo "LEVEL2_MC=$(cast to-wei "$L2")" >> "$GITHUB_ENV"
+      - name: Deploy and check
+        env:
+          PRIVATE_KEY: ${{ secrets.OPS_KEY }}
+          OWNER: ${{ inputs.owner }}
+          TREASURY: ${{ inputs.owner }}
+          POOL_FEE: "10000"
+          IN_SMOKE: ${{ inputs.smoke }}
+        run: |
+          export SMOKE_BUY=$(cast to-wei "$IN_SMOKE")
+          forge script script/DeployEs.s.sol --rpc-url "$RPC" --broadcast --slow --gas-estimate-multiplier 300
+          cat deployments/99901.json
+          jq -e '.launcher and .whype and .positionManager' deployments/99901.json >/dev/null
+      - name: Save the address
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployments/99901.json
+          git commit -m "Launcher deployed"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
+
+  keeper:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'keeper')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+      - name: Check coins and pay out fees
+        env:
+          OPS_KEY: ${{ secrets.OPS_KEY }}
+        run: |
+          F=contracts/deployments/99901.json
+          if [ ! -f "$F" ] || [ -z "$OPS_KEY" ]; then echo "Not deployed yet. Nothing to do."; exit 0; fi
+          L=$(jq -r .launcher "$F")
+          ME=$(cast wallet address --private-key "$OPS_KEY")
+          N=$(cast call "$L" "coinCount()(uint256)" --rpc-url "$RPC" | awk '{print $1}')
+          echo "launcher $L, $N coins, keeper $ME"
+          COINS=()
+          for ((i=0; i<N; i++)); do COINS+=("$(cast call "$L" "allCoins(uint256)(address)" "$i" --rpc-url "$RPC")"); done
+          B=10
+          for ((s=0; s<${#COINS[@]}; s+=B)); do
+            LIST="[$(IFS=,; echo "${COINS[*]:s:B}")]"
+            if ! cast send "$L" "pokeMany(address[])" "$LIST" --private-key "$OPS_KEY" --rpc-url "$RPC" --gas-limit 8000000 >/dev/null 2>&1; then
+              echo "batch failed, trying one by one"
+              for c in ${COINS[*]:s:B}; do cast send "$L" "poke(address)" "$c" --private-key "$OPS_KEY" --rpc-url "$RPC" --gas-limit 2000000 >/dev/null 2>&1 || echo "poke failed for $c"; done
+            fi
+          done
+          BAL=$(cast balance "$ME" --rpc-url "$RPC" --ether)
+          echo "keeper balance: $BAL HYPE"
+          python3 -c "import sys; sys.exit(1 if float('$BAL') < 0.02 else 0)" || { echo "KEEPER BALANCE LOW: send some HYPE (Elysium) to $ME"; exit 1; }
