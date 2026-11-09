@@ -907,7 +907,12 @@ $("quick").addEventListener("click", (e) => { const b = e.target.closest("button
 $("amt").addEventListener("input", onAmt);
 let qTimer = 0, lastQuote = null;
 function onAmt() { updateGo(); clearTimeout(qTimer); qTimer = setTimeout(doQuote, 250); }
-function amountIn() { const v = Number($("amt").value); if (!cur || !isFinite(v) || v <= 0) return 0n; try { return parseUnits(String(v), side === "buy" ? 18 : cur.decimals ?? 18); } catch { return 0n; } }
+function amountIn() {
+  // parse the typed text itself (never via Number: it rounds long decimals UP, so "sell 100%" asked for more than the wallet holds and reverted)
+  const raw = String($("amt").value || "").trim().replace(",", "."); if (!cur || !/^\d*\.?\d*$/.test(raw) || raw === "" || raw === ".") return 0n;
+  const dec = side === "buy" ? 18 : cur.decimals ?? 18; let [w, f = ""] = raw.split("."); f = f.slice(0, dec);
+  try { let v = parseUnits(`${w || "0"}${f ? "." + f : ""}`, dec); if (side === "sell" && account && bal && bal.tok != null && v > bal.tok) v = bal.tok; return v; } catch { return 0n; }
+}
 function findRevertData(e) { let c = e; for (let i = 0; c && i < 8; i++) { const d = c.data; if (typeof d === "string" && d.startsWith("0x")) return d; if (d && typeof d.data === "string") return d.data; c = c.cause; } const m = String(e?.message ?? "").match(/0x[0-9a-fA-F]{8,}/); return m ? m[0] : null; }
 async function quote(t, isBuy, amt) {
   const p = poolArg(t); if (!p || amt <= 0n) return null;
