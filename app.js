@@ -809,7 +809,7 @@ async function connect() {
     if (mobile) toast(`<button class="tx" aria-label="Close">✕</button><b>Trade inside your wallet app</b><br><span style="color:var(--dim)">Tap one, this page opens in it.</span><div class="tb"><a href="https://metamask.app.link/dapp/${here}">MetaMask</a><a href="https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(full)}">Trust Wallet</a><a href="rabby://dapp?url=${encodeURIComponent(full)}">Rabby</a><a href="https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(full)}">Coinbase</a></div>`, 12000);
     else toast(`No wallet found. Install <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a> or <a href="https://rabby.io" target="_blank" rel="noopener">Rabby</a>, then reload this page.`, 9000);
     return null; }
-  const [a] = await eth().request({ method: "eth_requestAccounts" }); account = getAddress(a); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); return account;
+  const [a] = await eth().request({ method: "eth_requestAccounts" }); account = getAddress(a); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); return account;
 }
 async function ensureChain() {
   const hex = "0x" + C.chainId.toString(16);
@@ -818,7 +818,7 @@ async function ensureChain() {
   catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) { await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: "Elysium", nativeCurrency: CHAIN.nativeCurrency, rpcUrls: [C.rpcs[0]], ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] }); } else throw e; }
 }
 $("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))));
-eth()?.on?.("accountsChanged", (a) => { account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); });
+eth()?.on?.("accountsChanged", (a) => { account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); });
 
 /* ---------- swap panel ---------- */
 let bal = { hype: 0n, tok: 0n };
@@ -895,7 +895,7 @@ document.addEventListener("click", async (e) => {
 
 /* ---------- routing + refresh ---------- */
 function route() {
-  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote"]; let view = VIEWS.includes(k) ? k : "home";
+  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote", "bridge"]; let view = VIEWS.includes(k) ? k : "home";
   if (k === "smart" || k === "devs" || k === "whales") { wTab = k === "smart" ? (v === "board" ? "board" : "buys") : k; view = "wallets"; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.w === wTab)); }
   if (k === "new") view = "fresh";
   document.querySelectorAll("#tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === view || (a.dataset.tab === "launchpads" && view === "pad") || (a.dataset.tab === "wallets" && view === "wallet") || (a.dataset.tab === "home" && (view === "coin" || view === "coins"))));
@@ -907,6 +907,7 @@ function route() {
   else if (view === "bots") renderBots();
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
+  else if (view === "bridge") import("/bridge.js?v=60").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
   else if (view === "coins") { cShown = 50; renderCoins(); }
