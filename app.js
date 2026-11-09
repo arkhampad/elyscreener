@@ -444,9 +444,7 @@ async function renderCoin() {
   rest(`rpc/es_dev_of?p_coin=${t.address}`).then((r) => { const d = Array.isArray(r) ? r[0] : r; if (!d || cur !== t) return; const al = $("dev-alert"); al.hidden = false; const hp = d.holding_pct ?? 0; const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5); al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade(); devHistory(d.creator, t);
     al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} HYPE in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} HYPE` : ""} · <span class="m">${short(d.creator)}</span></div>`; }).catch(() => {});
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
-  liveShown = 5; flowAt = null; $("lflow").innerHTML = ""; $("whale").hidden = true; $("sellchk").hidden = true; $("pair").open = innerWidth >= 860; drawPairRows(t);
-  const pf = PROFILE.get(t.address.toLowerCase()); { const bn = $("c-banner"); const u = pf?.banner; bn.hidden = !/^https:\/\//i.test(u || ""); if (!bn.hidden) { bn.href = pf.website || "#"; bn.innerHTML = `<img src="${esc(u)}" alt="${esc(t.symbol)} banner" loading="lazy">`; } }
-  $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
+  const pf = PROFILE.get(t.address.toLowerCase()); $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
   if (pf) $("c-links").insertAdjacentHTML("afterbegin", [[pf.website, "Website"], [pf.x, "X"], [pf.telegram, "Telegram"]].filter(([h]) => h).map(([h, l]) => `<a href="${esc(h)}" target="_blank" rel="noopener nofollow">${l}</a>`).join(""));
   const showBB = () => { const g = bbBy.get(t.address.toLowerCase()); if (g && cur === t && !$("c-links").querySelector(".bblink")) $("c-links").insertAdjacentHTML("afterbegin", `<span class="bblink" title="${g.n} buyback${g.n > 1 ? "s" : ""}, last ${ago(g.last)} ago">🔁 ${esc(BBN)} bought back ${usd(g.hype * hypeUsd)}</span>`); };
   if (BB.length) loadBuybacks().then(showBB);
@@ -505,38 +503,34 @@ function pctsFrom() {
   const b = cells[3].querySelector("b"); const c = cur?.change24; b.textContent = c == null ? "—" : `${c >= 0 ? "+" : ""}${Math.abs(c) >= 1000 ? Math.round(c).toLocaleString("en-US") : c.toFixed(1)}%`; b.className = c == null ? "z" : c < 0 ? "d" : "";
   const last = trades.slice(0, 50); const buys = last.filter((x) => x.side === "buy").length; const bb = $("bsbar"); bb.hidden = !last.length; if (last.length) { const p = Math.round((buys / last.length) * 100); bb.querySelector(".bar i").style.width = p + "%"; const sp = bb.querySelectorAll(".bl span"); sp[0].textContent = `buys ${p}%`; sp[1].textContent = `${100 - p}% sells`; }
 }
-let liveShown = 5;
-function renderTrades() { pctsFrom(); drawFlow(); drawAct();
-  $("trades").innerHTML = trades.slice(0, liveShown).map((x) => `<div class="tr"><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a><span class="a">${(x.hype || 0).toFixed(x.hype >= 10 ? 1 : 2)}</span></div>`).join("") || `<div class="empty">No trades yet</div>`;
-  if (trades.length > liveShown) $("trades").insertAdjacentHTML("beforeend", `<button class="more" id="tr-more" type="button">Load more</button>`);
+function renderTrades() { pctsFrom();
+  $("trades").innerHTML = trades.slice(0, 4).map((x) => `<div class="tr"><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a><span class="a">${(x.hype || 0).toFixed(x.hype >= 10 ? 1 : 2)}</span></div>`).join("") || `<div class="empty">No trades yet</div>`;
 }
-document.addEventListener("click", (e) => { if (e.target.closest("#tr-more")) { liveShown += 10; renderTrades(); } });
 function renderHolders(rows) {
   const t = cur; const sup = Number(t.supply || 0); const pool = (t.pool || "").toLowerCase();
   const ok = rows.filter((r) => Number(r.amount) > 0 && r.holder.toLowerCase() !== pool);
   $("h-sub").textContent = `${t.holders ? num(t.holders) + " holders" : ""}${t.top10_pct != null ? ` · top 10 = ${t.top10_pct.toFixed(1)}%` : ""}`;
   $("holders-list").innerHTML = ok.slice(0, 6).map((r) => { const p = sup > 0 ? (Number(r.amount) / sup) * 100 : 0; const isPool = r.holder.toLowerCase() === pool; return `<div class="hr"><a class="w" href="#wallet=${r.holder}">${short(r.holder)}</a><span class="b"><i style="--p:${Math.min(100, p * 2)}%"></i></span><span class="p">${p.toFixed(1)}%</span>${isPool ? `<span class="tag pool">POOL</span>` : `<span></span>`}</div>`; }).join("") || `<div class="empty">No holders yet</div>`;
-  drawSellChk(t, rows);
 }
 /* wallet PNL on the coin page: bought / sold / still held per trader, in USD, with the live price */
-let pnlRows = [], pnlShown = 15, pnlSort = "pnl";
+let pnlRows = [], pnlShown = 4, pnlSort = "pnl";
 async function loadPnl(t) {
   let host = $("pnl-sec"); if (!host) { host = document.createElement("div"); host.id = "pnl-sec"; $("holders-sec").after(host); }
   host.innerHTML = `<h3 class="h3">Wallet PNL <span id="pnl-sub">loading…</span></h3>`;
   let r; try { r = await rest(`rpc/es_coin_pnl?p_coin=${t.address}`); } catch { host.innerHTML = ""; return; }
   if (cur !== t) return; const dec = t.decimals ?? 18, pool = (t.pool || "").toLowerCase(), cr = (t.creator || "").toLowerCase();
   pnlRows = (r || []).filter((x) => x.wallet !== pool).map((x) => { const heldH = (Number(x.held) / 10 ** dec) * (t.price_hype || 0); const b = Number(x.bought) || 0, sd = Number(x.sold) || 0; const pnl = sd + heldH - b; return { ...x, b, sd, heldH, pnl, pct: b > 0 ? (pnl / b) * 100 : null, dev: x.wallet === cr }; });
-  pnlShown = 15; pnlSort = "pnl"; drawPnl();
+  pnlShown = 4; pnlSort = "pnl"; drawPnl();
 }
 function drawPnl() {
   const host = $("pnl-sec"); if (!host || !cur) return; const k = hypeUsd;
   const rows = [...pnlRows].sort((a, b) => (pnlSort === "pnl" ? b.pnl - a.pnl : pnlSort === "loss" ? a.pnl - b.pnl : Math.max(b.b, b.sd) - Math.max(a.b, a.sd)));
   const win = pnlRows.filter((x) => x.pnl > 0).length;
-  const row = (x) => `<a class="pr2" href="#wallet=${x.wallet}"><span class="w">${short(x.wallet)}${x.dev ? ` <em class="devtag">DEV</em>` : ""}<small>${x.buys}B / ${x.sells}S · ${ago(x.last_at)} ago</small></span><span class="bs"><small>bought</small>${usd(x.b * k)}<small>sold</small>${usd(x.sd * k)}</span><span class="hd"><small>holding</small>${usd(x.heldH * k)}</span><span class="pl ${x.pnl >= 0 ? "up" : "dn"}">${x.pnl >= 0 ? "+" : "−"}${usd(Math.abs(x.pnl) * k)}<small>${x.pct == null ? "" : `${x.pct >= 0 ? "+" : ""}${Math.abs(x.pct) >= 1000 ? Math.round(x.pct) : x.pct.toFixed(0)}%`}</small></span></a>`;
+  const row = (x) => `<a class="pr2" href="#wallet=${x.wallet}"><span class="w">${short(x.wallet)}${x.dev ? ` <em class="devtag">DEV</em>` : ""}<small>${x.buys}B / ${x.sells}S · ${ago(x.last_at)} ago</small></span><span class="bs"><span><small>bought</small>${usd(x.b * k)}</span><span><small>sold</small>${usd(x.sd * k)}</span></span><span class="hd"><small>holding</small>${usd(x.heldH * k)}</span><span class="pl ${x.pnl >= 0 ? "up" : "dn"}">${x.pnl >= 0 ? "+" : "−"}${usd(Math.abs(x.pnl) * k)}<small>${x.pct == null ? "" : `${x.pct >= 0 ? "+" : ""}${Math.abs(x.pct) >= 1000 ? Math.round(x.pct) : x.pct.toFixed(0)}%`}</small></span></a>`;
   host.innerHTML = `<h3 class="h3">Wallet PNL <span id="pnl-sub">${pnlRows.length} wallets · ${win} in profit</span></h3><div class="pnlsort" id="pnl-sort"><button data-s="pnl" class="${pnlSort === "pnl" ? "on" : ""}">Top profit</button><button data-s="loss" class="${pnlSort === "loss" ? "on" : ""}">Top loss</button><button data-s="size" class="${pnlSort === "size" ? "on" : ""}">Biggest</button></div>` +
-    (rows.slice(0, pnlShown).map(row).join("") || `<div class="empty">No trades yet</div>`) + (rows.length > pnlShown ? `<button class="more" id="pnl-more">Show more</button>` : "");
+    (rows.slice(0, pnlShown).map(row).join("") || `<div class="empty">No trades yet</div>`) + (rows.length > pnlShown ? `<button class="more" id="pnl-more">Load more</button>` : "");
   const m = $("pnl-more"); if (m) m.onclick = () => { pnlShown += 25; drawPnl(); };
-  $("pnl-sort").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pnlSort = b.dataset.s; pnlShown = 15; drawPnl(); };
+  $("pnl-sort").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pnlSort = b.dataset.s; pnlShown = 4; drawPnl(); };
 }
 let chart = null, candles = null, area = null, vols = null, chartKey = ""; let cstyle = "line"; try { if (localStorage.getItem("es-cs") === "candle") cstyle = "candle"; } catch {}
 let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** cur.decimals : 1);
@@ -559,8 +553,8 @@ function ensureChart() {
 }
 function buildCandles() {
   let raw = trades.filter((x) => x.price_hype > 0);
-  // drop single broken prices (dust trades) by comparing each trade with its neighbours in time, so a coin that really pumped 100x keeps its whole chart
-  if (raw.length >= 5) { const o = [...raw].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)); const keep = []; for (let i = 0; i < o.length; i++) { const w = o.slice(Math.max(0, i - 4), i + 5).map((x) => x.price_hype).sort((a, b) => a - b); const nm = w[Math.floor(w.length / 2)]; const p = o[i].price_hype; if (p > nm / 50 && p < nm * 50) keep.push(o[i]); } if (keep.length) raw = keep; }
+  // drop broken prices (dust trades 50x away from the median)
+  if (raw.length >= 5) { const med = [...raw].map((x) => x.price_hype).sort((a, b) => a - b)[Math.floor(raw.length / 2)]; raw = raw.filter((x) => x.price_hype > med / 50 && x.price_hype < med * 50); }
   const k = hypeUsd * cmul();
   const pts = raw.map((x) => ({ t: Date.parse(x.at), p: x.price_hype * k, v: x.hype || 0 })).sort((a, b) => a.t - b.t);
   const bucket = tf * 60e3; const m = new Map();
@@ -603,7 +597,7 @@ $("tf").addEventListener("click", (e) => { const b = e.target.closest("button");
 
 $("ctabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("ctabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ["holders", "bots", "creator", "trades"].forEach((v) => ($("cv-" + v).hidden = v !== b.dataset.c)); if (b.dataset.c === "holders") bmDraw(); if (b.dataset.c === "trades") drawFull(); });
 /* ---------- full trades table on the coin page (filter, sort, 24h / 7d window, load older) ---------- */
-let tFilt = "all", tSort = "new", tWin = "all", tBusy = false, tShown = 5;
+let tFilt = "all", tSort = "new", tWin = "all", tBusy = false, tShown = 40;
 const tKey = (x) => `${x.tx || ""}|${x.at}|${x.side}|${x.hype}`;
 async function olderTrades(until) {
   if (tBusy || !cur) return; tBusy = true; const t = cur; const seen = new Set(trades.map(tKey));
@@ -626,73 +620,12 @@ function drawFull() {
     <div class="pnlsort" id="tf-s">${chip("s", "new", "Latest", tSort)}${chip("s", "big", "Biggest", tSort)}<span class="tsp"></span>${chip("w", "24h", "24h", tWin)}${chip("w", "7d", "7d", tWin)}${chip("w", "all", "All loaded", tWin)}</div>
     <div class="tr2 th"><span>Age</span><span>Type</span><span>Value</span><span>Price</span><span>Trader</span><span></span></div>` +
     (rows.slice(0, tShown).map(row).join("") || `<div class="empty">${tBusy ? "Loading…" : "No trades in this view"}</div>`) +
-    (rows.length > tShown ? `<button class="more" id="tf-more">Load more</button>` : "") +
+    (rows.length > tShown ? `<button class="more" id="tf-more">Show more</button>` : "") +
     `<button class="more" id="tf-old"${tBusy || trades.length >= 2400 ? " disabled" : ""}>${tBusy ? "Loading…" : trades.length >= 2400 ? "Showing the last 2,400 trades" : `Load older trades · ${trades.length} loaded, back ${span < 1 ? Math.max(1, Math.round(span * 24)) + "h" : span.toFixed(1) + "d"}`}</button>`;
   const bind = (id, fn) => { const e = $(id); if (e) e.onclick = (ev) => { const b = ev.target.closest("button"); if (b) fn(b); }; };
-  bind("tf-f", (b) => { tFilt = b.dataset.f; tShown = 5; drawFull(); });
-  bind("tf-s", (b) => { if (b.dataset.s) { tSort = b.dataset.s; } else { tWin = b.dataset.w; if (tWin === "7d") olderTrades(now - 7 * 86400e3); } tShown = 5; drawFull(); });
-  const m = $("tf-more"); if (m) m.onclick = () => { tShown += 20; drawFull(); }; const o = $("tf-old"); if (o) o.onclick = () => olderTrades(0);
-}
-
-/* Activity: transactions, volume and wallets, buys vs sells (DexScreener-style) */
-function drawAct() {
-  const el = $("act"); if (!el || !cur) return; const t = cur; const k = hypeUsd || 0; const now = Date.now();
-  const rows = trades.filter((x) => Date.parse(x.at) >= now - 86400e3); if (!rows.length && !(t.buys24 || t.sells24)) { el.hidden = true; return; }
-  const trunc = trades.length >= 400 && Date.parse(trades[trades.length - 1].at) > now - 86400e3;
-  const b = (t.buys24 ?? rows.filter((x) => x.side === "buy").length) || 0, s = (t.sells24 ?? rows.filter((x) => x.side === "sell").length) || 0;
-  const bv = rows.filter((x) => x.side === "buy").reduce((m, x) => m + (x.hype || 0), 0) * k, sv = rows.filter((x) => x.side === "sell").reduce((m, x) => m + (x.hype || 0), 0) * k;
-  const bw = new Set(rows.filter((x) => x.side === "buy").map((x) => x.trader)).size, sw = new Set(rows.filter((x) => x.side === "sell").map((x) => x.trader)).size;
-  const bar = (l, r) => { const p = l + r > 0 ? Math.round((l / (l + r)) * 100) : 50; return `<span class="ab"><i style="width:${p}%"></i></span>`; };
-  const cell = (name, total, l, r, lt, rt) => `<div><small>${name}</small><b>${total}</b>${bar(l, r)}<span class="al"><em>${lt}</em><em>${rt}</em></span></div>`;
-  el.hidden = false;
-  el.innerHTML = cell("Txns 24h", num(b + s), b, s, `Buys ${num(b)}`, `${num(s)} Sells`) + cell(trunc ? "Volume · latest" : "Volume 24h", usd(bv + sv), bv, sv, `Buy ${usd(bv)}`, `${usd(sv)} Sell`) + cell("Wallets", num(new Set(rows.map((x) => x.trader)).size), bw, sw, `Buyers ${num(bw)}`, `${num(sw)} Sellers`);
-}
-/* ---------- coin page extras: live flow over the chart, whale card, "Can you sell it?", pair info ---------- */
-let flowAt = null;
-function drawFlow() {
-  const el = $("lflow"); if (!el || !cur) return; const k = hypeUsd || 0; const last = trades.slice(0, 5);
-  const fresh = last[0]?.at && flowAt && last[0].at !== flowAt; flowAt = last[0]?.at || flowAt;
-  el.innerHTML = last.map((x, i) => `<div class="lf ${x.side === "buy" ? "b" : "s"}${i === 0 && fresh ? " nw" : ""}" style="--o:${[1, .8, .6, .42, .28][i]};--sc:${[1, .97, .94, .91, .88][i]}"><span>${x.side === "buy" ? "BUY" : "SELL"}</span><b>${usd((x.hype || 0) * k)}</b></div>`).join("");
-}
-/* big trades from every coin: one shared query (same web address for every visitor for 10 s, so it costs the database one read, not one each) */
-let whaleSeen = null, whaleQ = [], whaleOn = false;
-async function whalePoll() {
-  if (document.hidden || !cur || $("coin").hidden || !hypeUsd) return;
-  const min = Math.max(5, Math.ceil(5000 / hypeUsd / 5) * 5); const since = new Date(Math.floor((Date.now() - 180e3) / 10e3) * 10e3).toISOString();
-  let r; try { r = await rest(`ely_trades?select=at,side,hype,token,trader,tx&hype=gte.${min}&at=gte.${since}&order=at.desc&limit=10`); } catch { return; }
-  if (!Array.isArray(r)) return; const key = (x) => `${x.tx || ""}|${x.at}|${x.trader}`;
-  if (!whaleSeen) { whaleSeen = new Set(r.map(key)); return; }
-  for (const x of r.reverse()) { const id = key(x); if (whaleSeen.has(id)) continue; whaleSeen.add(id); if (Date.now() - Date.parse(x.at) < 90e3 && byAddr.get((x.token || "").toLowerCase())) whaleQ.push(x); }
-  if (whaleQ.length > 3) whaleQ = whaleQ.slice(-3); whaleNext();
-}
-function whaleNext() {
-  if (whaleOn || !whaleQ.length) return; const x = whaleQ.shift(); const t = byAddr.get((x.token || "").toLowerCase()); const el = $("whale"); if (!t || !el || $("coin").hidden) return;
-  whaleOn = true; el.className = `whale ${x.side === "buy" ? "b" : "s"}`; el.href = `#coin=${t.address}`; el.innerHTML = `🐋 ${x.side === "buy" ? "BUY" : "SELL"} ${usd((x.hype || 0) * hypeUsd)} <small>· ${esc(t.symbol)}</small>`; el.hidden = false; void el.offsetWidth; el.classList.add("show");
-  setTimeout(() => { el.classList.remove("show"); setTimeout(() => { el.hidden = true; whaleOn = false; whaleNext(); }, 400); }, 4000);
-}
-setInterval(whalePoll, 10000); setTimeout(whalePoll, 2500);
-
-/* "Can you sell it?": an estimate from the pool's share of the supply (a constant-product pool). Market cap is the last price, not what you can sell for. */
-function drawSellChk(t, rows) {
-  const host = $("sellchk"); if (!host || cur !== t) return; const sup = Number(t.supply || 0); const mc = mcUsd(t);
-  const poolA = new Set([t.pool, t.manager].filter(Boolean).map((s) => s.toLowerCase()));
-  const pr = rows.find((r) => poolA.has((r.holder || "").toLowerCase())); if (!pr || !(sup > 0) || !(mc > 0)) { host.hidden = true; return; }
-  const ps = Number(pr.amount) / sup; if (!(ps > 0)) { host.hidden = true; return; }
-  const liq = ps * mc; const ratio = ps * 100;
-  const holders = rows.filter((r) => Number(r.amount) > 0 && !poolA.has((r.holder || "").toLowerCase())).map((r) => Number(r.amount) / sup);
-  const drop = (h) => Math.round((1 - 1 / (1 + h / ps) ** 2) * 100);
-  const lvl = ratio < 5 ? ["hard", "Hard to sell", "Big sellers will crash the price."] : ratio < 15 ? ["care", "Careful", "A big seller can move the price a lot."] : ["easy", "Easy to sell", "The pool is deep enough for normal sales."];
-  const pick = [[1, "Biggest"], [5, "5th biggest"], [20, "20th biggest"]].filter(([n]) => holders.length >= n).map(([n, l]) => [l, drop(holders[n - 1])]);
-  host.hidden = false; host.className = `sellchk ${lvl[0]}`;
-  host.innerHTML = `<details><summary><span class="sc-t"><b>Can you sell it?</b><i class="sc-tag">${lvl[1]}</i></span><span class="sc-p">Pool is about <b>${usd(liq)}</b> for a ${usd(mc)} coin. ${lvl[2]}</span><span class="sc-m">Details ▾</span></summary>
-    <div class="sc-g"><div><small>Most you can sell in total</small><b>~${usd(liq)}</b></div><div><small>Pool vs market cap</small><b>${ratio.toFixed(ratio < 10 ? 1 : 0)}%</b></div></div>
-    ${pick.length ? `<p class="sc-h">If one big holder sells everything, the price drops:</p><div class="sc-i">${pick.map(([l, d]) => `<div class="${d >= 60 ? "r" : d >= 30 ? "o" : "y"}"><small>${l}</small><b>-${d}%</b></div>`).join("")}</div>` : ""}
-    <p class="sc-n">Estimate from pool size and holder balances.</p></details>`;
-}
-function drawPairRows(t) {
-  const host = $("pairrows"); if (!host) return; const ex = (a) => C.explorer ? `<a href="${C.explorer}/address/${a}" target="_blank" rel="noopener">Explorer ↗</a>` : "";
-  const row = (l, a) => a ? `<div><span>${l}</span><span class="m cpy" data-copy="${a}" title="Copy">${short(a)} ⧉</span>${ex(a)}</div>` : "";
-  host.innerHTML = row("Pair", t.pool || t.manager) + row("Token", t.address) + row("Creator", t.creator);
+  bind("tf-f", (b) => { tFilt = b.dataset.f; tShown = 40; drawFull(); });
+  bind("tf-s", (b) => { if (b.dataset.s) { tSort = b.dataset.s; } else { tWin = b.dataset.w; if (tWin === "7d") olderTrades(now - 7 * 86400e3); } tShown = 40; drawFull(); });
+  const m = $("tf-more"); if (m) m.onclick = () => { tShown += 60; drawFull(); }; const o = $("tf-old"); if (o) o.onclick = () => olderTrades(0);
 }
 /* ---------- bubble map (reusable) ---------- */
 const PAL = ["#F06EAA", "#8F7BEF", "#F5B53F", "#3DDC97", "#FF7A59", "#4CC9FF", "#FF5C5C", "#7CF2E6"];
@@ -938,7 +871,6 @@ async function trade(t, s, amt) {
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
     if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
-    try { fetch(`${C.api}/rpc/es_swap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_tx: hash, p_wallet: account }), keepalive: true }).catch(() => {}); } catch {}
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
@@ -1271,17 +1203,13 @@ function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a)
 let bannerI = 0, bannerT = 0; const IMG_OK = new Set(), IMG_TRY = new Set();
 /* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
 const ARK_BANNER = `<a class="ark" href="https://arkhampad.com" target="_blank" rel="noopener sponsored nofollow"><img class="am" src="/assets/ark-mark.png" alt="" width="56" height="56"><span class="at"><small>ARKHAMPAD · ELYSIUM LAUNCHPAD</small><b>Launch a coin. Pass <em>$25K</em>.</b><span class="as">Creators earn up to <u>60%</u> of every trade fee</span><i class="bar"><s></s></i></span><span class="ab">Launch →</span></a>`;
-/* house banner that invites projects to advertise; drawn in code, shares the slot between the paid banners and the launchpad banner */
-const PROMO_BANNER = `<a class="yp" href="#promote"><img class="ym" src="/assets/mark.svg" alt="" width="56" height="56"><span class="at"><small>YOUR PROJECT HERE</small><b>Put your coin or launchpad in front of every trader.</b><span class="as">Banners, boosts and verified profiles, from <u>$49</u></span></span><span class="ab">Promote →</span></a>`;
-try { if (!document.getElementById("ypb-css")) { const st = document.createElement("style"); st.id = "ypb-css"; st.textContent = `.pbanner.ypb{border-color:color-mix(in srgb,#9B5CFF 40%,var(--line))}.pbanner .yp{display:flex;align-items:center;gap:14px;padding:12px 16px;text-decoration:none;color:#fff;background:linear-gradient(100deg,#2a1450,#1b1d52 55%,#143a5c)}.pbanner .yp .ym{width:56px;height:56px;border-radius:14px;flex:none;background:rgba(255,255,255,.08);padding:8px}.pbanner .yp .at{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pbanner .yp small{font:700 9.5px var(--f);letter-spacing:.12em;color:#C9A9FF}.pbanner .yp b{font:800 18px/1.2 var(--f);color:#fff}.pbanner .yp .as{font:500 12.5px var(--f);color:#C3CCE8}.pbanner .yp .as u{text-decoration:none;color:#7FE3FF;font-weight:800}.pbanner .yp .ab{flex:none;background:linear-gradient(90deg,#B77CFF,#5CC8FF);color:#120A26;font:800 13.5px var(--f);padding:9px 14px;border-radius:999px}@media (max-width:560px){.pbanner .yp{gap:10px;padding:10px 12px}.pbanner .yp .ym{width:44px;height:44px;border-radius:11px;padding:6px}.pbanner .yp b{font-size:13.5px}.pbanner .yp .as{font-size:11.5px}.pbanner .yp .ab{padding:7px 10px;font-size:12px}.pbanner .yp small{font-size:8.5px}}`; document.head.appendChild(st); } } catch {}
 function renderBanner() {
   const el = $("pbanner"); if (!el) return;
-  const list = () => [...BANNERS.filter((b) => !/arkhampad\.com/i.test(b.url || "")), { promo: true }, { ark: true }];
+  const list = () => [...BANNERS.filter((b) => !/arkhampad\.com/i.test(b.url || "")), { ark: true }];
   /* a paid banner is only shown once its picture is loaded; until then our own banner fills the slot, so the slot is never an empty grey box (slow phones) */
   for (const b of BANNERS) if (b.image && !IMG_OK.has(b.image) && !IMG_TRY.has(b.image)) { IMG_TRY.add(b.image); const im = new Image(); im.onload = () => { IMG_OK.add(b.image); const e2 = $("pbanner"); if (e2) { e2.dataset.k = ""; renderBanner(); } }; im.src = b.image; }
   const show = () => {
-    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ark || c.promo || IMG_OK.has(c.image)) b = c; } b = b || { ark: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
-    if (b.promo) { el.className = "pbanner ypb in"; el.innerHTML = PROMO_BANNER; return; }
+    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ark || IMG_OK.has(c.image)) b = c; } b = b || { ark: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
     if (b.ark) { el.className = "pbanner arkb in"; el.innerHTML = ARK_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`; return; }
     el.className = "pbanner in";
     el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
@@ -1305,7 +1233,7 @@ function renderPromote(v) {
 function drawPromoForm() {
   const plans = PLAN_LIST.filter((p) => p[1] === prKind); const plan = PLAN_LIST.find((p) => p[0] === prPlan) || plans[0]; prPlan = plan[0];
   const coinBox = prKind === "banner" ? "" : `<label class="pf-l">Your coin<div class="pf-coin">${prCoin ? `<span class="pf-sel">${avatar(prCoin)}<b>${esc(prCoin.symbol)}</b><small>${esc(padName(prCoin))} · ${short(prCoin.address)}</small><button type="button" data-clear aria-label="Change coin">✕</button></span>` : `<input id="pf-q" placeholder="Paste the contract address or type the ticker" autocomplete="off" spellcheck="false"><div class="pf-hits" id="pf-hits"></div>`}</div></label>`;
-  const fields = prKind === "profile" ? `<div class="pf-g"><label class="pf-l">Logo image link<input name="logo" placeholder="https://…/logo.png"></label><label class="pf-l">Website<input name="website" placeholder="https://"></label><label class="pf-l">X (Twitter)<input name="x" placeholder="https://x.com/…"></label><label class="pf-l">Telegram<input name="telegram" placeholder="https://t.me/…"></label></div><label class="pf-l">Banner image link <small>(wide, about 3:1, shown above your chart)</small><input name="banner" placeholder="https://…/banner.png"></label><label class="pf-l">About your coin <small>(280 characters)</small><textarea name="about" maxlength="280" rows="3" placeholder="What is it, why should people care?"></textarea></label>`
+  const fields = prKind === "profile" ? `<div class="pf-g"><label class="pf-l">Logo image link<input name="logo" placeholder="https://…/logo.png"></label><label class="pf-l">Website<input name="website" placeholder="https://"></label><label class="pf-l">X (Twitter)<input name="x" placeholder="https://x.com/…"></label><label class="pf-l">Telegram<input name="telegram" placeholder="https://t.me/…"></label></div><label class="pf-l">About your coin <small>(280 characters)</small><textarea name="about" maxlength="280" rows="3" placeholder="What is it, why should people care?"></textarea></label>`
     : prKind === "banner" ? `<div class="pf-g"><label class="pf-l">Banner image link <small>(1200 × 200 px)</small><input name="image" placeholder="https://…/banner.png"></label><label class="pf-l">Where it links to<input name="url" placeholder="https://"></label></div><label class="pf-l">Short title<input name="title" maxlength="60" placeholder="e.g. Launch on our pad, 0% fees this week"></label><div class="pf-prev" id="pf-prev" hidden></div>` : "";
   const hype = hypeUsd ? (plan[2] / hypeUsd) * 1.01 : 0;
   $("pr-form").innerHTML = `<form id="pf">${coinBox}${plans.length > 1 ? `<div class="pf-plans">${plans.map((p) => `<button type="button" class="pf-p${p[0] === prPlan ? " on" : ""}" data-plan="${p[0]}"><b>${p[3]}</b><span>$${p[2]}</span>${p[4] ? `<em>${p[4]}</em>` : ""}</button>`).join("")}</div>` : ""}${fields}
@@ -1330,7 +1258,7 @@ $("pr-form").addEventListener("submit", async (e) => {
   e.preventDefault(); const go = $("pf-go"); if (!C.payTo) return;
   const plan = PLAN_LIST.find((p) => p[0] === prPlan); if (prKind !== "banner" && !prCoin) return toast("Pick your coin first.");
   const data = {}; $("pf").querySelectorAll("input[name], textarea[name]").forEach((i) => (data[i.name] = i.value.trim()));
-  for (const k of ["logo", "website", "x", "telegram", "banner", "image", "url"]) if (data[k] && !/^https:\/\//i.test(data[k])) return toast(`The ${k} link must start with https://`);
+  for (const k of ["logo", "website", "x", "telegram", "image", "url"]) if (data[k] && !/^https:\/\//i.test(data[k])) return toast(`The ${k} link must start with https://`);
   if (prKind === "banner" && (!data.image || !data.url)) return toast("Add the banner image link and where it should link to.");
   try {
     go.disabled = true; go.textContent = "Confirm in your wallet…";
