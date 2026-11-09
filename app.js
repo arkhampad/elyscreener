@@ -230,7 +230,7 @@ $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });
 /* ---------- pad ---------- */
 let curPad = null, sortBy = "vol", shown = 25;
 /* pinned: these coins stay first in every list until the date below, ahead of paid boosts */
-const PIN_FIRST = new Set(["0x496f1dbbd5a31f160b886c6e00ec10721851d9d8"]); // $ELYAI
+const PIN_FIRST = new Set([]); // no coin pinned first right now (old $ELYAI 0x496f…d9d8 released Nov 9)
 const PIN_UNTIL = Date.parse("2026-11-13T23:59:59Z");
 const pinned = (t) => Date.now() < PIN_UNTIL && PIN_FIRST.has((t.address || "").toLowerCase());
 /* sponsored launchpad: shown first in the pad lists with a verified tick and an Ad label */
