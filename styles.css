@@ -1331,3 +1331,5 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .lc-g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
 .lc-earn h2{line-height:1.25}
 .lc-earn .lc-hint b{color:var(--fg,inherit)}
+.nav a.navl:hover,.nav a.navl.on{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent!important}
+.lc-earn h2{text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);font-weight:800;display:block}

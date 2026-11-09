@@ -105,7 +105,7 @@ function build() {
     </details>
   </section>
   <section class="lc-card lc-earn">
-    <h2>Earn up to <span class="lc-g">60%</span> of every trade fee</h2>
+    <h2><span>Earn up to <span class="lc-g">60%</span> of every trade fee</span></h2>
     <div class="lc-steps"><div><b>20%</b><small>to start</small></div><i>→</i><div><b>50%</b><small>above $20K</small></div><i>→</i><div><b>60%</b><small>above $40K</small></div></div>
     <p class="lc-hint">Keep your coin above <b>$20K</b> market cap for 1 hour and your share jumps to <b>50%</b>. Reach <b>$40K</b> and it becomes <b>60%</b>. Paid to your wallet automatically, nothing to claim.</p>
   </section>
