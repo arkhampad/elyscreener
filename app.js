@@ -974,7 +974,7 @@ function route() {
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
-  else if (view === "launch") import("/launch.js?v=1").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payPlan, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
+  else if (view === "launch") import("/launch.js?v=3").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
   else if (view === "coins") { cShown = 50; renderCoins(); }
@@ -1342,16 +1342,21 @@ $("pr-form").addEventListener("submit", async (e) => {
   } catch (err) { go.disabled = false; go.textContent = "Pay & go live"; if (!/rejected|denied/i.test(String(err?.message))) toast(esc(err?.shortMessage || err?.message || "Payment failed")); }
 });
 
-/* the launch page: pay one promotion in HYPE and register the order (same checks as the Promote page: the payment is verified on-chain) */
-async function payPlan(planId, coin, data) {
+/* the launch page: a promotion is paid in HYPE first (payHash), then registered for the new coin (submitOrder). The payment is verified on-chain like on the Promote page */
+async function payHash(planId) {
   const plan = PLAN_LIST.find((p) => p[0] === planId); if (!plan || !C.payTo) throw new Error("Payments open soon.");
   if (!account && !(await connect())) throw new Error("Connect a wallet to pay.");
   await ensureChain(); if (!hypeUsd) throw new Error("HYPE price not loaded yet, try again in a moment.");
   const wei = BigInt(Math.ceil((plan[2] / hypeUsd) * 1.01 * 1e6)) * 10n ** 12n;
-  const hash = await send({ to: getAddress(C.payTo), value: wei });
-  const r = await fetch(`${C.api}/rpc/es_order_submit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_plan: plan[0], p_token: coin.toLowerCase(), p_asset: "HYPE", p_payer: account, p_tx: hash, p_data: data || {} }) });
-  if (!r.ok) throw new Error("Payment went through but the order didn't save. Message @elyscreener with this tx: " + hash);
-  return hash;
+  return await send({ to: getAddress(C.payTo), value: wei });
+}
+async function submitOrder(planId, coin, hash, data) {
+  const plan = PLAN_LIST.find((p) => p[0] === planId);
+  for (let i = 0; i < 3; i++) {
+    const r = await fetch(`${C.api}/rpc/es_order_submit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_plan: plan[0], p_token: coin.toLowerCase(), p_asset: "HYPE", p_payer: account, p_tx: hash, p_data: data || {} }) }).catch(() => null);
+    if (r?.ok) return hash; await new Promise((x) => setTimeout(x, 1500));
+  }
+  throw new Error("Payment went through but the order didn't save. Message @elyscreener with this tx: " + hash);
 }
 /* a coin launched here shows up at once, before the index has seen it */
 function addToken(t) {

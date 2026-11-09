@@ -1322,3 +1322,8 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .tabbar a.tl{color:var(--pink)}.tabbar a.tl svg{stroke:var(--pink)}
 .navl{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:800}
 @media (max-width:760px){.tabbar.l7{grid-template-columns:repeat(7,1fr)}.tabbar.l7 a{font-size:9.5px}.tabbar.l7 a svg{width:20px;height:20px}.tabbar.l7 .lf{display:none}.tabbar.l7 .ls{display:inline}.tabbar a span{white-space:nowrap}}
+.lc-sum .lc-tot{flex:1 0 100%;display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:6px;color:var(--ink);font-weight:600}
+.lc-sum .lc-tot b{font-size:15px}
+.lc-up{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;border:1.5px dashed var(--line2);border-radius:12px;background:var(--bg2);color:var(--mut);cursor:pointer;overflow:hidden;text-align:center;padding:8px;-webkit-tap-highlight-color:transparent}
+.lc-up b{font-size:18px;color:var(--ink)}.lc-up span{font-weight:700;color:var(--ink);font-size:14px}.lc-up small{font-size:12px}
+.lc-up img{display:block;width:100%;height:auto;aspect-ratio:6/1;object-fit:cover;border-radius:8px}

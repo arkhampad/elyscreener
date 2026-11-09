@@ -15,7 +15,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let H = null, launcher = "", built = false, busy = "";
-const S = { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", usd: 5, tick: false, boost: "", banner: false, bimg: "", burl: "" };
+const S = { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", usd: 5, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} };
 
 /* ---------- picture: small square, kept under ~7 KB because it is stored on-chain inside the coin ---------- */
 function shrink(src, size = 128) {
@@ -34,6 +34,20 @@ function shrink(src, size = 128) {
       } catch (e) { rej(e); }
     };
     img.onerror = () => rej(new Error("image"));
+    img.src = src;
+  });
+}
+/* a banner is 6:1: the picture is cropped to the middle and saved at 1200 x 200 */
+function wide(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const W = 1200, Hh = 200, cv = document.createElement("canvas"); cv.width = W; cv.height = Hh; const g = cv.getContext("2d");
+      const r = W / Hh; let sw = img.width, sh = img.width / r; if (sh > img.height) { sh = img.height; sw = sh * r; }
+      g.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, W, Hh);
+      cv.toBlob((b) => (b ? res(b) : rej(new Error("image"))), "image/webp", 0.85);
+    };
+    img.onerror = () => rej(new Error("Couldn't read that picture."));
     img.src = src;
   });
 }
@@ -70,7 +84,9 @@ function celebrate() {
 /* ---------- the page ---------- */
 const plan = (id) => (H.plans || []).find((p) => p[0] === id);
 const price = (id) => plan(id)?.[2] || 0;
-function promoUsd() { return (S.tick ? price("profile") : 0) + (S.boost ? price(S.boost) : 0) + (S.banner ? price("banner1") : 0); }
+const chosen = () => [...new Set([...(S.tick ? ["profile"] : []), ...(S.boost ? [S.boost] : []), ...(S.banner ? ["banner1"] : []), ...Object.keys(S.paid)])];
+const PNAME = { profile: "Verified tick", boost12: "Boost 12h", boost24: "Boost 24h", boost72: "Boost 3 days", banner1: "Banner" };
+function promoUsd() { return chosen().filter((id) => !S.paid[id]).reduce((a, id) => a + price(id), 0); }
 const hypeFor = (usd) => (H.hypeUsd() > 0 ? usd / H.hypeUsd() : 0);
 
 function build() {
@@ -115,14 +131,17 @@ function drawPromo() {
   <div class="lc-opt lc-boost ${S.boost ? "on" : ""}"><span class="lc-ot"><b>🚀 Boost to the top</b><small>Pinned above the trending list</small></span>
     <div class="lc-seg" id="lc-boost">${[["", "None"], ["boost12", "12h"], ["boost24", "24h"], ["boost72", "3 days"]].map(([id, l]) => `<button type="button" data-b="${id}" class="${S.boost === id ? "on" : ""}">${l}${id ? `<small>$${price(id)}</small>` : ""}${id === "boost24" ? `<i>Most popular</i>` : ""}</button>`).join("")}</div></div>
   <label class="lc-opt ${S.banner ? "on" : ""}" data-k="banner"><input type="checkbox" ${S.banner ? "checked" : ""}><span class="lc-ck"></span><span class="lc-ot"><b>🖼 Banner</b><small>24 hours on the home page</small></span><em>$${price("banner1")}</em></label>
-  <div class="lc-in" id="lc-bf" ${S.banner ? "" : "hidden"}><input id="lc-bimg" placeholder="Banner picture link (https://, 1200 × 200)" inputmode="url" autocapitalize="none" autocomplete="off" value="${esc(S.bimg)}"><p class="lc-hint">Clicking the banner opens your coin page.</p></div>`;
+  <div class="lc-in" id="lc-bf" ${S.banner ? "" : "hidden"}>
+    <label class="lc-up" id="lc-bpick"><input id="lc-bfile" type="file" accept="image/png,image/jpeg,image/webp" hidden>${S.bimg ? `<img src="${esc(S.bimg)}" alt="Banner preview">` : `<span><b>+</b> Upload your banner</span><small>Wide picture, 1200 × 200 looks best</small>`}</label>
+    <p class="lc-hint" id="lc-bmsg">Clicking the banner opens your coin page.</p></div>`;
 }
 
 function sync() {
   const usd = S.usd, h = hypeFor(usd), pu = promoUsd();
   $("lc-chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) === usd && !$("lc-cust").value));
   $("lc-buy").textContent = usd >= MIN_USD ? (h ? `$${usd} ≈ ${h < 10 ? h.toFixed(3) : h.toFixed(1)} HYPE goes into the first buy. The coins are yours.` : `Minimum $${MIN_USD}.`) : `The first buy must be at least $${MIN_USD}.`;
-  $("lc-sum").innerHTML = `<span>First buy <b>$${usd >= MIN_USD ? usd : "—"}</b></span>${pu ? `<span>Promotion <b>$${pu}</b><small>paid after launch</small></span>` : ""}`;
+  const nPay = chosen().filter((id) => !S.paid[id]).length;
+  $("lc-sum").innerHTML = `<span>First buy <b>$${usd >= MIN_USD ? usd : "—"}</b></span>${pu ? `<span>Promotion <b>$${pu}</b></span>` : ""}<span class="lc-tot">Total <b>$${(usd >= MIN_USD ? usd : 0) + pu}</b><small>${nPay + 1} wallet confirmation${nPay ? "s" : ""}</small></span>`;
   const go = $("lc-go"); go.disabled = !!busy; go.textContent = busy || (!launcher ? "Opening soon" : !H.account() ? "Connect wallet" : "Launch coin");
 }
 
@@ -146,7 +165,18 @@ function wire() {
     if (bs) { S.boost = bs.dataset.b; drawPromo(); sync(); return; }
     if (o) { e.preventDefault(); const k = o.dataset.k; if (k === "tick") S.tick = !S.tick; else S.banner = !S.banner; drawPromo(); sync(); }
   };
-  $("lc-pro").oninput = (e) => { if (e.target.id === "lc-bimg") S.bimg = e.target.value.trim(); };
+  $("lc-pro").onchange = async (e) => {
+    if (e.target.id !== "lc-bfile") return; const f = e.target.files?.[0]; if (!f) return; const m = $("lc-bmsg");
+    if (!/^image\/(png|jpe?g|webp)$/.test(f.type)) { m.textContent = "Use a PNG, JPG or WebP picture."; return; }
+    m.textContent = "Uploading…";
+    try {
+      const u = URL.createObjectURL(f); let blob;
+      try { blob = await wide(u); } finally { URL.revokeObjectURL(u); }
+      const r = await fetch("/api/banner-upload", { method: "POST", headers: { "content-type": blob.type }, body: blob }); const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.url) throw new Error(j.error || "Couldn't upload the picture. Try again.");
+      S.bimg = j.url; drawPromo(); sync();
+    } catch (err) { m.textContent = err?.message || "Couldn't upload the picture."; }
+  };
   $("lc-ai").onclick = ai; $("lc-go").onclick = go;
 }
 
@@ -185,7 +215,7 @@ async function go() {
   if (!name) return msg("Give your coin a name."); if (sym.length < 2) return msg("Add a ticker (2 to 10 letters or numbers)."); if (!desc) return msg("Add a short description."); if (!S.img) return msg("Add a picture, or tap Create with AI.");
   if (!(S.usd >= MIN_USD)) return msg(`The first buy must be at least $${MIN_USD}.`);
   for (const [k, l] of [["web", "website"], ["x", "X"], ["tg", "Telegram"]]) if (S[k] && !/^https:\/\//i.test(S[k])) return msg(`The ${l} link must start with https://`);
-  if (S.banner && !/^https:\/\//i.test(S.bimg)) return msg("Add the banner picture link (https://) or switch the banner off.");
+  if (S.banner && !/^https:\/\//i.test(S.bimg)) return msg("Upload your banner picture or switch the banner off.");
   if (!H.hypeUsd()) return msg("Loading the HYPE price. Try again in a moment.");
   busy = "Confirm in your wallet…"; sync();
   try {
@@ -193,7 +223,12 @@ async function go() {
     const fee = await H.pub.readContract({ address: launcher, abi: ABI, functionName: "launchFee" }).catch(() => 0n);
     const buyWei = BigInt(Math.ceil(hypeFor(S.usd) * 1e6)) * 10n ** 12n;
     const bal = await H.pub.getBalance({ address: H.account() });
-    if (fee + buyWei + 15n * 10n ** 15n > bal) { busy = ""; sync(); return msg("Not enough HYPE on Elysium for the first buy and the network fee. Lower the first buy, or add HYPE with the Bridge."); }
+    const toPay = chosen().filter((id) => !S.paid[id]);
+    const promoWei = toPay.reduce((a, id) => a + BigInt(Math.ceil((price(id) / H.hypeUsd()) * 1.01 * 1e6)) * 10n ** 12n, 0n);
+    if (fee + buyWei + promoWei + 15n * 10n ** 15n > bal) { busy = ""; sync(); return msg("Not enough HYPE on Elysium for the first buy, the promotion and the network fee. Lower the first buy, drop a promotion, or add HYPE with the Bridge."); }
+    // the promotions are paid first, in the same flow. If the launch is then cancelled, those payments are remembered and are not asked for again
+    for (let i = 0; i < toPay.length; i++) { busy = `Confirm payment ${i + 1} of ${toPay.length + 1}…`; sync(); S.paid[toPay[i]] = await H.payHash(toPay[i]); }
+    busy = toPay.length ? `Confirm the launch (${toPay.length + 1} of ${toPay.length + 1})…` : "Confirm in your wallet…"; sync();
     const meta = { name, symbol: sym, description: desc, image: S.img, website: S.web || undefined, twitter: S.x || undefined, telegram: S.tg || undefined, createdOn: "https://elyscreener.com" };
     const uri = `data:application/json;base64,${b64(JSON.stringify(meta))}`;
     const data = encodeFunctionData({ abi: ABI, functionName: "launch", args: [name, sym, uri, H.account(), 0n] });
@@ -208,7 +243,7 @@ async function go() {
     const smc = await H.pub.readContract({ address: launcher, abi: ABI, functionName: "startMc" }).catch(() => 0n);
     const ev = { coin: coinAddr, pool: poolAddr };
     H.addToken({ address: ev.coin.toLowerCase(), name, symbol: sym, decimals: 18, supply: (10n ** 27n).toString(), image: S.img, uri, launchpad: "ElyScreener", venue: "v3", whype: WHYPE, token_is0: ev.coin.toLowerCase() < WHYPE, pool: ev.pool.toLowerCase(), creator: H.account().toLowerCase(), created_at: new Date().toISOString(), startMc: Number(smc) / 1e18 });
-    busy = ""; sync(); H.haptic?.(true); celebrate(); const keep = { ...S }; Object.assign(S, { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", usd: 5, tick: false, boost: "", banner: false, bimg: "", burl: "" }); await finish(ev.coin, name, sym, keep);
+    busy = ""; sync(); H.haptic?.(true); celebrate(); const keep = { ...S, paid: { ...S.paid } }; Object.assign(S, { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", usd: 5, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} }); await finish(ev.coin, name, sym, keep);
   } catch (e) {
     busy = ""; sync(); const m = String(e?.message || "");
     if (/reject|denied|cancel|4001/i.test(m)) return msg("Cancelled. Nothing was sent.");
@@ -223,31 +258,27 @@ async function finish(coin, name, sym, S) {
   built = false;
   const d = $("lc-done"); $("launch").querySelector(".lc").hidden = true; d.hidden = false;
   const url = `https://elyscreener.com/#coin=${coin}`;
-  const todo = [];
-  if (S.tick) todo.push(["profile", "Verified tick", { website: S.web, x: S.x, telegram: S.tg, about: S.desc.slice(0, 280) }]);
-  if (S.boost) todo.push([S.boost, "Boost", {}]);
-  if (S.banner) todo.push(["banner1", "Banner", { image: S.bimg, url, title: `${name} is live on Elysium`.slice(0, 60) }]);
+  const data = { profile: { website: S.web, x: S.x, telegram: S.tg, about: S.desc.slice(0, 280) }, banner1: { image: S.bimg, url, title: `${name} is live on Elysium`.slice(0, 60) } };
+  const todo = Object.keys(S.paid);
   const share = `https://x.com/intent/post?text=${encodeURIComponent(`I just launched $${sym} on Elysium. Come take a look.`)}&url=${encodeURIComponent(url)}`;
-  const draw = (st) => {
+  const st = todo.map(() => "");
+  const draw = () => {
     d.innerHTML = `<div class="lc-ok"><div class="lc-badge">🎉</div><h1>${esc(name)} is live</h1><p>$${esc(sym)} is trading on Elysium right now. You hold the first buy.</p>
       <code>${esc(coin)}</code>
       <div class="lc-ca"><button type="button" id="lc-copy">Copy address</button><a href="${share}" target="_blank" rel="noopener">Share on X</a></div>
-      ${todo.length ? `<div class="lc-todo"><h2>Finish your promotion</h2>${todo.map(([id, l], i) => `<div class="lc-t ${st[i] || ""}"><span>${st[i] === "ok" ? "✓" : st[i] === "bad" ? "!" : i + 1}</span><b>${l}</b><em>$${price(id)}</em></div>`).join("")}${st.some((s) => s !== "ok") ? `<button type="button" class="lc-go" id="lc-pay">${st.some((s) => s === "bad") ? "Try again" : "Pay with HYPE"}</button>` : ""}<p class="lc-hint">Each payment is one confirmation in your wallet. You can also do this later from your coin page.</p></div>` : ""}
+      ${todo.length ? `<div class="lc-todo"><h2>Your promotion</h2>${todo.map((id, i) => `<div class="lc-t ${st[i] || ""}"><span>${st[i] === "ok" ? "✓" : st[i] === "bad" ? "!" : "…"}</span><b>${PNAME[id] || id}</b><em>${st[i] === "ok" ? "paid, going live" : st[i] === "bad" ? "not saved" : "saving"}</em></div>`).join("")}${st.some((x) => x === "bad") ? `<button type="button" class="lc-go" id="lc-retry">Try again</button>` : `<p class="lc-hint">Each one goes live as soon as the payment is confirmed on-chain, usually within a minute.</p>`}</div>` : ""}
       <a class="lc-view" href="#coin=${coin}">Open ${esc(sym)} →</a></div>`;
     $("lc-copy").onclick = () => { navigator.clipboard?.writeText(coin).then(() => ($("lc-copy").textContent = "Copied ✓")).catch(() => {}); };
-    const pay = $("lc-pay"); if (pay) pay.onclick = run;
+    const r = $("lc-retry"); if (r) r.onclick = run;
   };
-  const st = todo.map(() => ""); draw(st);
   async function run() {
-    const pay = $("lc-pay"); if (pay) pay.disabled = true;
     for (let i = 0; i < todo.length; i++) {
-      if (st[i] === "ok") continue; st[i] = "now"; draw(st); $("lc-pay") && ($("lc-pay").disabled = true);
-      try { await H.payPlan(todo[i][0], coin, todo[i][2]); st[i] = "ok"; } catch (e) { st[i] = "bad"; if (!/reject|denied|cancel|4001/i.test(String(e?.message))) H.toast(esc(e?.shortMessage || e?.message || "Payment failed")); draw(st); return; }
-      draw(st);
+      if (st[i] === "ok") continue; st[i] = ""; draw();
+      try { await H.submitOrder(todo[i], coin, S.paid[todo[i]], data[todo[i]] || {}); st[i] = "ok"; } catch { st[i] = "bad"; }
+      draw();
     }
-    draw(st); celebrate();
   }
-  if (todo.length) { await wait(900); run(); }
+  draw(); if (todo.length) run();
 }
 
 export async function open(hooks) {
