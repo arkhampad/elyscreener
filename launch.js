@@ -104,15 +104,15 @@ function build() {
       <div class="lc-in"><input id="lc-web" placeholder="Website (https://)" inputmode="url" autocapitalize="none" autocomplete="off"><input id="lc-x" placeholder="X (https://x.com/…)" inputmode="url" autocapitalize="none" autocomplete="off"><input id="lc-tg" placeholder="Telegram (https://t.me/…)" inputmode="url" autocapitalize="none" autocomplete="off"></div>
     </details>
   </section>
+  <section class="lc-card lc-earn">
+    <h2>Earn up to <span class="lc-g">60%</span> of every trade fee</h2>
+    <div class="lc-steps"><div><b>20%</b><small>to start</small></div><i>→</i><div><b>50%</b><small>above $20K</small></div><i>→</i><div><b>60%</b><small>above $40K</small></div></div>
+    <p class="lc-hint">Keep your coin above <b>$20K</b> market cap for 1 hour and your share jumps to <b>50%</b>. Reach <b>$40K</b> and it becomes <b>60%</b>. Paid to your wallet automatically, nothing to claim.</p>
+  </section>
   <section class="lc-card">
     <h2>Your first buy</h2>
     <div class="lc-chips" id="lc-chips">${CHIPS.map((v) => `<button type="button" data-v="${v}">$${v}${v === MIN_USD ? "<small>min</small>" : ""}</button>`).join("")}<label class="lc-cust"><span>$</span><input id="lc-cust" inputmode="decimal" placeholder="Other" autocomplete="off"></label></div>
     <p class="lc-hint" id="lc-buy"></p>
-  </section>
-  <section class="lc-card lc-earn">
-    <h2>You earn the trading fees</h2>
-    <div class="lc-steps"><div><b>20%</b><small>to start</small></div><i>→</i><div><b>50%</b><small>above $20K</small></div><i>→</i><div><b>60%</b><small>above $40K</small></div></div>
-    <p class="lc-hint">Paid to your wallet automatically. Nothing to claim.</p>
   </section>
   <section class="lc-card">
     <h2>Promote <small>optional</small></h2>

@@ -1327,3 +1327,7 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .lc-up{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:76px;border:1.5px dashed var(--line2);border-radius:12px;background:var(--bg2);color:var(--mut);cursor:pointer;overflow:hidden;text-align:center;padding:8px;-webkit-tap-highlight-color:transparent}
 .lc-up b{font-size:18px;color:var(--ink)}.lc-up span{font-weight:700;color:var(--ink);font-size:14px}.lc-up small{font-size:12px}
 .lc-up img{display:block;width:100%;height:auto;aspect-ratio:6/1;object-fit:cover;border-radius:8px}
+
+.lc-g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+.lc-earn h2{line-height:1.25}
+.lc-earn .lc-hint b{color:var(--fg,inherit)}
