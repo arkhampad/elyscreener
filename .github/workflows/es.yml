@@ -146,10 +146,17 @@ jobs:
           if [ ! -f "$F" ] || [ -z "$OPS_KEY" ]; then echo "Not deployed yet. Nothing to do."; exit 0; fi
           L=$(jq -r .launcher "$F")
           ME=$(cast wallet address --private-key "$OPS_KEY")
-          N=$(cast call "$L" "coinCount()(uint256)" --rpc-url "$RPC" | awk '{print $1}')
+          # the public nodes sometimes answer 429/502 when busy: try each of them, a few times, and just wait for the next run if none answers
+          RPCS="https://rpc-live.elysp.com https://rpc-live.boxa.club https://rpc.ronspad.fun https://rpc-elysium-mainnet.t.conduit.xyz"
+          pick() { for t in 1 2 3 4 5 6; do for u in $RPCS; do if cast block-number --rpc-url "$u" >/dev/null 2>&1; then echo "$u"; return 0; fi; done; sleep 10; done; return 1; }
+          RPC=$(pick) || { echo "No node answered right now. Nothing lost, the next run (10 minutes) tries again."; exit 0; }
+          echo "node: $RPC"
+          retry() { for t in 1 2 3 4 5; do if out=$("$@" 2>/dev/null); then echo "$out"; return 0; fi; sleep 6; done; return 1; }
+          N=$(retry cast call "$L" "coinCount()(uint256)" --rpc-url "$RPC" | awk '{print $1}')
+          if [ -z "$N" ]; then echo "Could not read the coin count right now. The next run tries again."; exit 0; fi
           echo "launcher $L, $N coins, keeper $ME"
           COINS=()
-          for ((i=0; i<N; i++)); do COINS+=("$(cast call "$L" "allCoins(uint256)(address)" "$i" --rpc-url "$RPC")"); done
+          for ((i=0; i<N; i++)); do c=$(retry cast call "$L" "allCoins(uint256)(address)" "$i" --rpc-url "$RPC") || { echo "node busy, next run"; exit 0; }; COINS+=("$c"); done
           B=10
           for ((s=0; s<${#COINS[@]}; s+=B)); do
             LIST="[$(IFS=,; echo "${COINS[*]:s:B}")]"
