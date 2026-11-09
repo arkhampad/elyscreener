@@ -559,8 +559,8 @@ function ensureChart() {
 }
 function buildCandles() {
   let raw = trades.filter((x) => x.price_hype > 0);
-  // drop broken prices (dust trades 50x away from the median)
-  if (raw.length >= 5) { const med = [...raw].map((x) => x.price_hype).sort((a, b) => a - b)[Math.floor(raw.length / 2)]; raw = raw.filter((x) => x.price_hype > med / 50 && x.price_hype < med * 50); }
+  // drop single broken prices (dust trades) by comparing each trade with its neighbours in time, so a coin that really pumped 100x keeps its whole chart
+  if (raw.length >= 5) { const o = [...raw].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)); const keep = []; for (let i = 0; i < o.length; i++) { const w = o.slice(Math.max(0, i - 4), i + 5).map((x) => x.price_hype).sort((a, b) => a - b); const nm = w[Math.floor(w.length / 2)]; const p = o[i].price_hype; if (p > nm / 50 && p < nm * 50) keep.push(o[i]); } if (keep.length) raw = keep; }
   const k = hypeUsd * cmul();
   const pts = raw.map((x) => ({ t: Date.parse(x.at), p: x.price_hype * k, v: x.hype || 0 })).sort((a, b) => a.t - b.t);
   const bucket = tf * 60e3; const m = new Map();
