@@ -152,7 +152,7 @@ function pads() {
   for (const p of m.values()) { p.active = p.coins; const x = TOT.get(p.name); if (x && x.total > p.coins) p.coins = x.total; }
   for (const [n, x] of TOT) if (!m.has(n)) m.set(n, { name: n, coins: x.total, active: 0, vol: 0, tx: 0, holders: 0, today: 0, top: null });
   // real launchpads first, by volume; coins that no listed pad launched go last
-  return [...m.values()].sort((a, b) => (a.name === "Other") - (b.name === "Other") || sponsored(b.name) - sponsored(a.name) || b.vol - a.vol || b.coins - a.coins);
+  return [...m.values()].sort((a, b) => (a.name === "Other") - (b.name === "Other") || padRank(b.name) - padRank(a.name) || b.vol - a.vol || b.coins - a.coins);
 }
 
 /* ---------- home ---------- */
@@ -235,7 +235,9 @@ const PIN_UNTIL = Date.parse("2026-11-13T23:59:59Z");
 const pinned = (t) => Date.now() < PIN_UNTIL && PIN_FIRST.has((t.address || "").toLowerCase());
 /* sponsored launchpad: shown first in the pad lists with a verified tick and an Ad label */
 const SPONSOR_PAD = "ArkhamPad";
-const sponsored = (name) => name === SPONSOR_PAD;
+const OWN_PAD = "ElyScreener";
+const sponsored = (name) => name === SPONSOR_PAD || name === OWN_PAD;
+const padRank = (name) => (name === OWN_PAD ? 2 : name === SPONSOR_PAD ? 1 : 0);
 const sorters = { vol: (a, b) => volUsd(b) - volUsd(a), new: (a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0), mc: (a, b) => (mcUsd(b) || 0) - (mcUsd(a) || 0), holders: (a, b) => (b.holders || 0) - (a.holders || 0), gain: (a, b) => (b.change24 ?? -1e9) - (a.change24 ?? -1e9) };
 for (const k of Object.keys(sorters)) { const f = sorters[k]; sorters[k] = (a, b) => pinned(b) - pinned(a) || f(a, b); }
 const qbHTML = (t) => `<span class="bs2"><button class="tb buy" data-tr="buy" data-a="${t.address}" ${canTrade(t) ? "" : "disabled"}>Buy</button><button class="tb sell" data-tr="sell" data-a="${t.address}" ${canTrade(t) ? "" : "disabled"}>Sell</button></span>`;
@@ -1251,7 +1253,7 @@ const mergeHouse = () => { for (const [a, d] of HOUSE_PROFILE) { if (!PROFILE.ha
 try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && Date.now() - c.at < 3 * 86400e3) { for (const [a, d] of c.profile || []) PROFILE.set(a, d); for (const [a, e] of c.boost || []) if (!e || Date.parse(e) > Date.now()) BOOST.set(a, e); BANNERS = (c.banners || []).filter((b) => !b.ends || Date.parse(b.ends) > Date.now()); } } catch {}
 mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare ? "" : `<em class="spn">Ad</em>`}` : "");
+const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare || n === OWN_PAD ? "" : `<em class="spn">Ad</em>`}` : "");
 const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => BOOST.has(t.address.toLowerCase()) || pinned(t);
 /** 2 = paid boost (has an end date), 1 = our own pinned coin (no end date), 0 = not boosted. */
