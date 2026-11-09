@@ -1204,3 +1204,19 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .br-note{font-size:12px;color:var(--dim);line-height:1.5}
 .br-help{margin-top:14px;font-size:12.5px;color:var(--mut);line-height:1.5;padding:0 4px}.br-help b{color:var(--ink)}
 @media(max-width:760px){.brw{padding-bottom:90px}.br-hero h1{font-size:23px}}
+
+/* wallet picker sheet */
+.wsheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.wsheet .wbg{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+.wsheet .wbox{position:relative;width:100%;max-width:520px;max-height:82vh;overflow:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -20px 60px rgba(0,0,0,.5);animation:wsUp .22s ease-out}
+@keyframes wsUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.wsheet .whd{display:flex;align-items:center;justify-content:space-between}
+.wsheet .whd b{font:700 17px var(--f)}
+.wsheet .wx{width:32px;height:32px;border-radius:50%;border:1px solid var(--line2);background:var(--bg3);color:var(--fg);font-size:14px;cursor:pointer}
+.wsheet .wsub{margin:6px 0 14px;font-size:13.5px;color:var(--dim);line-height:1.4}
+.wsheet .wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wsheet .wopt{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border:1px solid var(--line2);border-radius:14px;background:var(--bg3);color:var(--fg);font:600 14px var(--f);text-decoration:none;cursor:pointer;text-align:left}
+.wsheet .wopt i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:700 15px var(--f);font-style:normal;color:#fff}
+.wsheet .wopt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsheet .wcopy i{background:linear-gradient(135deg,#ff4fa3,#8b5cf6)}
+.wsheet .wnote{margin:14px 0 0;font-size:12.5px;color:var(--dim);line-height:1.4}

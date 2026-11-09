@@ -802,11 +802,39 @@ function canTrade(t) { return !!C.router && !!poolArg(t); }
 let account = null;
 const providers = []; addEventListener("eip6963:announceProvider", (e) => { if (!providers.some((p) => p.info.uuid === e.detail.info.uuid)) providers.push(e.detail); }); dispatchEvent(new Event("eip6963:requestProvider"));
 const eth = () => { const mm = providers.find((p) => /metamask/i.test(p.info.name)) || providers[0]; return mm?.provider || window.ethereum || null; };
+/* wallet picker: open this page inside a wallet app's browser */
+function walletSheet(here, full) {
+  const u = encodeURIComponent(full);
+  const W = [
+    ["MetaMask", "#f6851b", `https://metamask.app.link/dapp/${here}`],
+    ["Trust Wallet", "#3375bb", `https://link.trustwallet.com/open_url?coin_id=60&url=${u}`],
+    ["Rabby", "#7084ff", `rabby://dapp?url=${u}`],
+    ["Coinbase Wallet", "#0052ff", `https://go.cb-w.com/dapp?cb_url=${u}`],
+    ["OKX Wallet", "#111111", `okx://wallet/dapp/url?dappUrl=${u}`],
+    ["Bitget Wallet", "#00c2d4", `https://bkcode.vip?action=dapp&url=${u}`],
+    ["Phantom", "#ab9ff2", `https://phantom.app/ul/browse/${u}?ref=${encodeURIComponent(location.origin)}`],
+    ["TokenPocket", "#2980fe", `tpdapp://open?params=${encodeURIComponent(JSON.stringify({ url: full, chain: "ETH" }))}`],
+    ["imToken", "#11c4d1", `imtokenv2://navigate/DappView?url=${u}`],
+    ["Rainbow", "#ff5ca0", `https://rnbwapp.com/dapp?url=${u}`],
+    ["SafePal", "#3f7bf5", `https://link.safepal.io/open_url?url=${u}`],
+    ["Zerion", "#2962ef", `https://wallet.zerion.io/dapp?url=${u}`],
+  ];
+  document.getElementById("wsheet")?.remove();
+  const el = document.createElement("div"); el.id = "wsheet"; el.className = "wsheet";
+  el.innerHTML = `<div class="wbg" data-w="x"></div><div class="wbox" role="dialog" aria-label="Open in your wallet"><div class="whd"><b>Open in your wallet</b><button class="wx" data-w="x" aria-label="Close">✕</button></div><p class="wsub">Pick your wallet app. This page opens inside it, then tap Connect.</p><div class="wgrid">${W.map(([n, c, h]) => `<a class="wopt" href="${h}"><i style="background:${c}">${n[0]}</i><span>${n}</span></a>`).join("")}<button class="wopt wcopy" data-w="copy"><i>⧉</i><span>Copy link</span></button></div><p class="wnote">Other wallet? Tap Copy link, then paste it into your wallet's built-in browser.</p></div>`;
+  el.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-w]"); if (!b) return;
+    if (b.dataset.w === "x") { el.remove(); return; }
+    try { await navigator.clipboard.writeText(full); b.querySelector("span").textContent = "Copied"; } catch { const t = document.createElement("textarea"); t.value = full; document.body.append(t); t.select(); try { document.execCommand("copy"); b.querySelector("span").textContent = "Copied"; } catch {} t.remove(); }
+  });
+  document.body.append(el);
+}
+
 async function connect() {
   if (!eth()) {
     const mobile = /iphone|ipad|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
     const here = location.host + location.pathname + location.hash; const full = location.href;
-    if (mobile) toast(`<button class="tx" aria-label="Close">✕</button><b>Trade inside your wallet app</b><br><span style="color:var(--dim)">Tap one, this page opens in it.</span><div class="tb"><a href="https://metamask.app.link/dapp/${here}">MetaMask</a><a href="https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(full)}">Trust Wallet</a><a href="rabby://dapp?url=${encodeURIComponent(full)}">Rabby</a><a href="https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(full)}">Coinbase</a></div>`, 12000);
+    if (mobile) walletSheet(here, full);
     else toast(`No wallet found. Install <a href="https://metamask.io" target="_blank" rel="noopener">MetaMask</a> or <a href="https://rabby.io" target="_blank" rel="noopener">Rabby</a>, then reload this page.`, 9000);
     return null; }
   const [a] = await eth().request({ method: "eth_requestAccounts" }); account = getAddress(a); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); return account;
@@ -907,7 +935,7 @@ function route() {
   else if (view === "bots") renderBots();
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
-  else if (view === "bridge") import("/bridge.js?v=60").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
+  else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
   else if (view === "coins") { cShown = 50; renderCoins(); }
