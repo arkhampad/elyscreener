@@ -959,8 +959,9 @@ document.addEventListener("click", async (e) => {
 });
 
 /* ---------- routing + refresh ---------- */
+if (C.launchOpen) { $("tab-launch").hidden = false; $("nav-launch").hidden = false; $("tabbar").classList.add("l7"); }
 function route() {
-  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote", "bridge"]; let view = VIEWS.includes(k) ? k : "home";
+  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote", "bridge", "launch"]; let view = VIEWS.includes(k) ? k : "home";
   if (k === "smart" || k === "devs" || k === "whales") { wTab = k === "smart" ? (v === "board" ? "board" : "buys") : k; view = "wallets"; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.w === wTab)); }
   if (k === "new") view = "fresh";
   document.querySelectorAll("#tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === view || (a.dataset.tab === "launchpads" && view === "pad") || (a.dataset.tab === "wallets" && view === "wallet") || (a.dataset.tab === "home" && (view === "coin" || view === "coins"))));
@@ -973,6 +974,7 @@ function route() {
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
+  else if (view === "launch") import("/launch.js?v=1").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payPlan, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
   else if (view === "coins") { cShown = 50; renderCoins(); }
@@ -1244,7 +1246,7 @@ const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified laun
 const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => BOOST.has(t.address.toLowerCase()) || pinned(t);
 /** 2 = paid boost (has an end date), 1 = our own pinned coin (no end date), 0 = not boosted. */
-const boostRank = (t) => { if (pinned(t)) return 3; const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
+const boostRank = (t) => { if (pinned(t)) return 3; if (t.launchpad === "ElyScreener" && t.created_at && Date.now() - Date.parse(t.created_at) < 300000) return 2; const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
 const boostB = (t) => (isBoosted(t) ? `<em class="bst">🚀<span> Boosted</span></em>` : "");
 let promosAt = 0;
 /* every promoted coin (our pinned one, verified profiles, boosts) is always in the lists, even when it trades too little to be in the top rows we load */
@@ -1339,6 +1341,24 @@ $("pr-form").addEventListener("submit", async (e) => {
     watchOrder(hash, plan);
   } catch (err) { go.disabled = false; go.textContent = "Pay & go live"; if (!/rejected|denied/i.test(String(err?.message))) toast(esc(err?.shortMessage || err?.message || "Payment failed")); }
 });
+
+/* the launch page: pay one promotion in HYPE and register the order (same checks as the Promote page: the payment is verified on-chain) */
+async function payPlan(planId, coin, data) {
+  const plan = PLAN_LIST.find((p) => p[0] === planId); if (!plan || !C.payTo) throw new Error("Payments open soon.");
+  if (!account && !(await connect())) throw new Error("Connect a wallet to pay.");
+  await ensureChain(); if (!hypeUsd) throw new Error("HYPE price not loaded yet, try again in a moment.");
+  const wei = BigInt(Math.ceil((plan[2] / hypeUsd) * 1.01 * 1e6)) * 10n ** 12n;
+  const hash = await send({ to: getAddress(C.payTo), value: wei });
+  const r = await fetch(`${C.api}/rpc/es_order_submit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_plan: plan[0], p_token: coin.toLowerCase(), p_asset: "HYPE", p_payer: account, p_tx: hash, p_data: data || {} }) });
+  if (!r.ok) throw new Error("Payment went through but the order didn't save. Message @elyscreener with this tx: " + hash);
+  return hash;
+}
+/* a coin launched here shows up at once, before the index has seen it */
+function addToken(t) {
+  const k = t.address.toLowerCase(); const mc = t.startMc > 0 ? t.startMc : null; delete t.startMc;
+  const row = { decimals: 18, fee: 10000, tick_spacing: 200, hooks: null, manager: null, whype: null, token_is0: false, price_hype: mc ? mc / 1e9 : null, mcap_hype: mc, mcap_usd: mc && hypeUsd ? mc * hypeUsd : null, vol24_hype: 0, buys24: 0, sells24: 0, change24: 0, holders: 1, top10_pct: null, last_trade_at: null, ...t };
+  if (byAddr.has(k)) Object.assign(byAddr.get(k), row); else { tokens.unshift(row); byAddr.set(k, row); }
+}
 async function watchOrder(hash, plan) {
   const st = $("pf-st"); $("pf").hidden = true; haptic(true);
   const draw = (s, note) => (st.innerHTML = `<div class="pf-done ${s}"><span>${s === "paid" ? "🎉" : s === "rejected" ? "⚠" : "⏳"}</span><b>${s === "paid" ? "You're live!" : s === "rejected" ? "Payment not accepted" : "Checking your payment on-chain…"}</b><p>${s === "paid" ? `${esc(plan[3])} is now showing on ElyScreener.` : s === "rejected" ? esc(note || "") + ". Message @elyscreener on X with your tx and we'll sort it out." : "This usually takes under a minute. You can leave this page; it goes live by itself."}</p><code>${short(hash)}</code>${s === "paid" && prCoin ? `<a href="#coin=${prCoin.address}">See your coin →</a>` : ""}</div>`);

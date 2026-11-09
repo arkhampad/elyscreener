@@ -4,7 +4,7 @@ window.ES = {
   api: "/api",
   // Elysium mainnet
   chainId: 99901,
-  rpcs: ["https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc-live.elysp.com", "https://rpc-live.boxa.club"],
+  rpcs: ["https://rpc-live.elysp.com", "https://rpc-live.boxa.club"],
   explorer: "", // fill in when Kinetiq publishes the mainnet explorer (links appear automatically)
   // swap contract (one router, every pool)
   router: "0xB1EEcB952D4853EAFCD219c0060218EAc6F2150a",
@@ -24,6 +24,9 @@ window.ES = {
     Other:     { color: "#8A97A8", site: "" },
   },
   x: "https://x.com/elyscreener",
+  // coin launcher: its address is read from contracts/deployments/99901.json after the deploy; paste it here to be sure
+  launcher: "",
+  launchOpen: false, // true shows the Launch button in the menu and the bottom bar
   // paid promotions (profile / boost / banner): the wallet that receives USDC or HYPE. Empty = "payments open soon".
   payTo: "0x3523F40DB9428E593E10D002d4935e33F3C4E0Ab",
   slippageBps: 200, // 2%
