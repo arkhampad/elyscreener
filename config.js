@@ -21,11 +21,12 @@ window.ES = {
     PerpMe:    { color: "#7CFC3A", site: "https://perpme.fun/elysium" },
     ArkhamPad: { color: "#36E3D3", site: "https://arkhampad.com" },
     sasa:      { color: "#9B8CFF", site: "https://sasapad.fun" },
+    ElyScreener: { color: "#FF4FA3", site: "https://elyscreener.com" },
     Other:     { color: "#8A97A8", site: "" },
   },
   x: "https://x.com/elyscreener",
   // coin launcher: its address is read from contracts/deployments/99901.json after the deploy; paste it here to be sure
-  launcher: "",
+  launcher: "0x11969d62B732d7d2082Cb439Eb2723E8E68e40Fe",
   launchOpen: false, // true shows the Launch button in the menu and the bottom bar
   // paid promotions (profile / boost / banner): the wallet that receives USDC or HYPE. Empty = "payments open soon".
   payTo: "0x3523F40DB9428E593E10D002d4935e33F3C4E0Ab",
