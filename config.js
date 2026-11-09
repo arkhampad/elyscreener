@@ -27,7 +27,7 @@ window.ES = {
   x: "https://x.com/elyscreener",
   // coin launcher: its address is read from contracts/deployments/99901.json after the deploy; paste it here to be sure
   launcher: "0x11969d62B732d7d2082Cb439Eb2723E8E68e40Fe",
-  launchOpen: false, // true shows the Launch button in the menu and the bottom bar
+  launchOpen: true, // true shows the Launch button in the menu and the bottom bar
   // paid promotions (profile / boost / banner): the wallet that receives USDC or HYPE. Empty = "payments open soon".
   payTo: "0x3523F40DB9428E593E10D002d4935e33F3C4E0Ab",
   slippageBps: 200, // 2%
