@@ -50,6 +50,9 @@ function marquee(el, html, speed = 0.4) {
 
 /* ---------- data ---------- */
 let tokens = [], byAddr = new Map(), hypeUsd = 0;
+/* coins just launched here: kept until the index has them, so the coin page opens at once (and after a reload) */
+const PENDING = new Map(); try { for (const t of JSON.parse(localStorage.getItem("es_pending") || "[]")) if (Date.now() - Date.parse(t.created_at) < 3600e3) PENDING.set(t.address.toLowerCase(), t); } catch {}
+const mergePending = () => { for (const [k, t] of PENDING) { if (byAddr.has(k)) { const r = byAddr.get(k); if (r.price_hype != null || r.mcap_hype != null) { PENDING.delete(k); continue; } } else { byAddr.set(k, t); tokens.unshift(t); } } try { localStorage.setItem("es_pending", JSON.stringify([...PENDING.values()])); } catch {} };
 /**
  * Nov 6: some pads launch thousands of coins a day that nobody ever trades. Like Dexscreener, a coin older
  * than 2 hours with no trades in 24h and at most 2 holders (its creator and its pool) is left out of the
@@ -90,6 +93,7 @@ async function loadTokens() {
   tokens = all.filter((t) => !quiet(t) || pinned(t));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
   for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
+  mergePending();
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
 const CK = "es_cache_v1";
@@ -982,7 +986,7 @@ function route() {
   else if (view === "whales") loadWhales();
   else if (view === "smart" || view === "devs") loadSmart(true);
   else if (view === "promote") renderPromote(v || "");
-  else if (view === "coin") { const t = byAddr.get((v || "").toLowerCase()); if (!t) { if (tokens.length) location.hash = ""; return; } cur = t; renderCoin(); if (wantSide) { setSide(wantSide); wantSide = null; } }
+  else if (view === "coin") { let t = byAddr.get((v || "").toLowerCase()); if (!t && PENDING.has((v || "").toLowerCase())) { mergePending(); t = byAddr.get((v || "").toLowerCase()); } if (!t) { if (tokens.length) { const want = (v || "").toLowerCase(); const lst = /^0x[0-9a-f]{40}$/.test(want) ? [want, (() => { try { return getAddress(want); } catch { return want; } })()].join(",") : ""; if (lst) { rest(`ely_tokens?select=${PCOLS}&address=in.(${lst})&limit=1`).then((rows) => { const r = rows?.[0]; if (r?.symbol) { byAddr.set(want, r); tokens.push(r); route(); } else location.hash = ""; }).catch(() => (location.hash = "")); } else location.hash = ""; } return; } cur = t; renderCoin(); if (wantSide) { setSide(wantSide); wantSide = null; } }
   else renderHome();
   $("hits").hidden = true; $("q").value = ""; const top0 = () => window.scrollTo(0, 0); top0(); requestAnimationFrame(top0); setTimeout(top0, 0); setTimeout(top0, 60);
 }
@@ -1362,7 +1366,8 @@ async function submitOrder(planId, coin, hash, data) {
 function addToken(t) {
   const k = t.address.toLowerCase(); const mc = t.startMc > 0 ? t.startMc : null; delete t.startMc;
   const row = { decimals: 18, fee: 10000, tick_spacing: 200, hooks: null, manager: null, whype: null, token_is0: false, price_hype: mc ? mc / 1e9 : null, mcap_hype: mc, mcap_usd: mc && hypeUsd ? mc * hypeUsd : null, vol24_hype: 0, buys24: 0, sells24: 0, change24: 0, holders: 1, top10_pct: null, last_trade_at: null, ...t };
-  if (byAddr.has(k)) Object.assign(byAddr.get(k), row); else { tokens.unshift(row); byAddr.set(k, row); }
+  PENDING.set(k, row); if (byAddr.has(k)) Object.assign(byAddr.get(k), row); else { tokens.unshift(row); byAddr.set(k, row); }
+  try { localStorage.setItem("es_pending", JSON.stringify([...PENDING.values()])); } catch {}
 }
 async function watchOrder(hash, plan) {
   const st = $("pf-st"); $("pf").hidden = true; haptic(true);
