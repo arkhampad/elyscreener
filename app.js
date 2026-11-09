@@ -1248,7 +1248,7 @@ $("ask-btn").addEventListener("click", aiOpen);
 const PROFILE = new Map(), BOOST = new Map(); let BANNERS = [], PLANS = [];
 /* promotions survive a database hiccup: the last good copy is kept in this browser, and our own pinned coin always has its profile */
 const PROMO_CK = "es_promos_v1";
-const HOUSE_PROFILE = new Map([[["0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e", { logo: "https://arkhampad.com/icon-512.png", website: "https://arkhampad.com", x: "https://x.com/arkhampad", about: "Arkham is Elysium's launchpad. Launch a coin in one transaction, trade it live, and see what the dev is doing before you buy." }], "0x0ef67ef106ae33bf670671197512014fe229bf97", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
+const HOUSE_PROFILE = new Map([["0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e", { logo: "https://arkhampad.com/icon-512.png", website: "https://arkhampad.com", x: "https://x.com/arkhampad", about: "Arkham is Elysium's launchpad. Launch a coin in one transaction, trade it live, and see what the dev is doing before you buy." }], ["0x0ef67ef106ae33bf670671197512014fe229bf97", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
 const mergeHouse = () => { for (const [a, d] of HOUSE_PROFILE) { if (!PROFILE.has(a)) PROFILE.set(a, d); if (!BOOST.has(a)) BOOST.set(a, null); } };
 try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && Date.now() - c.at < 3 * 86400e3) { for (const [a, d] of c.profile || []) PROFILE.set(a, d); for (const [a, e] of c.boost || []) if (!e || Date.parse(e) > Date.now()) BOOST.set(a, e); BANNERS = (c.banners || []).filter((b) => !b.ends || Date.parse(b.ends) > Date.now()); } } catch {}
 mergeHouse();
@@ -1281,15 +1281,16 @@ async function loadPromos() {
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
 let bannerI = 0, bannerT = 0; const IMG_OK = new Set(), IMG_TRY = new Set();
 /* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
+const ARK_COIN = `<a class="ark" href="#coin=0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e"><img class="am" src="/assets/ark-mark.png" alt="" width="56" height="56"><span class="at"><small>OFFICIAL ARKHAMPAD COIN</small><b>$ARKHAM is <em>live</em> on Elysium</b><span class="as">Chart, holders and every trade, live</span><i class="bar"><s></s></i></span><span class="ab">Buy $ARKHAM →</span></a>`;
 const ARK_BANNER = `<a class="ark" href="https://arkhampad.com" target="_blank" rel="noopener sponsored nofollow"><img class="am" src="/assets/ark-mark.png" alt="" width="56" height="56"><span class="at"><small>ARKHAMPAD · ELYSIUM LAUNCHPAD</small><b>Launch a coin. Pass <em>$25K</em>.</b><span class="as">Creators earn up to <u>60%</u> of every trade fee</span><i class="bar"><s></s></i></span><span class="ab">Launch →</span></a>`;
 function renderBanner() {
   const el = $("pbanner"); if (!el) return;
-  const list = () => [...BANNERS.filter((b) => !/arkhampad\.com/i.test(b.url || "")), { ark: true }];
+  const list = () => [{ arkc: true }, ...BANNERS.filter((b) => !/arkhampad\.com|elyai/i.test((b.url || "") + " " + (b.title || ""))), { ark: true }];
   /* a paid banner is only shown once its picture is loaded; until then our own banner fills the slot, so the slot is never an empty grey box (slow phones) */
   for (const b of BANNERS) if (b.image && !IMG_OK.has(b.image) && !IMG_TRY.has(b.image)) { IMG_TRY.add(b.image); const im = new Image(); im.onload = () => { IMG_OK.add(b.image); const e2 = $("pbanner"); if (e2) { e2.dataset.k = ""; renderBanner(); } }; im.src = b.image; }
   const show = () => {
-    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ark || IMG_OK.has(c.image)) b = c; } b = b || { ark: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
-    if (b.ark) { el.className = "pbanner arkb in"; el.innerHTML = ARK_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`; return; }
+    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ark || c.arkc || IMG_OK.has(c.image)) b = c; } b = b || { ark: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    if (b.ark || b.arkc) { el.className = "pbanner arkb in"; el.innerHTML = (b.arkc ? ARK_COIN : ARK_BANNER) + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`; return; }
     el.className = "pbanner in";
     el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
   };
