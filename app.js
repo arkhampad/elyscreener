@@ -230,7 +230,7 @@ $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });
 /* ---------- pad ---------- */
 let curPad = null, sortBy = "vol", shown = 25;
 /* pinned: these coins stay first in every list until the date below, ahead of paid boosts */
-const PIN_FIRST = new Set([]); // no coin pinned first right now (old $ELYAI 0x496f…d9d8 released Nov 9)
+const PIN_FIRST = new Set(["0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e"]); // $ARKHAM (ArkhamPad's own coin)
 const PIN_UNTIL = Date.parse("2026-11-13T23:59:59Z");
 const pinned = (t) => Date.now() < PIN_UNTIL && PIN_FIRST.has((t.address || "").toLowerCase());
 /* sponsored launchpad: shown first in the pad lists with a verified tick and an Ad label */
@@ -1248,7 +1248,7 @@ $("ask-btn").addEventListener("click", aiOpen);
 const PROFILE = new Map(), BOOST = new Map(); let BANNERS = [], PLANS = [];
 /* promotions survive a database hiccup: the last good copy is kept in this browser, and our own pinned coin always has its profile */
 const PROMO_CK = "es_promos_v1";
-const HOUSE_PROFILE = new Map([["0x496f1dbbd5a31f160b886c6e00ec10721851d9d8", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
+const HOUSE_PROFILE = new Map([[["0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e", { logo: "https://arkhampad.com/icon-512.png", website: "https://arkhampad.com", about: "Arkham is Elysium's launchpad. Launch a coin in one transaction, trade it live, and see what the dev is doing before you buy." }], "0x0ef67ef106ae33bf670671197512014fe229bf97", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
 const mergeHouse = () => { for (const [a, d] of HOUSE_PROFILE) { if (!PROFILE.has(a)) PROFILE.set(a, d); if (!BOOST.has(a)) BOOST.set(a, null); } };
 try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && Date.now() - c.at < 3 * 86400e3) { for (const [a, d] of c.profile || []) PROFILE.set(a, d); for (const [a, e] of c.boost || []) if (!e || Date.parse(e) > Date.now()) BOOST.set(a, e); BANNERS = (c.banners || []).filter((b) => !b.ends || Date.parse(b.ends) > Date.now()); } } catch {}
 mergeHouse();
