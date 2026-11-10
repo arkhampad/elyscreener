@@ -9,6 +9,8 @@ window.ES = {
   // swap contract (one router, every pool)
   router: "0xB1EEcB952D4853EAFCD219c0060218EAc6F2150a",
   // coins paired with these tokens (not HYPE) cannot be bought with HYPE in one step
+  // real coins whose names get copied: any other coin with the same symbol is hidden from the lists
+  official: { KNTQ: "0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0" },
   tokenQuotes: ["0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0"],
   // launchpads: colour + website. Any pad not listed still shows, with a generated colour.
   pads: {

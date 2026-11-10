@@ -90,7 +90,8 @@ async function loadTokens() {
   if (first[3].length === 1000) for (let i = 0; i < 4; i++) { const page = await pg(off); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
   const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
-  tokens = all.filter((t) => !quiet(t) || pinned(t));
+  const copies = copycats(all);
+  tokens = all.filter((t) => (!quiet(t) || pinned(t)) && !copies.has(t.address.toLowerCase()));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
   for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
   mergePending();
@@ -1266,6 +1267,13 @@ mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare || n === OWN_PAD ? "" : `<em class="spn">Ad</em>`}` : "");
 /* made-up market caps: a few wallets hold everything, so the price means nothing. They stay out of Trending / Gainers / Losers (search still finds them). */
+/* copies of a real coin: same symbol as an official coin but another address, or a day-old copy priced absurdly far above an older coin with the same symbol */
+function copycats(list) {
+  const off = new Map(Object.entries(C.official || {}).map(([s, ad]) => [s.toLowerCase(), String(ad).toLowerCase()])), out = new Set(), by = new Map();
+  for (const t of list) { const s = String(t.symbol || "").trim().toLowerCase(); if (!s) continue; const o = off.get(s); if (o && t.address.toLowerCase() !== o) out.add(t.address.toLowerCase()); (by.get(s) || by.set(s, []).get(s)).push(t); }
+  for (const g of by.values()) { if (g.length < 2) continue; const old = g.filter((t) => Date.now() - Date.parse(t.created_at) > 3 * 86400e3 && (mcUsd(t) || 0) > 0); if (!old.length) continue; const ref = Math.max(...old.map((t) => mcUsd(t) || 0)); for (const t of g) if (Date.now() - Date.parse(t.created_at) < 2 * 86400e3 && (mcUsd(t) || 0) > ref * 10 && !pinned(t)) out.add(t.address.toLowerCase()); }
+  return out;
+}
 const junk = (t) => !pinned(t) && (t.holders || 0) < 10 && mcUsd(t) > 100000; /* under 10 holders but a six-figure market cap: a made-up price */
 const noPromo = (t) => /^elyai$/i.test(t.symbol || ""); /* ElyAI: no tick, no boost, ranks by its own volume */
 const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t)) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
