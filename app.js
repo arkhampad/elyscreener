@@ -12,7 +12,7 @@ const rest = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : r.text
 /* ---------- formatting ---------- */
 const usd = (n) => (n == null || !isFinite(n) ? "—" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(n < 1 ? 2 : 0)}`);
 const num = (n) => (n == null ? "—" : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1)}K` : Math.round(n).toLocaleString("en-US"));
-const price = (p) => { if (p == null || !isFinite(p) || p <= 0) return "—"; if (p >= 1) return `$${p.toFixed(p >= 100 ? 2 : 4)}`; const s = p.toPrecision(4); return `$${Number(s).toString().replace(/e-(\d+)/, (m, e) => `e-${e}`)}`; };
+const price = (p) => { if (p == null || !isFinite(p) || p <= 0) return "—"; if (p >= 1) return `$${p.toFixed(p >= 100 ? 2 : 4)}`; return `$${p.toFixed(Math.min(18, Math.max(4, 3 - Math.floor(Math.log10(p)))))}`; }; /* small prices in plain decimals, never 5.4e-7 */
 const pct = (v) => (v == null || !isFinite(v) ? `<span class="m" style="color:var(--dim)">—</span>` : `<span class="m ${v >= 0 ? "up" : "dn"}">${v >= 0 ? "+" : "−"}${Math.abs(v) >= 1000 ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1)}%</span>`);
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
 const ago = (iso) => { const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000); return s < 60 ? `${Math.floor(s)}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`; };
@@ -443,7 +443,7 @@ async function renderCoin() {
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `${esc(t.name)} · ${esc(padName(t))}${t.created_at ? ` · ${ago(t.created_at)} old` : ""} · <span class="m cpy" data-copy="${t.address}" title="Copy contract address">${short(t.address)} ⧉</span>`;
-  $("c-price").textContent = usd(mcUsd(t)); $("c-chg").innerHTML = pct(t.change24) + ` <span style="color:var(--dim)">MC · ${price((t.price_hype || 0) * hypeUsd)}</span>`;
+  $("c-price").textContent = usd(mcUsd(t)); $("c-chg").innerHTML = pct(t.change24) + ` <span style="color:var(--dim)">Price · ${price((t.price_hype || 0) * hypeUsd)}</span>`;
   $("s-mc").textContent = usd(mcUsd(t)); $("s-vol").textContent = usd(volUsd(t)); $("s-tx").textContent = num((t.buys24 || 0) + (t.sells24 || 0));
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
   loadSmart().then(() => { if (cur !== t) return; const n = new Set(smartBuys.filter((w) => w.token === t.address.toLowerCase()).map((w) => w.trader)).size; $("s-sm").textContent = n ? `${n} wallet${n > 1 ? "s" : ""}` : "—"; $("s-sm").className = n ? "up" : ""; });
@@ -577,7 +577,7 @@ function drawPnl() {
 }
 let chart = null, candles = null, area = null, vols = null, chartKey = ""; let cstyle = "line"; try { if (localStorage.getItem("es-cs") === "candle") cstyle = "candle"; } catch {}
 let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** cur.decimals : 1);
-function fmtPrice(v) { if (!(v > 0) || v < 1e-15) return "0"; if (cmode === "mc") return usd(v).slice(1); if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); const s = v.toPrecision(4); return Number(s).toString(); }
+function fmtPrice(v) { if (!(v > 0) || v < 1e-15) return "0"; if (cmode === "mc") return usd(v).slice(1); if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); return price(v).slice(1); }
 function ensureChart() {
   if (chart) return;
   const host = document.createElement("div"); $("chart").prepend(host);
@@ -632,7 +632,7 @@ function chartMarkers(cs) {
   }
   out.sort((p, q) => p.time - q.time); return out.slice(-40);
 }
-$("cm").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cmode = b.dataset.cm; try { localStorage.setItem("es-cm", cmode); } catch {} $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
+$("cm").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cmode = b.dataset.cm; try { localStorage.setItem("es-cm", cmode); } catch {} $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); try { if (chart) chart.remove(); } catch {} chart = null; $("chart").querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); chartKey = ""; drawChart(); });
 try { const m = localStorage.getItem("es-cm"); if (m === "px" || m === "mc") { cmode = m; $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cm === m)); } } catch {}
 $("cs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cstyle = b.dataset.cs; try { localStorage.setItem("es-cs", cstyle); } catch {} $("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); drawChart(); });
 $("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cs === cstyle));
