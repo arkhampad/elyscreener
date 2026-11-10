@@ -462,9 +462,9 @@ async function renderCoin() {
   $("note").textContent = tradable ? "Pay with HYPE on Elysium. One transaction; you pay only network gas." : "This pool type can't be traded here yet.";
   $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
-  const TQ = (n) => `ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
-  rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
-  rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = r; renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
+  const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
+  rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
+  rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
   bmRows = [];
   rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); loadPnl(t); }).catch(() => ($("holders-list").innerHTML = ""));
   rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
@@ -645,7 +645,7 @@ const tKey = (x) => `${x.tx || ""}|${x.at}|${x.side}|${x.hype}`;
 async function olderTrades(until) {
   if (tBusy || !cur) return; tBusy = true; const t = cur; const seen = new Set(trades.map(tKey));
   try { for (let i = 0; i < 5 && trades.length < 2400; i++) {
-      const page = await rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=400&offset=${trades.length}`);
+      const page = ownTr(await rest(`ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=400&offset=${trades.length}`), t);
       if (cur !== t) break; let add = 0; for (const x of page) { if (!seen.has(tKey(x))) { seen.add(tKey(x)); trades.push(x); add++; } }
       if (page.length < 400 || !add) break; if (until && Date.parse(trades[trades.length - 1].at) < until) break; }
   } catch {}
@@ -1463,6 +1463,7 @@ async function livePoll() {
 setInterval(livePoll, 2000); setTimeout(livePoll, 1200);
 
 // coin page: on-chain live trades (the indexer lags ~2 min on busy nights; read the pool's Swap logs directly)
+const ownTr = (r, t) => (Array.isArray(r) ? r.filter((x) => !x.token || String(x.token).toLowerCase() === String(t.address).toLowerCase()) : r); /* a coin page only ever shows its own trades */
 const SWAP_T = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67";
 const wInt = (d, i) => { const x = BigInt("0x" + d.slice(2 + i * 64, 66 + i * 64)); return x >= 2n ** 255n ? x - 2n ** 256n : x; };
 let liveBusy = false, liveFrom = 0n;
@@ -1500,7 +1501,7 @@ async function liveChain() {
 }
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) liveChain(); }, 3000);
 // coin page: live trades every 8s
-setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) rest(`ely_trades?select=at,side,hype,amount,price_hype,trader,tx,block&token=eq.${cur.address}&order=at.desc&limit=400`).then((r) => { const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } const mx = r.reduce((m, x) => Math.max(m, Number(x.block || 0)), 0); const keep = trades.filter((x) => Number(x.block || 0) > mx && !r.some((y) => y.tx === x.tx)); trades = [...keep, ...r]; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
+setInterval(() => { const c0 = cur; if (!document.hidden && c0 && !$("coin").hidden) rest(`ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${c0.address}&order=at.desc&limit=400`).then((r0) => { if (cur !== c0) return; const r = ownTr(r0, c0); const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } const mx = r.reduce((m, x) => Math.max(m, Number(x.block || 0)), 0); const keep = trades.filter((x) => Number(x.block || 0) > mx && !r.some((y) => y.tx === x.tx)); trades = [...keep, ...r]; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 
 
 /* ---------- pull to refresh (phones): pull down at the top, the data reloads, nothing else moves ---------- */
