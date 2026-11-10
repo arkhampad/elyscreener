@@ -609,17 +609,19 @@ function buildCandles() {
 }
 function drawChart() {
   if ($("coin").hidden) return;
+  const key = `${cur?.address}:${tf}`; const fresh = key !== chartKey; chartKey = key;
+  /* a new coin (or timeframe) always starts on a clean chart, so it opens right at the coin's current value instead of the last coin's price range */
+  if (fresh && chart) { try { chart.remove(); } catch {} chart = null; $("chart").querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); }
   ensureChart();
   const cs = buildCandles();
   $("cempty").hidden = cs.length > 0;
-  const key = `${cur?.address}:${tf}`; const fresh = key !== chartKey; chartKey = key;
   candles.setData(cs.map(({ v, ...c }) => c));
   vols.setData(cs.map((c) => ({ time: c.time, value: c.v, color: c.close >= c.open ? "rgba(61,220,151,.35)" : "rgba(255,92,92,.35)" })));
   area.setData(cs.map((c) => ({ time: c.time, value: c.close })));
   { const up = cs.length < 2 || cs[cs.length - 1].close >= cs[0].open, css = getComputedStyle(document.documentElement), col = css.getPropertyValue(up ? "--up" : "--dn").trim() || (up ? "#3DDC97" : "#FF5C5C"); area.applyOptions({ lineColor: col, topColor: up ? "rgba(61,220,151,.28)" : "rgba(255,92,92,.28)", bottomColor: up ? "rgba(61,220,151,0)" : "rgba(255,92,92,0)" }); }
   candles.applyOptions({ visible: cstyle === "candle" }); area.applyOptions({ visible: cstyle === "line" });
   try { const mk = chartMarkers(cs); (cstyle === "candle" ? candles : area).setMarkers(mk); (cstyle === "candle" ? area : candles).setMarkers([]); } catch {}
-  if (fresh) chart.timeScale().fitContent();
+  if (fresh) { const fit = () => { try { chart.priceScale("right").applyOptions({ autoScale: true }); chart.timeScale().fitContent(); } catch {} }; fit(); requestAnimationFrame(fit); setTimeout(fit, 250); }
 }
 /* chart markers: the creator's buys (DEV, purple) and sells (DEV, red), plus every whale buy of 30 HYPE or more (🐋, green). At most 40, newest kept. */
 const WHALE_HYPE = 30;
