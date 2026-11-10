@@ -1359,7 +1359,7 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 #padchips .pm.on{background:var(--ink);color:var(--bg)}#padchips .pm.on small{color:var(--bg);opacity:.7}
 
 /* whales button + sheet */
-#padchips .whb{margin-left:auto;color:#14308A;border-color:color-mix(in srgb,#14308A 40%,transparent);font-weight:700}
+#padchips .whb{color:#14308A;border-color:color-mix(in srgb,#14308A 40%,transparent);font-weight:700}
 @media (prefers-color-scheme:dark){#padchips .whb{color:#9DB8FF;border-color:color-mix(in srgb,#5E86FF 45%,transparent)}}
 :root[data-theme="dark"] #padchips .whb{color:#9DB8FF}:root[data-theme="light"] #padchips .whb{color:#14308A}
 .whs{flex:none;display:inline-block;vertical-align:-3px}
@@ -1376,3 +1376,7 @@ html.whopen{overflow:hidden}
 #whsheet .whm .p{font-size:12.5px;line-height:1.45;color:var(--dim)}#whsheet .whm .p .up{color:var(--up);font-weight:600}#whsheet .whm .p .dn{color:var(--dn);font-weight:600}#whsheet .whm .p .mt{color:var(--dim)}
 #whsheet .wha{flex:none;text-align:right;display:flex;flex-direction:column}#whsheet .wha b{font-size:16px;color:var(--up)}#whsheet .wha small{color:var(--dim);font:500 11.5px var(--m)}
 @media (max-width:380px){#padchips .chiprow{gap:5px}#padchips .chip{padding:6px 8px;font-size:12px;gap:4px}#padchips .whb .whs{width:17px;height:17px}}
+
+/* the four buttons share the row evenly, same gap everywhere */
+#padchips .chiprow>.chip{flex:1 1 auto;justify-content:center}
+#htabs{scroll-margin-top:70px}

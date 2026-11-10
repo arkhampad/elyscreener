@@ -178,7 +178,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-so
   hShown = 40; hMovesAt = 0; sortUI(); homeList(); loadHMoves(); });
 function homeList() {
   const base = homeBase(); let out = "";
-  const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
+  const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">${homePad !== "All" ? `No coins to show for ${esc(homePad)} yet.` : "Nothing here yet."}</div>`; };
   if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
   else if (homeTab === "trend") out = list([...base].filter((t) => !junk(t)).sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a)));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
@@ -230,7 +230,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-whales]")) { openWhales(); return; }
   const pm = e.target.closest("[data-padmenu]"); if (pm) { padMenuOpen = !padMenuOpen; const m = $("padmenu"); if (m) m.hidden = !padMenuOpen; pm.setAttribute("aria-expanded", String(padMenuOpen)); return; }
   if (padMenuOpen && e.isTrusted && !e.target.closest("#padmenu")) { padMenuOpen = false; const m = $("padmenu"); if (m) m.hidden = true; const sb = document.querySelector("[data-padmenu]"); if (sb) sb.setAttribute("aria-expanded", "false"); }
-  const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; padMenuOpen = false; renderHome(); }
+  const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; padMenuOpen = false; renderHome(); requestAnimationFrame(() => { const h = $("htabs"); if (h) { const y = h.getBoundingClientRect().top + scrollY - 70; scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } }); }
 });
 $("htabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; homeTab = b.dataset.t; hShown = 40; $("htabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); homeList(); if (homeTab === "buybacks" && BB.length) loadBuybacks(true).then(() => { if (homeTab === "buybacks") homeList(); }); });
 $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });
