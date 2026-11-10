@@ -88,7 +88,7 @@ async function loadTokens() {
   const first = await Promise.all([0, 1000, 2000, 3000].map((o) => pg(o).catch((e) => (o === 0 ? Promise.reject(e) : []))));
   let rows = first.flat(), off = 4000;
   if (first[3].length === 1000) for (let i = 0; i < 4; i++) { const page = await pg(off); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
-  const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
+  const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !hookDenied(t.hooks) && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
   const copies = copycats(all);
   copySet = copies;
@@ -278,7 +278,7 @@ async function quietMore(key, pad) {
     const f = pad == null ? "" : pad === "Other" ? "&launchpad=is.null" : `&launchpad=eq.${encodeURIComponent(pad)}`;
     const page = await rest(`ely_tokens?select=${QCOLS}${f}&symbol=not.is.null&order=created_at.desc,address.asc&limit=100&offset=${st.off}`);
     st.off += 100; if (page.length < 100) st.done = true;
-    for (const t of page) { if (!t.symbol || t.symbol === "?" || byAddr.has(t.address.toLowerCase()) && !byAddr.get(t.address.toLowerCase())._q) continue; t._q = 1; byAddr.set(t.address.toLowerCase(), t); st.rows.push(t); }
+    for (const t of page) { if (!t.symbol || t.symbol === "?" || hookDenied(t.hooks) || byAddr.has(t.address.toLowerCase()) && !byAddr.get(t.address.toLowerCase())._q) continue; t._q = 1; byAddr.set(t.address.toLowerCase(), t); st.rows.push(t); }
   } catch { st.done = st.done || false; }
   st.busy = false; return st;
 }
@@ -902,6 +902,13 @@ $("sm-seg").addEventListener("click", (e) => { const b = e.target.closest("butto
 
 /* ---------- chain + wallet ---------- */
 const CHAIN = { id: C.chainId, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: C.rpcs } }, ...(C.explorer ? { blockExplorers: { default: { name: "Explorer", url: C.explorer } } } : {}) };
+// Hook guard (Nov 10): some pool hooks keep a seller's whole payout unless the wallet is whitelisted (KPURR did
+// this to a user). Known bad hooks are hidden and blocked; a hook whose code has the isWhitelist(address)
+// selector is blocked too. The code check fails open.
+const DENY_HOOKS = new Set(["0x423086612f5ffa9d9532241caffcf03124dfc144"]);
+const hookMemo = new Map();
+const hookDenied = (h) => !!h && DENY_HOOKS.has(String(h).toLowerCase());
+const hookGated = (h) => { const a = String(h || "").toLowerCase(); if (!a || /^0x0+$/.test(a)) return Promise.resolve(false); if (DENY_HOOKS.has(a)) return Promise.resolve(true); if (!hookMemo.has(a)) hookMemo.set(a, pub.getCode({ address: a }).then((c) => !!c && c.toLowerCase().includes("c683630d")).catch(() => false)); return hookMemo.get(a); };
 const pub = createPublicClient({ chain: CHAIN, transport: fallback(C.rpcs.map((u) => http(u, { timeout: 6000 }))) });
 const POOL = "(uint8 venue,address target,address token,address hype,bool tokenIs0,uint24 fee,int24 tickSpacing,address hooks)";
 const ROUTER_ABI = parseAbi([`function buy(${POOL} p, uint256 minOut, uint256 deadline) payable returns (uint256)`, `function sell(${POOL} p, uint256 amountIn, uint256 minOut, uint256 deadline) returns (uint256)`, `function quote(${POOL} p, bool isBuy, uint256 amountIn) returns (uint256)`, "error Quote(uint256 amountOut)"]);
@@ -999,11 +1006,11 @@ async function doQuote() {
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
   lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, 18)).toFixed(4)} HYPE`; updateGo();
 }
-function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
+function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
 $("go").addEventListener("click", async () => { if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
 async function send(tx) { const gas = await pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n).catch(() => 600000n); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
 async function trade(t, s, amt) {
-  if (!t || amt <= 0n) return; const p = poolArg(t); if (!p) { toast("This pool can't be traded here yet."); return; }
+  if (!t || amt <= 0n) return; if (await hookGated(t.hooks)) { toast("Trading is off for this coin: its contract can keep a seller\u2019s payout."); updateGo(); return; } const p = poolArg(t); if (!p) { toast("This pool can't be traded here yet."); return; }
   const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
   try {
     await ensureChain();
