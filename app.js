@@ -442,7 +442,7 @@ async function renderCoin() {
   const t = cur; if (!t) return; liveFrom = 0n;
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
-  $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `${esc(t.name)} · ${esc(padName(t))}${t.created_at ? ` · ${ago(t.created_at)} old` : ""} · <span class="m cpy" data-copy="${t.address}" title="Copy contract address">${short(t.address)} ⧉</span>`;
+  $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
   $("c-price").textContent = usd(mcUsd(t)); $("c-chg").innerHTML = pct(t.change24) + ` <span style="color:var(--dim)">Price · ${price((t.price_hype || 0) * hypeUsd)}</span>`;
   $("s-mc").textContent = usd(mcUsd(t)); $("s-vol").textContent = usd(volUsd(t)); $("s-tx").textContent = num((t.buys24 || 0) + (t.sells24 || 0));
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
@@ -532,7 +532,13 @@ async function metaLinks(t) {
   const ck = "es-ml-" + t.address.toLowerCase(); let f = null;
   try { const c = JSON.parse(localStorage.getItem(ck) || "null"); if (c && (c.f.w || c.f.x || c.f.tg || Date.now() - c.at < 6e5)) f = c.f; } catch {}
   try {
-    if (!f) { f = findLinks(await readMeta(imgUrl(t.uri))); try { localStorage.setItem(ck, JSON.stringify({ at: Date.now(), f })); } catch {} }
+    if (!f) {
+      /* the indexer already read this coin's links into the database: instant. The slow on-chain read stays as a backup. */
+      const db = rest(`ely_meta?select=v&k=eq.links:${t.address.toLowerCase()}`).then((r) => { const v = r?.[0]?.v; if (!v || v.fail) throw 0; return { w: v.w || "", x: v.x || "", tg: v.tg || "" }; });
+      const live = readMeta(imgUrl(t.uri)).then(findLinks);
+      f = await Promise.any([db, live]);
+      try { localStorage.setItem(ck, JSON.stringify({ at: Date.now(), f })); } catch {}
+    }
     if (cur !== t) return; const add = [];
     if (f.w) add.push([fixW(f.w), "Website"]); if (f.x) add.push([fixX(f.x), "X"]); if (f.tg) add.push([fixTg(f.tg), "Telegram"]);
     if (!add.length) { note("No links added by the creator"); return; }

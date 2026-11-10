@@ -1339,3 +1339,7 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 @media (max-width:760px){.hrow .t>.pt{font-size:0;padding:0;width:8px;height:8px;min-width:8px;border-radius:50%;background:var(--pc,var(--dim));border:0;flex:none;overflow:hidden}}
 .hrow .t>.rkt{order:3!important}
 @media (max-width:760px){.hrow .t{column-gap:4px}.hrow .t .vf,.hrow .t .vf svg{width:19px;height:19px}.rkt{font-size:14px}}
+
+.ca-s{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mut)}
+.cpbtn{margin-left:8px;font:600 11.5px var(--f);color:var(--txt,inherit);background:transparent;border:1px solid var(--line2);border-radius:999px;padding:3px 11px;cursor:pointer}
+.cpbtn:active{transform:scale(.96)}
