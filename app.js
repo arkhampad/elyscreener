@@ -209,6 +209,7 @@ function renderTicker() {
   const top = [...tokens].filter((t) => !junk(t)).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 14);
   marquee($("tick"), top.map((t) => `<a href="#coin=${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><span>${usd(mcUsd(t))}</span>${pct(t.change24)}</a>`).join(""), 0.35);
 }
+let padMenuOpen = false;
 function renderHome() {
   renderBanner();
   const ps = pads(); const total = ps.reduce((s, p) => s + p.vol, 0);
@@ -216,14 +217,17 @@ function renderHome() {
   loadWhales().then(() => { if (homeTab === "whales") homeList(); }); if (BB.length) { const had = bbBy.size; loadBuybacks().then(() => { if (homeTab === "buybacks" || bbBy.size !== had) homeList(); }); } loadSmart().then(() => { renderBoards(); if (homeTab === "smart" || homeTab === "devs") homeList(); });
   const all = { name: "All", coins: totAll || tokens.length, active: tokens.length };
   $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name, true)}</span><small>${num(p.coins)}<em>${num(p.active ?? p.coins)} live</em></small></button>`).join("");
-  $("padchips").innerHTML = `<button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button>` + [all, ...ps].map((p) => `<button class="chip${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}">${p.name === "All" ? "" : `<i style="background:${padInfo(p.name).color}"></i>`}${esc(p.name)}${padTick(p.name)}<small title="${num(p.active ?? p.coins)} live">${num(p.coins)}</small></button>`).join("");
+  { const sel = homePad !== "All" ? ps.find((p) => p.name === homePad) : null;
+    $("padchips").innerHTML = `<div class="chiprow"><button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button><button class="chip${homePad === "All" ? " on" : ""}" data-padchip="All">All</button><button class="chip padsel${sel ? " on" : ""}" data-padmenu aria-expanded="${padMenuOpen}">${sel ? `<i style="background:${padInfo(sel.name).color}"></i>${esc(sel.name)}` : "Launchpads"}<span class="car">▾</span></button></div><div class="padmenu" id="padmenu"${padMenuOpen ? "" : " hidden"}>${ps.map((p) => `<button class="pm${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)} coins</small></button>`).join("")}</div>`; }
   document.querySelectorAll(".sw[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === "safe" ? fSafe : fNoRisky));
   renderBoards(); homeList();
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest(".toast .tx")) { $("toast").hidden = true; return; }
   const sw = e.target.closest("[data-f]"); if (sw && !$("home").hidden) { if (sw.dataset.f === "safe") fSafe = !fSafe; else fNoRisky = !fNoRisky; hShown = 40; renderHome(); return; }
-  const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; renderHome(); }
+  const pm = e.target.closest("[data-padmenu]"); if (pm) { padMenuOpen = !padMenuOpen; const m = $("padmenu"); if (m) m.hidden = !padMenuOpen; pm.setAttribute("aria-expanded", String(padMenuOpen)); return; }
+  if (padMenuOpen && !e.target.closest("#padmenu")) { padMenuOpen = false; const m = $("padmenu"); if (m) m.hidden = true; const sb = document.querySelector("[data-padmenu]"); if (sb) sb.setAttribute("aria-expanded", "false"); }
+  const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; padMenuOpen = false; renderHome(); }
 });
 $("htabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; homeTab = b.dataset.t; hShown = 40; $("htabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); homeList(); if (homeTab === "buybacks" && BB.length) loadBuybacks(true).then(() => { if (homeTab === "buybacks") homeList(); }); });
 $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });

@@ -1345,3 +1345,15 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .cpbtn:active{transform:scale(.96)}
 /* the launchpad list scrolls inside the sidebar (like DexScreener): the page stays put while you scroll the list */
 @media (min-width:1100px){.side{display:flex;flex-direction:column;max-height:calc(100vh - 92px)}.side>*{flex:none}.side #padside{flex:1 1 auto;min-height:120px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;margin-right:-4px;padding-right:4px}}
+
+/* mobile launchpad picker: Safe + All + one dropdown box instead of a long sideways row */
+#padchips{overflow:visible;padding:2px 0 10px}
+@media (max-width:1099px){#padchips{display:block}}
+#padchips .chiprow{display:flex;gap:6px;flex-wrap:wrap}
+#padchips .padsel .car{font-size:11px;opacity:.7;margin-left:2px}
+#padchips .padmenu{margin-top:8px;border:1px solid var(--line2);border-radius:14px;background:var(--bg2);max-height:52vh;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+#padchips .pm{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:var(--fg);font:600 14px var(--f);cursor:pointer;text-align:left}
+#padchips .pm span{display:inline-flex;align-items:center;gap:8px;min-width:0}
+#padchips .pm i{width:12px;height:12px;border-radius:50%;flex:none}
+#padchips .pm small{color:var(--dim);font:500 12px var(--m);flex:none}
+#padchips .pm.on{background:var(--ink);color:var(--bg)}#padchips .pm.on small{color:var(--bg);opacity:.7}
