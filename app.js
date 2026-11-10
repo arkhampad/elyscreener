@@ -849,7 +849,7 @@ const ERC20 = parseAbi(["function balanceOf(address) view returns (uint256)", "f
 const ZERO = "0x0000000000000000000000000000000000000000";
 /* a coin paired with another token (Montra's KNTQ pairs) can't be bought with HYPE in one step here: only HYPE-paired pools are tradable on the site */
 let okQ = null, okQn = -1;
-const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; if (okQn !== tokens.length) { const c = new Map(); for (const x of tokens) { const q = (x.whype || "").toLowerCase(); if (q && !/^0x0{40}$/.test(q) && x.venue !== "cl") c.set(q, (c.get(q) || 0) + 1); } okQ = [...c.entries()].sort((p, q) => q[1] - p[1])[0]?.[0] || null; okQn = tokens.length; } return !okQ || w === okQ; };
+const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; return !(C.tokenQuotes || []).some((q) => String(q).toLowerCase() === w); };
 function poolArg(t) { if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
 function canTrade(t) { return !!C.router && !!poolArg(t); }
 
