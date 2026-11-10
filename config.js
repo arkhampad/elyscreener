@@ -11,7 +11,7 @@ window.ES = {
   // coins paired with these tokens (not HYPE) cannot be bought with HYPE in one step
   // real coins whose names get copied: any other coin with the same symbol is hidden from the lists
   official: { KNTQ: "0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0", VOLTA: "0x0f79931689af199e7cf868ed1107bba2c83c68f7" },
-  tokenQuotes: ["0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0"],
+  autoVault: "", autoBlock: 0, tokenQuotes: ["0xe45a355d9e9cAd2aD85F2d03E3eE3102A036acF0"],
   // launchpads: colour + website. Any pad not listed still shows, with a generated colour.
   pads: {
     Ascend:    { color: "#C6F01C", site: "" },
