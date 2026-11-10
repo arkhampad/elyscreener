@@ -178,10 +178,10 @@ function homeList() {
   const base = homeBase(); let out = "";
   const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">Nothing here yet.</div>`; };
   if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
-  else if (homeTab === "trend") out = list([...base].sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a)));
+  else if (homeTab === "trend") out = list([...base].filter((t) => !junk(t)).sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a)));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
-  else if (homeTab === "gainers") out = list([...base].filter((t) => volUsd(t) > 50).sort(sorters.gain));
-  else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null).sort((a, b) => a.change24 - b.change24));
+  else if (homeTab === "gainers") out = list([...base].filter((t) => volUsd(t) > 50 && !junk(t)).sort(sorters.gain));
+  else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null && !junk(t)).sort((a, b) => a.change24 - b.change24));
   else { $("hmore").hidden = true; const f = (rows) => rows.filter((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); return t && (homePad === "All" || padName(t) === homePad) && sfOk(t); });
     if (homeTab === "smart") out = f(smartBuys).map(smRow).join("") || (smartErr ? `<div class="empty err">${esc(smartErr)}</div>` : `<div class="empty">No smart-money buys in the last 24h.</div>`);
     else if (homeTab === "whales") out = f(whales).map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
@@ -1254,6 +1254,8 @@ try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && D
 mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare || n === OWN_PAD ? "" : `<em class="spn">Ad</em>`}` : "");
+/* made-up market caps: a few wallets hold everything, so the price means nothing. They stay out of Trending / Gainers / Losers (search still finds them). */
+const junk = (t) => !pinned(t) && (t.holders || 0) < 10 && (t.top10_pct ?? 100) >= 90 && mcUsd(t) > 20000;
 const noPromo = (t) => /^elyai$/i.test(t.symbol || ""); /* ElyAI: no tick, no boost, ranks by its own volume */
 const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t)) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => !noPromo(t) && (BOOST.has(t.address.toLowerCase()) || pinned(t));
