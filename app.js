@@ -459,7 +459,7 @@ async function renderCoin() {
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
-  $("note").textContent = tradable ? "Pay with HYPE on Elysium. One transaction; you pay only network gas." : "This pool type can't be traded here yet.";
+  $("note").textContent = tradable ? "Pay with HYPE on Elysium. One transaction; you pay only network gas." : (t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? "This coin is paired with another token, not HYPE. Trade it on its launchpad." : "This pool type can't be traded here yet.");
   $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
@@ -847,7 +847,10 @@ const POOL = "(uint8 venue,address target,address token,address hype,bool tokenI
 const ROUTER_ABI = parseAbi([`function buy(${POOL} p, uint256 minOut, uint256 deadline) payable returns (uint256)`, `function sell(${POOL} p, uint256 amountIn, uint256 minOut, uint256 deadline) returns (uint256)`, `function quote(${POOL} p, bool isBuy, uint256 amountIn) returns (uint256)`, "error Quote(uint256 amountOut)"]);
 const ERC20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"]);
 const ZERO = "0x0000000000000000000000000000000000000000";
-function poolArg(t) { if (t.venue === "cl") return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
+/* a coin paired with another token (Montra's KNTQ pairs) can't be bought with HYPE in one step here: only HYPE-paired pools are tradable on the site */
+let okQ = null, okQn = -1;
+const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; if (okQn !== tokens.length) { const c = new Map(); for (const x of tokens) { const q = (x.whype || "").toLowerCase(); if (q && !/^0x0{40}$/.test(q) && x.venue !== "cl") c.set(q, (c.get(q) || 0) + 1); } okQ = [...c.entries()].sort((p, q) => q[1] - p[1])[0]?.[0] || null; okQn = tokens.length; } return !okQ || w === okQ; };
+function poolArg(t) { if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
 function canTrade(t) { return !!C.router && !!poolArg(t); }
 
 let account = null;
