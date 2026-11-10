@@ -1,19 +1,22 @@
 // Deploys ElyAutoVault on Elysium mainnet from the Ops wallet (secret OPS_KEY), then checks it end to end with a
 // tiny deposit and withdraw (0.001 HYPE) from the same wallet. Prints the vault address and block.
 import fs from "node:fs";
-import { createPublicClient, createWalletClient, defineChain, encodeDeployData, getAddress, http, parseEther } from "viem";
+import { createPublicClient, createWalletClient, defineChain, encodeDeployData, fallback, getAddress, http, parseEther } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-const RPC = process.env.ELY_RPC || "https://rpc-live.elysp.com";
+// several RPCs: one of them answering 429/502 must not stop the deploy
+const RPCS = process.env.TEST_ROUTER ? [process.env.ELY_RPC] : [...new Set([...(process.env.ELY_RPC ? [process.env.ELY_RPC] : []), "https://rpc-live.elysp.com", "https://rpc-live.boxa.club", "https://arkhampad.com/api/ely-rpc"])];
+const RPC = RPCS[0];
+const transport = () => fallback(RPCS.map((u) => http(u, { timeout: 20000, retryCount: 4, retryDelay: 1500 })), { retryCount: 3 });
 const ROUTER = getAddress(process.env.TEST_ROUTER || "0xB1EEcB952D4853EAFCD219c0060218EAc6F2150a"); // ArkhamRouter (the shared router and its 0.5% fee)
 const POOL_MANAGER = getAddress(process.env.TEST_PM || "0xe2e105d3f7209a9da11f83ccf3e7398a753823f1"); // Ascend's v4 pool manager
 const V3_FACTORY = getAddress(process.env.TEST_F3 || "0x75656d8d2A59293DBdA4178F11Af6EE506ef60dD"); // our own v3 factory
 const raw = (process.env.OPS_KEY || "").trim();
 if (!raw) throw new Error("OPS_KEY is not set");
 const account = privateKeyToAccount(raw.startsWith("0x") ? raw : `0x${raw}`);
-const chain = defineChain({ id: 99901, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } });
-const pub = createPublicClient({ chain, transport: http(RPC, { timeout: 20000 }) });
-const wallet = createWalletClient({ chain, account, transport: http(RPC, { timeout: 20000 }) });
+const chain = defineChain({ id: 99901, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: RPCS } } });
+const pub = createPublicClient({ chain, transport: transport() });
+const wallet = createWalletClient({ chain, account, transport: transport() });
 const art = JSON.parse(fs.readFileSync(new URL("./ElyAutoVault.json", import.meta.url), "utf8"));
 
 if ((await pub.getChainId()) !== 99901) throw new Error("wrong chain");
