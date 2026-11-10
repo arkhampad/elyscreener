@@ -616,7 +616,8 @@ function buildCandles() {
   const k = hypeUsd * cmul();
   const pts = raw.map((x) => ({ t: Date.parse(x.at), p: x.price_hype * k, v: x.hype || 0 })).sort((a, b) => a.t - b.t);
   const bucket = tf * 60e3; const m = new Map();
-  for (const x of pts) { const k = Math.floor(x.t / bucket) * bucket; const c = m.get(k); if (!c) m.set(k, { time: k / 1000, open: x.p, close: x.p, high: x.p, low: x.p, v: x.v }); else { c.close = x.p; c.high = Math.max(c.high, x.p); c.low = Math.min(c.low, x.p); c.v += x.v; } }
+  let prevClose = null;
+  for (const x of pts) { const k = Math.floor(x.t / bucket) * bucket; const c = m.get(k); if (!c) { const o = prevClose == null ? x.p : prevClose; m.set(k, { time: k / 1000, open: o, close: x.p, high: Math.max(o, x.p), low: Math.min(o, x.p), v: x.v }); } else { c.close = x.p; c.high = Math.max(c.high, x.p); c.low = Math.min(c.low, x.p); c.v += x.v; } prevClose = x.p; }
   // fill gaps so the chart doesn't jump: carry the close forward
   const ks = [...m.keys()].sort((a, b) => a - b); const out = [];
   for (let i = 0; i < ks.length; i++) { out.push(m.get(ks[i])); const next = ks[i + 1]; if (next) for (let k = ks[i] + bucket; k < next && out.length < 2000; k += bucket) { const p = m.get(ks[i]).close; out.push({ time: k / 1000, open: p, close: p, high: p, low: p, v: 0 }); } }
