@@ -1261,7 +1261,7 @@ const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOS
 const isBoosted = (t) => !noPromo(t) && (BOOST.has(t.address.toLowerCase()) || pinned(t));
 /** 2 = paid boost (has an end date), 1 = our own pinned coin (no end date), 0 = not boosted. */
 const boostRank = (t) => { if (noPromo(t)) return 0; if (pinned(t)) return 3; if (t.launchpad === "ElyScreener" && t.created_at && Date.now() - Date.parse(t.created_at) < 300000) return 2; const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
-const boostB = (t) => (isBoosted(t) ? `<em class="bst">🚀<span> Boosted</span></em>` : "");
+const boostB = (t) => (isBoosted(t) ? `<i class="rkt" title="Boosted">🚀</i>` : ""); /* just the rocket: no box, no word */
 let promosAt = 0;
 /* every promoted coin (our pinned one, verified profiles, boosts) is always in the lists, even when it trades too little to be in the top rows we load */
 const PCOLS = "address,name,symbol,decimals,supply,uri,image,launchpad,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks,creator,created_at,price_hype,mcap_hype,mcap_usd,vol24_hype,buys24,sells24,change24,holders,top10_pct,last_trade_at";

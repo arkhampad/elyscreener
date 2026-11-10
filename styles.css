@@ -1333,3 +1333,9 @@ body.has-chat .tabbar a[data-tab=chat]::after{display:block}
 .lc-earn .lc-hint b{color:var(--fg,inherit)}
 .nav a.navl:hover,.nav a.navl.on{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent!important}
 .lc-earn h2{text-transform:none;letter-spacing:0;font-size:16px;color:var(--ink);font-weight:800;display:block}
+
+/* boost = a plain rocket next to the name (no box, no word); on phones the launchpad tag becomes a small coloured dot so rows stay short */
+.rkt{font-style:normal;font-size:15px;line-height:1;flex:none;filter:drop-shadow(0 0 4px rgba(255,122,26,.55))}
+@media (max-width:760px){.hrow .t>.pt{font-size:0;padding:0;width:8px;height:8px;min-width:8px;border-radius:50%;background:var(--pc,var(--dim));border:0;flex:none;overflow:hidden}}
+.hrow .t>.rkt{order:3!important}
+@media (max-width:760px){.hrow .t{column-gap:4px}.hrow .t .vf,.hrow .t .vf svg{width:19px;height:19px}.rkt{font-size:14px}}
