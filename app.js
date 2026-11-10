@@ -49,7 +49,7 @@ function marquee(el, html, speed = 0.4) {
 }
 
 /* ---------- data ---------- */
-let tokens = [], byAddr = new Map(), hypeUsd = 0;
+let tokens = [], byAddr = new Map(), hypeUsd = 0, copySet = new Set();
 /* coins just launched here: kept until the index has them, so the coin page opens at once (and after a reload) */
 const PENDING = new Map(); try { for (const t of JSON.parse(localStorage.getItem("es_pending") || "[]")) if (Date.now() - Date.parse(t.created_at) < 3600e3) PENDING.set(t.address.toLowerCase(), t); } catch {}
 const mergePending = () => { for (const [k, t] of PENDING) { if (byAddr.has(k)) { const r = byAddr.get(k); if (r.price_hype != null || r.mcap_hype != null) { PENDING.delete(k); continue; } } else { byAddr.set(k, t); tokens.unshift(t); } } try { localStorage.setItem("es_pending", JSON.stringify([...PENDING.values()])); } catch {} };
@@ -91,6 +91,7 @@ async function loadTokens() {
   const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
   const copies = copycats(all);
+  copySet = copies;
   tokens = all.filter((t) => (!quiet(t) || pinned(t)) && !copies.has(t.address.toLowerCase()));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
   for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
@@ -218,15 +219,17 @@ function renderHome() {
   const all = { name: "All", coins: totAll || tokens.length, active: tokens.length };
   $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name, true)}</span><small>${num(p.coins)}<em>${num(p.active ?? p.coins)} live</em></small></button>`).join("");
   { const sel = homePad !== "All" ? ps.find((p) => p.name === homePad) : null;
-    $("padchips").innerHTML = `<div class="chiprow"><button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe only</button><button class="chip${homePad === "All" ? " on" : ""}" data-padchip="All">All</button><button class="chip padsel${sel ? " on" : ""}" data-padmenu aria-expanded="${padMenuOpen}">${sel ? `<i style="background:${padInfo(sel.name).color}"></i>${esc(sel.name)}` : "Launchpads"}<span class="car">▾</span></button></div><div class="padmenu" id="padmenu"${padMenuOpen ? "" : " hidden"}>${ps.map((p) => `<button class="pm${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)} coins</small></button>`).join("")}</div>`; }
+    $("padchips").innerHTML = `<div class="chiprow"><button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe</button><button class="chip${homePad === "All" ? " on" : ""}" data-padchip="All">All</button><button class="chip padsel${sel ? " on" : ""}" data-padmenu aria-expanded="${padMenuOpen}">${sel ? `<i style="background:${padInfo(sel.name).color}"></i>${esc(sel.name)}` : "Launchpads"}<span class="car">▾</span></button><button class="chip whb" data-whales>${whSvg}Whales</button></div><div class="padmenu" id="padmenu"${padMenuOpen ? "" : " hidden"}>${ps.map((p) => `<button class="pm${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name)}</span><small>${num(p.coins)} coins</small></button>`).join("")}</div>`; }
   document.querySelectorAll(".sw[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === "safe" ? fSafe : fNoRisky));
   renderBoards(); homeList();
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest(".toast .tx")) { $("toast").hidden = true; return; }
   const sw = e.target.closest("[data-f]"); if (sw && !$("home").hidden) { if (sw.dataset.f === "safe") fSafe = !fSafe; else fNoRisky = !fNoRisky; hShown = 40; renderHome(); return; }
+  if (e.target.closest("[data-whclose]")) { closeWh(); return; }
+  if (e.target.closest("[data-whales]")) { openWhales(); return; }
   const pm = e.target.closest("[data-padmenu]"); if (pm) { padMenuOpen = !padMenuOpen; const m = $("padmenu"); if (m) m.hidden = !padMenuOpen; pm.setAttribute("aria-expanded", String(padMenuOpen)); return; }
-  if (padMenuOpen && !e.target.closest("#padmenu")) { padMenuOpen = false; const m = $("padmenu"); if (m) m.hidden = true; const sb = document.querySelector("[data-padmenu]"); if (sb) sb.setAttribute("aria-expanded", "false"); }
+  if (padMenuOpen && e.isTrusted && !e.target.closest("#padmenu")) { padMenuOpen = false; const m = $("padmenu"); if (m) m.hidden = true; const sb = document.querySelector("[data-padmenu]"); if (sb) sb.setAttribute("aria-expanded", "false"); }
   const b = e.target.closest("[data-padchip]"); if (b) { homePad = b.dataset.padchip; hShown = 40; padMenuOpen = false; renderHome(); }
 });
 $("htabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; homeTab = b.dataset.t; hShown = 40; $("htabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); homeList(); if (homeTab === "buybacks" && BB.length) loadBuybacks(true).then(() => { if (homeTab === "buybacks") homeList(); }); });
@@ -806,10 +809,46 @@ function bbList(f) {
   const head = `<div class="bbsum"><span>${esc(BBN)} bought back <b>${usd(tot * hypeUsd)}</b> (${tot.toFixed(2)} HYPE)</span><span><b>${num(rows.length)}</b> buys</span><span><b>${num(coins)}</b> coins</span></div>`;
   return head + (rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); const g = bbBy.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">bought back · ${usd((g?.hype || 0) * hypeUsd)} in total</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No buybacks yet.</div>`);
 }
+/* big buys that can't be real are dropped: copies of real coins, made-up market caps, coins paired with another token (their sizes are not in HYPE), a "buy" bigger than the whole coin, and the same trade twice */
+function cleanWhales(list) {
+  const seen = new Set();
+  return (list || []).filter((w) => {
+    const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return false;
+    if (copySet.has(t.address.toLowerCase()) || junk(t) || !quoteOk(t.whype)) return false;
+    const v = w.hype * hypeUsd, mc = mcUsd(t); if (mc != null && mc > 0 && v > mc) return false;
+    const k = `${w.tx}|${w.token}|${w.trader}|${w.hype}`; if (seen.has(k)) return false; seen.add(k); return true;
+  });
+}
+const WH_MIN = 5000, whWallet = new Map();
+const whSvg = `<svg class="whs" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#14308A" d="M1.6 12.6C1.6 8.8 5.2 6.4 9.6 6.4c3.6 0 6.4 1.9 8.1 4.6L21.6 8l.4 5.2-3.7.9c-1.6 3.2-4.9 4.9-8.9 4.9-4.5 0-7.8-2.7-7.8-6.4z"/><path fill="#2F55C8" d="M3 13.8c1.2 1.9 3.5 3 6.4 3 2.8 0 5.2-.9 6.6-2.7-2.6.5-8.5.8-13-.3z"/><circle cx="6.2" cy="11" r="1" fill="#fff"/><path fill="none" stroke="#14308A" stroke-width="1.3" stroke-linecap="round" d="M8.6 5c-.1-1.2.4-2 1.3-2.5M11.2 5.1c.2-1.1.9-1.8 1.9-2"/></svg>`;
+function whSheet() { let s = $("whsheet"); if (!s) { s = document.createElement("div"); s.id = "whsheet"; s.hidden = true; document.body.appendChild(s); } return s; }
+function closeWh() { const s = $("whsheet"); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove("whopen"); } }
+async function openWhales() {
+  const s = whSheet(); s.hidden = false; document.documentElement.classList.add("whopen");
+  s.innerHTML = `<div class="whh"><div><b>${whSvg} Whales</b><small>Buys of ${usd(WH_MIN)}+ in the last 24h</small></div><button class="whx" data-whclose aria-label="Close">✕</button></div><div class="whl"><div class="empty">Loading…</div></div>`;
+  const since = new Date(Date.now() - 86400e3).toISOString(); const minHype = WH_MIN / (hypeUsd || 40);
+  let rows = []; try { rows = await rest(`ely_trades?select=at,hype,token,trader,tx&side=eq.buy&hype=gte.${minHype}&at=gte.${since}&order=hype.desc&limit=300`); } catch {}
+  rows = cleanWhales(rows).filter((w) => w.hype * hypeUsd >= WH_MIN).slice(0, 40);
+  if (s.hidden) return; const box = s.querySelector(".whl");
+  if (!rows.length) { box.innerHTML = `<div class="empty">No buys over ${usd(WH_MIN)} in the last 24h.</div>`; return; }
+  box.innerHTML = rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="whr" data-coin="${t.address}">${avatar(t)}<div class="whm"><span class="t"><b>${esc(t.symbol)}</b><i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a> · ${ago(w.at)} ago</span><span class="p" data-w="${w.trader}" data-t="${t.address}">Checking wallet…</span></div><div class="wha"><b>${usd(w.hype * hypeUsd)}</b><small>${w.hype.toFixed(0)} HYPE</small></div></div>`; }).join("");
+  const wallets = [...new Set(rows.map((w) => w.trader))]; let i = 0;
+  const fill = (wa, pos) => { s.querySelectorAll(`.p[data-w="${wa}"]`).forEach((el) => {
+    const tok = byAddr.get(el.dataset.t.toLowerCase()), me = (pos || []).find((r) => String(r.token).toLowerCase() === el.dataset.t.toLowerCase());
+    if (!pos || !tok) { el.textContent = ""; return; }
+    let part = "";
+    if (me) { const pnl = ((me.sold_hype || 0) + (me.held || 0) * (tok.price_hype || 0) - (me.bought_hype || 0)) * hypeUsd; const up = pnl >= 0; part = `<span class="${up ? "up" : "dn"}">${up ? "▲ +" : "▼ −"}${usd(Math.abs(pnl))} on this coin</span> · ${(me.held || 0) > 0 ? "still holding" : "sold out"}`; }
+    const oth = pos.filter((r) => String(r.token).toLowerCase() !== el.dataset.t.toLowerCase() && (r.held || 0) > 0);
+    const worth = oth.reduce((x, r) => x + (r.held || 0) * (byAddr.get(String(r.token).toLowerCase())?.price_hype || 0), 0) * hypeUsd;
+    const more = oth.length ? `${oth.length} other coin${oth.length > 1 ? "s" : ""}${worth > 0 ? ` · ${usd(worth)}` : ""}` : "no other coins held";
+    el.innerHTML = `${part}${part ? "<br>" : ""}<span class="mt">${more}</span>`; }); };
+  await Promise.all(Array.from({ length: Math.min(5, wallets.length) }, async () => { while (i < wallets.length) { const wa = wallets[i++]; if (!whWallet.has(wa)) whWallet.set(wa, rest(`rpc/es_wallet?p_wallet=${wa}`).catch(() => null)); fill(wa, await whWallet.get(wa)); } }));
+}
+addEventListener("hashchange", closeWh);
 let whales = [];
 async function loadWhales() {
   const since = new Date(Date.now() - 86400e3).toISOString(); const minHype = Math.max(0.5, (C.whaleUsd || 1000) / (hypeUsd || 40));
-  try { whales = await rest(`ely_trades?select=at,hype,token,trader,tx&side=eq.buy&hype=gte.${minHype}&at=gte.${since}&order=hype.desc&limit=60`); } catch { whales = []; }
+  try { whales = cleanWhales(await rest(`ely_trades?select=at,hype,token,trader,tx&side=eq.buy&hype=gte.${minHype}&at=gte.${since}&order=hype.desc&limit=120`)); } catch { whales = []; }
   const items = whales.slice(0, 25).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<a href="#coin=${t.address}">${avatar(t)}<b>${usd(w.hype * hypeUsd)}</b> ${esc(t.symbol)} <span>${short(w.trader)} · ${esc(padName(t))} · ${ago(w.at)}</span></a>`; }).join("");
 
   const rows = (lim) => whales.slice(0, lim).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
