@@ -1254,10 +1254,11 @@ try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && D
 mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare || n === OWN_PAD ? "" : `<em class="spn">Ad</em>`}` : "");
-const vfB = (t) => (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
-const isBoosted = (t) => BOOST.has(t.address.toLowerCase()) || pinned(t);
+const noPromo = (t) => /^elyai$/i.test(t.symbol || ""); /* ElyAI: no tick, no boost, ranks by its own volume */
+const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t)) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
+const isBoosted = (t) => !noPromo(t) && (BOOST.has(t.address.toLowerCase()) || pinned(t));
 /** 2 = paid boost (has an end date), 1 = our own pinned coin (no end date), 0 = not boosted. */
-const boostRank = (t) => { if (pinned(t)) return 3; if (t.launchpad === "ElyScreener" && t.created_at && Date.now() - Date.parse(t.created_at) < 300000) return 2; const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
+const boostRank = (t) => { if (noPromo(t)) return 0; if (pinned(t)) return 3; if (t.launchpad === "ElyScreener" && t.created_at && Date.now() - Date.parse(t.created_at) < 300000) return 2; const a = t.address.toLowerCase(); return !BOOST.has(a) ? 0 : BOOST.get(a) ? 2 : 1; };
 const boostB = (t) => (isBoosted(t) ? `<em class="bst">🚀<span> Boosted</span></em>` : "");
 let promosAt = 0;
 /* every promoted coin (our pinned one, verified profiles, boosts) is always in the lists, even when it trades too little to be in the top rows we load */
