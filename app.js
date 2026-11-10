@@ -218,7 +218,7 @@ function renderHome() {
   const all = { name: "All", coins: totAll || tokens.length, active: tokens.length };
   $("padside").innerHTML = [all, ...ps].map((p) => `<button class="sp${homePad === p.name ? " on" : ""}" data-padchip="${esc(p.name)}"><span><i style="background:${p.name === "All" ? "var(--ink)" : padInfo(p.name).color}"></i>${esc(p.name)}${padTick(p.name, true)}</span><small>${num(p.coins)}<em>${num(p.active ?? p.coins)} live</em></small></button>`).join("");
   { const sel = homePad !== "All" ? ps.find((p) => p.name === homePad) : null;
-    $("padchips").innerHTML = `<div class="chiprow"><button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe</button><button class="chip${homePad === "All" ? " on" : ""}" data-padchip="All">All</button><button class="chip padsel${sel ? " on" : ""}" data-padmenu>${sel ? `<i style="background:${padInfo(sel.name).color}"></i>${esc(sel.name)}` : "Launchpads"}<span class="car">▾</span></button><button class="chip whb" data-whales>${whSvg}Whales</button></div>${homePad !== "All" ? `<div class="padnow"><span>Showing <b>${esc(homePad)}</b> · ${num(homeBase().length)} coins</span><button data-padchip="All">✕ Clear</button></div>` : ""}`; }
+    $("padchips").innerHTML = `<div class="chiprow"><button class="chip sfc${fSafe ? " on" : ""}" data-f="safe">✓ Safe</button><button class="chip${homePad === "All" ? " on" : ""}" data-padchip="All">All</button><button class="chip padsel${sel ? " on" : ""}" data-padmenu>${sel ? `<i style="background:${padInfo(sel.name).color}"></i>${esc(sel.name)}` : "Launchpads"}<span class="car">▾</span></button><button class="chip atb" data-autotrade>${boltSvg}Auto Trade</button></div>${homePad !== "All" ? `<div class="padnow"><span>Showing <b>${esc(homePad)}</b> · ${num(homeBase().length)} coins</span><button data-padchip="All">✕ Clear</button></div>` : ""}`; }
   document.querySelectorAll(".sw[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === "safe" ? fSafe : fNoRisky));
   renderBoards(); homeList();
 }
@@ -227,6 +227,7 @@ document.addEventListener("click", (e) => {
   const sw = e.target.closest("[data-f]"); if (sw && !$("home").hidden) { if (sw.dataset.f === "safe") fSafe = !fSafe; else fNoRisky = !fNoRisky; hShown = 40; renderHome(); return; }
   if (e.target.closest("[data-whclose]")) { closeWh(); return; }
   if (e.target.closest("[data-whales]")) { openWhales(); return; }
+  if (e.target.closest("[data-autotrade]")) { openAuto(); return; }
   if (e.target.closest("[data-padmenu]")) { openPads(); return; }
   if (e.target.closest("[data-padclose]")) { closePads(); return; }
   const pk = e.target.closest("[data-padpick]"); if (pk) { homePad = pk.dataset.padpick; hShown = 40; closePads(); renderHome(); requestAnimationFrame(() => { const h = $("htabs"); if (h) scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + scrollY - 70), behavior: "smooth" }); }); return; }
@@ -829,6 +830,11 @@ function cleanWhales(list) {
 }
 const WH_MIN = 5000, whWallet = new Map();
 const whSvg = `<svg class="whs" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#14308A" d="M1.6 12.6C1.6 8.8 5.2 6.4 9.6 6.4c3.6 0 6.4 1.9 8.1 4.6L21.6 8l.4 5.2-3.7.9c-1.6 3.2-4.9 4.9-8.9 4.9-4.5 0-7.8-2.7-7.8-6.4z"/><path fill="#2F55C8" d="M3 13.8c1.2 1.9 3.5 3 6.4 3 2.8 0 5.2-.9 6.6-2.7-2.6.5-8.5.8-13-.3z"/><circle cx="6.2" cy="11" r="1" fill="#fff"/><path fill="none" stroke="#14308A" stroke-width="1.3" stroke-linecap="round" d="M8.6 5c-.1-1.2.4-2 1.3-2.5M11.2 5.1c.2-1.1.9-1.8 1.9-2"/></svg>`;
+const boltSvg = `<svg class="whs" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>`;
+function openAuto() {
+  const s = whSheet(); s.hidden = false; document.documentElement.classList.add("whopen");
+  s.innerHTML = `<div class="whh"><div><b>${boltSvg} Auto Trade</b><small>Rules that trade for you</small></div><button class="whx" data-whclose aria-label="Close">✕</button></div><div class="atbox"><div class="atsoon">COMING SOON</div><h3>Set it once. Let it trade.</h3><ul><li>Take profit and stop loss on any coin</li><li>Limit buys at your price</li><li>Snipe new coins with safety filters</li><li>Run several coins at the same time</li></ul><p>Your funds stay in a vault that only you can withdraw from. Trading is risky and can lose money.</p></div>`;
+}
 function whSheet() { let s = $("whsheet"); if (!s) { s = document.createElement("div"); s.id = "whsheet"; s.hidden = true; document.body.appendChild(s); } return s; }
 function closeWh() { const s = $("whsheet"); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove("whopen"); } }
 async function openWhales() {
