@@ -191,7 +191,7 @@ function homeList() {
 }
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
 function renderBoards() {
-  const base = homeBase();
+  const base = homeBase().filter((t) => !junk(t));
   const top = [...base].sort((a, b) => pinned(b) - pinned(a) || volUsd(b) - volUsd(a)).slice(0, 5);
   const agg = new Map(); for (const w of smartBuys) { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t || !base.includes(t)) continue; const g = agg.get(t) || { t, ws: new Set(), h: 0 }; g.ws.add(w.trader); g.h += w.hype || 0; agg.set(t, g); }
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
@@ -205,7 +205,7 @@ function renderBoards() {
 $("boards").addEventListener("scroll", () => { const el = $("boards"); const i = Math.round(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth) * 2); $("bdots").querySelectorAll("i").forEach((d, j) => d.classList.toggle("on", j === i)); }, { passive: true });
 $("bdots").addEventListener("click", (e) => { const d = e.target.closest("i"); if (!d) return; const j = [...$("bdots").children].indexOf(d); const el = $("boards"); el.scrollTo({ left: el.children[j].offsetLeft - el.offsetLeft, behavior: "smooth" }); });
 function renderTicker() {
-  const top = [...tokens].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 14);
+  const top = [...tokens].filter((t) => !junk(t)).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 14);
   marquee($("tick"), top.map((t) => `<a href="#coin=${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><span>${usd(mcUsd(t))}</span>${pct(t.change24)}</a>`).join(""), 0.35);
 }
 function renderHome() {
@@ -1255,7 +1255,7 @@ mergeHouse();
 const VF = `<svg viewBox="0 0 24 24"><path d="M12 2l2.4 1.8 3-.2.9 2.9 2.5 1.7-1 2.8 1 2.8-2.5 1.7-.9 2.9-3-.2L12 22l-2.4-1.8-3 .2-.9-2.9-2.5-1.7 1-2.8-1-2.8 2.5-1.7.9-2.9 3 .2z"/><path d="m8.5 12.2 2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const padTick = (n, bare) => (sponsored(n) ? `<i class="vf" title="Verified launchpad">${VF}</i>${bare || n === OWN_PAD ? "" : `<em class="spn">Ad</em>`}` : "");
 /* made-up market caps: a few wallets hold everything, so the price means nothing. They stay out of Trending / Gainers / Losers (search still finds them). */
-const junk = (t) => !pinned(t) && (t.holders || 0) < 10 && (t.top10_pct ?? 100) >= 90 && mcUsd(t) > 20000;
+const junk = (t) => !pinned(t) && (t.holders || 0) < 10 && mcUsd(t) > 100000; /* under 10 holders but a six-figure market cap: a made-up price */
 const noPromo = (t) => /^elyai$/i.test(t.symbol || ""); /* ElyAI: no tick, no boost, ranks by its own volume */
 const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t)) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => !noPromo(t) && (BOOST.has(t.address.toLowerCase()) || pinned(t));
