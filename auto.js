@@ -81,7 +81,7 @@ function draw() {
         <div class="aq-coin" id="aq-ci">${coin ? `<b>${esc(sym)}</b> <span>${esc(coin.name || "")}</span>` : `<span class="dim">Paste a coin address, or open Auto Trade from a coin page.</span>`}</div>
         <label>${kind === "buy" ? "HYPE to spend" : "Coins to sell"}<input id="aq-amt" inputmode="decimal" placeholder="0" value="${esc(pick("amt", ""))}"></label>
         <label>${kind === "buy" ? "Buy when the price drops by" : kind === "tp" ? "Sell when the price is up by" : "Sell when the price is down by"}
-          <div class="aq-chips" id="aq-pct">${(kind === "buy" ? [10, 20, 30, 50] : kind === "tp" ? [25, 50, 100, 200] : [10, 20, 30, 50]).map((p) => `<button data-p="${p}" class="${+pick("pct", kind === "tp" ? 50 : 20) === p ? "on" : ""}">${kind === "tp" ? "+" : "−"}${p}%</button>`).join("")}</div></label>`}
+          <div class="aq-chips" id="aq-pct">${(kind === "buy" ? [1, 5, 10, 20, 50] : kind === "tp" ? [3, 25, 50, 100, 200] : [1, 5, 10, 20, 50]).map((p) => `<button data-p="${p}" class="${+pick("pct", kind === "tp" ? 50 : 20) === p ? "on" : ""}">${kind === "tp" ? "+" : "−"}${p}%</button>`).join("")}</div></label>`}
       <label>Slippage<div class="aq-chips" id="aq-slip">${[1, 3, 5, 10].map((p) => `<button data-s="${p}" class="${+pick("slip", 5) === p ? "on" : ""}">${p}%</button>`).join("")}</div></label>
       <label>Runs for<div class="aq-chips" id="aq-exp">${[[7, "7 days"], [30, "30 days"], [0, "Until I cancel"]].map(([d, n]) => `<button data-e="${d}" class="${+pick("exp", 30) === d ? "on" : ""}">${n}</button>`).join("")}</div></label>
       <button class="gobtn" id="aq-go" ${dis ? "disabled" : ""}>${st.busy || (me ? "Create rule" : "Connect wallet")}</button>
