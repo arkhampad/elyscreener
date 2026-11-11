@@ -473,7 +473,7 @@ async function renderCoin() {
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
   $("note").textContent = tradable ? "Pay with HYPE on Elysium. One transaction; you pay only network gas." : (t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? "This coin is paired with another token, not HYPE. Trade it on its launchpad." : "This pool type can't be traded here yet.");
-  $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
+  bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
   rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
@@ -1011,20 +1011,27 @@ async function ensureChain() {
 // iOS reloads the page when you come back from the wallet app: restore the connection silently, no popup
 (async () => { try { const a = await eth()?.request({ method: "eth_accounts" }); if (a?.[0]) { account = getAddress(a[0]); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); } } catch {} })();
 $("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))));
-eth()?.on?.("accountsChanged", (a) => { account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); });
+eth()?.on?.("accountsChanged", (a) => { bal.ok = false; account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); });
 
 /* ---------- swap panel ---------- */
-let bal = { hype: 0n, tok: 0n };
+let bal = { hype: 0n, tok: 0n, ok: false };
 async function refreshBal() {
   if (!account || !cur) { $("bal").textContent = account ? "" : "Connect to see balance"; return; }
-  try { const [h, k] = await Promise.all([pub.getBalance({ address: account }), pub.readContract({ address: getAddress(cur.address), abi: ERC20, functionName: "balanceOf", args: [account] })]); bal = { hype: h, tok: k }; showBal(); } catch {}
+  const who = account, coin = cur.address;
+  for (let i = 0; i < 4; i++) {
+    try { const [h, k] = await Promise.all([pub.getBalance({ address: who }), pub.readContract({ address: getAddress(coin), abi: ERC20, functionName: "balanceOf", args: [who] })]); if (account === who && cur?.address === coin) { bal = { hype: h, tok: k, ok: true }; showBal(); } return true; } catch {}
+    await new Promise((r) => setTimeout(r, 900 * (i + 1)));
+  }
+  if (account === who) { bal.ok = false; showBal(); }
+  return false;
 }
-const showBal = () => { if (!account) return; $("bal").textContent = side === "buy" ? `Balance ${Number(formatUnits(bal.hype, 18)).toFixed(3)} HYPE` : `Balance ${num(Number(formatUnits(bal.tok, cur?.decimals ?? 18)))} ${cur?.symbol || ""}`; };
+const showBal = () => { if (!account) return; if (!bal.ok) { $("bal").textContent = "Balance loading…"; return; } $("bal").textContent = side === "buy" ? `Balance ${Number(formatUnits(bal.hype, 18)).toFixed(3)} HYPE` : `Balance ${num(Number(formatUnits(bal.tok, cur?.decimals ?? 18)))} ${cur?.symbol || ""}`; };
 function setSide(s) { side = s; $("tab-buy").classList.toggle("on", s === "buy"); $("tab-sell").classList.toggle("on", s === "sell"); $("pay-t").innerHTML = s === "buy" ? "<i></i>HYPE" : `<i style="background:${hue(cur?.symbol)}"></i>${esc(cur?.symbol || "")}`;
   $("quick").innerHTML = s === "buy" ? ["0.1", "0.5", "1", "5"].map((v) => `<button data-v="${v}">${v}</button>`).join("") + `<button data-v="max">Max</button>` : ["25", "50", "75", "100"].map((v) => `<button data-v="p${v}">${v}%</button>`).join("");
   $("amt").value = ""; $("out").textContent = "—"; showBal(); updateGo(); }
 $("tab-buy").addEventListener("click", () => setSide("buy")); $("tab-sell").addEventListener("click", () => setSide("sell"));
-$("quick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const v = b.dataset.v; const dec = cur?.decimals ?? 18;
+$("quick").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const v = b.dataset.v; const dec = cur?.decimals ?? 18;
+  if (account && !bal.ok && (v === "max" || v.startsWith("p"))) { b.disabled = true; await refreshBal(); b.disabled = false; if (!bal.ok) { toast("Could not read your balance. Please try again in a moment."); return; } }
   if (v === "max") $("amt").value = account ? Math.max(0, Number(formatUnits(bal.hype, 18)) - 0.01).toFixed(4) : "";
   else if (v.startsWith("p")) $("amt").value = account ? formatUnits((bal.tok * BigInt(v.slice(1))) / 100n, dec) : "";
   else $("amt").value = v; onAmt(); });
