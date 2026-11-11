@@ -960,11 +960,44 @@ async function connect() {
     return null; }
   const [a] = await eth().request({ method: "eth_requestAccounts" }); account = getAddress(a); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); return account;
 }
+// Which Elysium RPCs answer right now (checked from the visitor's own browser, newest block wins, fastest first). A wallet whose
+// Elysium network points at a dead RPC fails every buy and sell with "RPC endpoint not found or unavailable": we detect that and
+// offer the wallet a working address instead.
+let rpcOk = null;
+async function healthyRpcs() {
+  if (rpcOk && Date.now() - rpcOk.at < 300000) return rpcOk.urls;
+  const res = await Promise.all([...new Set(C.rpcs)].map(async (u) => {
+    const t0 = Date.now(), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 4000);
+    try { const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }), signal: ctl.signal }); const j = await r.json(); const n = parseInt(j?.result, 16); if (!n) throw 0; return { u, ms: Date.now() - t0, n }; }
+    catch { return { u, ms: 1e9, n: 0 }; } finally { clearTimeout(to); }
+  }));
+  const best = Math.max(...res.map((x) => x.n));
+  const ok = res.filter((x) => x.n && x.n >= best - 50).sort((a, b) => a.ms - b.ms).map((x) => x.u);
+  const rest = res.map((x) => x.u).filter((u) => !ok.includes(u));
+  rpcOk = { at: Date.now(), urls: [...ok, ...rest] };
+  return rpcOk.urls;
+}
+let walletAliveAt = 0;
+async function walletRpcAlive() {
+  if (Date.now() - walletAliveAt < 60000) return true;
+  try { await Promise.race([eth().request({ method: "eth_blockNumber" }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 7000))]); walletAliveAt = Date.now(); return true; } catch { return false; }
+}
+async function addChain(hex, urls) {
+  await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: "Elysium", nativeCurrency: CHAIN.nativeCurrency, rpcUrls: urls.slice(0, 3), ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] });
+}
 async function ensureChain() {
   const hex = "0x" + C.chainId.toString(16);
-  const cur = await eth().request({ method: "eth_chainId" }); if (cur?.toLowerCase() === hex) return;
-  try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
-  catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) { await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: "Elysium", nativeCurrency: CHAIN.nativeCurrency, rpcUrls: [C.rpcs[0]], ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] }); } else throw e; }
+  const urls = await healthyRpcs();
+  const cur = await eth().request({ method: "eth_chainId" });
+  if (cur?.toLowerCase() !== hex) {
+    try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
+    catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) await addChain(hex, urls); else throw e; }
+  }
+  if (!(await walletRpcAlive())) {
+    toast("Your wallet can't reach Elysium right now. Approve the network update in your wallet, then try again.", 9000);
+    try { await addChain(hex, urls); } catch {}
+    if (!(await walletRpcAlive())) throw new Error(`Your wallet's Elysium network isn't responding. In its network settings, set the Elysium RPC to ${urls[0]} and try again.`);
+  }
 }
 $("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))));
 eth()?.on?.("accountsChanged", (a) => { account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); });
