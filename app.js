@@ -1066,6 +1066,7 @@ async function trade(t, s, amt) {
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
     if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
+    try { fetch(`${C.api}/rpc/es_swap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_tx: hash, p_wallet: account }), keepalive: true }).catch(() => {}); } catch {}
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
