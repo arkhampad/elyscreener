@@ -110,6 +110,9 @@ function loadCache() {
   } catch { return false; }
 }
 const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
+/* Trending: real interest only. A coin needs a real market cap, real holders and a volume that makes sense for its size (a few-thousand-dollar coin with half a million in volume is wash trading). Ranked by volume, with the volume capped at 20x market cap and nudged by how many holders it has. Boosted coins keep their paid spot. */
+const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= 10000 && (t.holders || 0) >= 100 && v <= 50 * mc; };
+const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (0.5 + Math.min(t.holders || 0, 1000) / 2000); };
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
 const isNew = (t) => t.created_at && Date.now() - Date.parse(t.created_at) < 86400e3;
 /* safety grade: 0-100 from what we can see on-chain. x = { bots, devPct, devSold } when known (coin page). */
@@ -180,7 +183,7 @@ function homeList() {
   const base = homeBase(); let out = "";
   const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">${homePad !== "All" ? `No coins to show for ${esc(homePad)} yet.` : "Nothing here yet."}</div>`; };
   if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
-  else if (homeTab === "trend") out = list([...base].filter((t) => !junk(t)).sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a)));
+  else if (homeTab === "trend") out = list([...base].filter((t) => !junk(t) && trendOk(t)).sort((a, b) => boostRank(b) - boostRank(a) || trendScore(b) - trendScore(a)));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
   else if (homeTab === "gainers") out = list([...base].filter((t) => volUsd(t) > 50 && !junk(t)).sort(sorters.gain));
   else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null && !junk(t)).sort((a, b) => a.change24 - b.change24));
@@ -194,7 +197,7 @@ function homeList() {
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
 function renderBoards() {
   const base = homeBase().filter((t) => !junk(t));
-  const top = [...base].sort((a, b) => pinned(b) - pinned(a) || volUsd(b) - volUsd(a)).slice(0, 5);
+  const top = [...base].filter(trendOk).sort((a, b) => pinned(b) - pinned(a) || trendScore(b) - trendScore(a)).slice(0, 5);
   const agg = new Map(); for (const w of smartBuys) { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t || !base.includes(t)) continue; const g = agg.get(t) || { t, ws: new Set(), h: 0 }; g.ws.add(w.trader); g.h += w.hype || 0; agg.set(t, g); }
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
   const hot = [...base].filter(isNew).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
@@ -483,7 +486,7 @@ async function renderCoin() {
 let coinX = {};
 // where a coin sits on the home Trending list (boosted first, then 24h volume)
 function trendRank(t) {
-  const arr = [...tokens].sort((a, b) => boostRank(b) - boostRank(a) || volUsd(b) - volUsd(a));
+  const arr = [...tokens].filter(trendOk).sort((a, b) => boostRank(b) - boostRank(a) || trendScore(b) - trendScore(a));
   const i = arr.findIndex((x) => x.address === t.address); return i < 0 ? 999 : i + 1;
 }
 document.addEventListener("click", (e) => {
