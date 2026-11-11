@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=85"><link rel="stylesheet" href="/askai.css?v=61">
+<link rel="stylesheet" href="/styles.css?v=86"><link rel="stylesheet" href="/askai.css?v=61">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="ElyScreener">
 <link rel="modulepreload" href="/viem.js"><link rel="modulepreload" href="/lw.js"><link rel="modulepreload" href="/d3f.js">
 <script src="/config.js?v=30"></script>
@@ -34,7 +34,7 @@
     <button class="menu-btn" id="menu-btn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="#"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Search" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
-    <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#bridge" data-nav="bridge">Bridge</a><a href="#launch" data-nav="launch" id="nav-launch" class="navl" hidden>Launch</a><a href="#chat" data-nav="chat">Chat</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
+    <nav class="nav" id="nav"><a href="#" data-nav="home">Coins</a><a href="#fresh" data-nav="fresh">New pairs</a><a href="#holders" data-nav="holders">Holders</a><a href="#wallets" data-nav="wallets">Wallets</a><a href="#bridge" data-nav="bridge">Bridge</a><a href="#auto" data-nav="auto">Auto Trade</a><a href="#launch" data-nav="launch" id="nav-launch" class="navl" hidden>Launch</a><a href="#chat" data-nav="chat">Chat</a><a href="#launchpads" data-nav="launchpads">Launchpads</a><a href="/learn/">Learn</a><a href="#promote" data-nav="promote" class="nav-promo">🚀 Promote</a></nav>
     <button class="ask-btn" id="ask-btn" aria-label="Ask AI"><img src="/assets/aai/face.png" alt="" width="26" height="26">Ask AI</button>
     <a class="bar-promo" href="#promote" aria-label="Promote your coin"><svg viewBox="0 0 24 24"><path d="M5 15c-1 1-1.5 4-1.5 4.5 .5 0 3.5-.5 4.5-1.5M9 15l-3-3c1-3 4-8 12-8 0 8-5 11-8 12zM14.5 9.5h.01"/></svg>Promote</a>
     <button class="theme-btn" id="theme" aria-label="Toggle light / dark"><svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg><svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
@@ -54,6 +54,7 @@
     <a class="dl" href="#holders"><svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="5"/><circle cx="17" cy="15" r="3.5"/></svg>Holders map</a>
     <a class="dl" href="#wallets"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/></svg>Wallets · smart money</a>
     <a class="dl" href="#bridge"><svg viewBox="0 0 24 24"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg>Bridge to Elysium</a>
+    <a class="dl" href="#auto"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M4.2 7.5l2.600 1.500M17.200 15l2.600 1.500M4.200 16.500 6.800 15M17.200 9l2.600-1.500"/><circle cx="12" cy="12" r="3.500"/></svg>Auto Trade</a>
     <a class="dl hot" href="#promote"><svg viewBox="0 0 24 24"><path d="M5 15c-1 1-1.5 4-1.5 4.5 .5 0 3.5-.5 4.5-1.5M9 15l-3-3c1-3 4-8 12-8 0 8-5 11-8 12zM14.5 9.5h.01"/></svg>Promote your coin</a>
     <a class="dl" href="#bots"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01"/></svg>Bot clusters</a>
     <a class="dl" href="#wallet"><svg viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V5a2 2 0 0 1 2-2h11"/><circle cx="16" cy="13" r="1.5"/></svg>Wallet lookup</a>
@@ -278,6 +279,6 @@
 <div class="aip" id="aip" hidden></div>
 <div class="sheet" id="alarm" hidden></div>
 <div class="sheet" id="howto" hidden></div>
-<script type="module" src="/app.js?v=103"></script>
+<script type="module" src="/app.js?v=105"></script>
 </body>
 </html>
