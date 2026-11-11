@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memecoin Trade Math: Fees, Slippage and Your Real Break-Even — ElyScreener</title>
+<meta name="description" content="How fees, price impact and slippage add up on a memecoin trade, how to compute the gain you need just to break even, and worked examples you can reuse.">
+<link rel="canonical" href="https://elyscreener.com/learn/memecoin-break-even-fees-slippage-math/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Memecoin Trade Math: Fees, Slippage and Your Real Break-Even">
+<meta property="og:description" content="How fees, price impact and slippage add up on a memecoin trade, how to compute the gain you need just to break even, and worked examples you can reuse.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/memecoin-break-even-fees-slippage-math/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Memecoin Trade Math: Fees, Slippage and Your Real Break-Even", "description": "How fees, price impact and slippage add up on a memecoin trade, how to compute the gain you need just to break even, and worked examples you can reuse.", "datePublished": "2026-11-11", "dateModified": "2026-11-11", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/memecoin-break-even-fees-slippage-math/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Memecoin Trade Math: Fees, Slippage and Your Real Break-Even", "item": "https://elyscreener.com/learn/memecoin-break-even-fees-slippage-math/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How much does a memecoin trade cost on ElyScreener?", "acceptedAnswer": {"@type": "Answer", "text": "The router fee is 0.5% per swap, plus any pool fee and the price impact of your own trade. Gas on Elysium is small."}}, {"@type": "Question", "name": "What is the difference between slippage and price impact?", "acceptedAnswer": {"@type": "Answer", "text": "Price impact is the predicted move caused by your own size in the pool. Slippage is how far the actual fill differs from the quote because the market moved."}}, {"@type": "Question", "name": "How do I calculate my break-even gain?", "acceptedAnswer": {"@type": "Answer", "text": "Use 1 divided by (1 minus your cost per side) squared, minus 1. With 1% per side you need about a 2% gain."}}, {"@type": "Question", "name": "Why do thin pools cost so much?", "acceptedAnswer": {"@type": "Answer", "text": "Because your trade is large compared with the liquidity, so it moves the price against you both on the way in and on the way out."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Memecoin Trade Math: Fees, Slippage and Your Real Break-Even</h1><p class="meta">ElyScreener · November 11, 2026</p>
+<p class="lead"><strong>Every memecoin trade starts at a small loss: you pay a fee going in, price impact on the way in, and the same again on the way out. On a 0.5% fee with a thin pool, you often need a gain of several percent just to get back to zero.</strong></p>
+
+<p>Most traders watch the price and ignore the costs. In a market where coins move 20% in minutes, a couple of percent looks like nothing. But costs hit every trade, win or lose, and over many trades they decide whether the account grows. The good news is the math is simple.</p>
+
+<h2>The four costs</h2>
+<div class="tw"><table>
+<tr><th>Cost</th><th>Who gets it</th><th>Size</th></tr>
+<tr><td>Platform / router fee</td><td>The app you trade on</td><td>A fixed percent. ElyScreener's router fee is 0.5% per swap.</td></tr>
+<tr><td>Pool fee</td><td>The pool's liquidity providers or the launchpad</td><td>Depends on the venue</td></tr>
+<tr><td>Price impact</td><td>Nobody, it is the price moving against you</td><td>Grows with your size relative to the pool</td></tr>
+<tr><td>Gas</td><td>The network</td><td>Small on Elysium. See <a href="/learn/elysium-gas-fees/">Elysium gas fees</a></td></tr>
+</table></div>
+<p><strong>Slippage</strong> is different from price impact. Price impact is the predicted move from your own trade. Slippage is the difference between the price you were quoted and what you actually got, caused by the market moving before your transaction is processed. The slippage setting is a limit: if the price moves worse than that, the trade fails instead of filling at a bad price. See <a href="/learn/memecoin-slippage-explained/">slippage explained</a>.</p>
+
+<h2>The break-even formula</h2>
+<p>Suppose a round trip costs a fraction <em>c</em> on the way in and the same on the way out. After a fee <em>c</em> on each side, you keep (1 − c) twice. The price must rise by:</p>
+<p><code>required gain = 1 / (1 − c)² − 1</code></p>
+<p>where c is the total cost per side (fee plus price impact), as a decimal.</p>
+<div class="tw"><table>
+<tr><th>Cost per side</th><th>Break-even gain</th></tr>
+<tr><td>0.5% (fee only)</td><td>about 1.0%</td></tr>
+<tr><td>1% (fee + small impact)</td><td>about 2.0%</td></tr>
+<tr><td>2% (fee + moderate impact)</td><td>about 4.1%</td></tr>
+<tr><td>5% (thin pool)</td><td>about 10.8%</td></tr>
+<tr><td>10% (very thin pool)</td><td>about 23.5%</td></tr>
+</table></div>
+<p>These are computed directly from the formula. The takeaway: a thin pool can quietly demand a double-digit gain before you are even at zero.</p>
+
+<h2>Worked example</h2>
+<p>You buy 10 HYPE worth of a coin. The router takes 0.5% (0.05 HYPE) and the price impact on a small pool costs another 1.5%, so you receive about 9.8 HYPE worth. The coin doubles. You sell, paying another 0.5% fee and 1.5% impact on the larger amount: from 19.6 HYPE worth you get about 19.2. Your result is +9.2 HYPE on a 100% move, not +10. Fine on a double, but on a move of just +4% you would be at zero, and on +3% you would lose.</p>
+
+<h2>Why slippage tolerance matters for cost</h2>
+<ul>
+<li><strong>Too low:</strong> trades fail in fast markets, and you chase the price with repeated attempts.</li>
+<li><strong>Too high:</strong> you allow bots to push your price up before you fill. See <a href="/learn/elysium-sniper-bots-mev-protection/">sniper bots and MEV</a>.</li>
+<li><strong>Sensible approach:</strong> a low setting for deep pools and a higher one only for tiny, fast launches, accepting that you are paying for speed.</li>
+</ul>
+
+<h2>How to cut your costs</h2>
+<ol>
+<li><strong>Trade deeper pools.</strong> The same size costs far less impact.</li>
+<li><strong>Split large orders</strong> into several smaller ones when the pool is thin and the quote shows high impact.</li>
+<li><strong>Use limit orders</strong> when you can wait. See <a href="/learn/limit-order-vs-market-order-memecoins/">limit vs market orders</a>.</li>
+<li><strong>Trade less often.</strong> Each round trip costs you twice.</li>
+<li><strong>Read the quote.</strong> Price impact is shown before you confirm. If it surprises you, the trade is too big.</li>
+</ol>
+
+<h2>A quick check before each trade</h2>
+<p>Ask three questions: what is my total cost per side, what gain do I need to break even, and is that realistic for this coin and timeframe? If the answer to the last one is "only if it pumps", the trade is a bet, not an edge, and the size should reflect it. See <a href="/learn/memecoin-position-sizing-risk-management/">position sizing</a>.</p>
+<h2>Sources</h2><ul><li>Break-even figures computed from the formula shown; examples are illustrative, not predictions.</li><li><a href="https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders" rel="noopener" target="_blank">Investor.gov: order types</a></li></ul><p>Numbers and dates were checked on November 11, 2026 and can change. Nothing here is financial advice.</p>
+
+<h2>FAQ</h2>
+<h3>How much does a memecoin trade cost on ElyScreener?</h3><p>The router fee is 0.5% per swap, plus any pool fee and the price impact of your own trade. Gas on Elysium is small.</p>
+<h3>What is the difference between slippage and price impact?</h3><p>Price impact is the predicted move caused by your own size in the pool. Slippage is how far the actual fill differs from the quote because the market moved.</p>
+<h3>How do I calculate my break-even gain?</h3><p>Use 1 divided by (1 minus your cost per side) squared, minus 1. With 1% per side you need about a 2% gain.</p>
+<h3>Why do thin pools cost so much?</h3><p>Because your trade is large compared with the liquidity, so it moves the price against you both on the way in and on the way out.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/memecoin-slippage-explained/"><b>Slippage on Memecoin Trades: What It Is and What to Set</b></a><a class="card-l" href="/learn/limit-order-vs-market-order-memecoins/"><b>Limit Order Vs Market Order Memecoins</b></a><a class="card-l" href="/learn/elysium-gas-fees/"><b>Elysium gas fees: what a trade actually costs</b></a><a class="card-l" href="/learn/memecoin-position-sizing-risk-management/"><b>Memecoin Position Sizing Risk Management</b></a><a class="card-l" href="/learn/market-cap-vs-liquidity-memecoins/"><b>Market Cap vs Liquidity: Why a $1M Coin May Not Be Sellable</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

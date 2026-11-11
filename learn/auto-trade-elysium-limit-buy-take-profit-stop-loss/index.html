@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Auto Trade on Elysium: Limit Buy, Take Profit, Stop Loss and Copy Rules — ElyScreener</title>
+<meta name="description" content="How ElyScreener Auto Trade works: set a buy price, take profit, stop loss or a copy rule once, keep your funds in your own vault and let rules run while you are away.">
+<link rel="canonical" href="https://elyscreener.com/learn/auto-trade-elysium-limit-buy-take-profit-stop-loss/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Auto Trade on Elysium: Limit Buy, Take Profit, Stop Loss and Copy Rules">
+<meta property="og:description" content="How ElyScreener Auto Trade works: set a buy price, take profit, stop loss or a copy rule once, keep your funds in your own vault and let rules run while you are away.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/auto-trade-elysium-limit-buy-take-profit-stop-loss/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Auto Trade on Elysium: Limit Buy, Take Profit, Stop Loss and Copy Rules", "description": "How ElyScreener Auto Trade works: set a buy price, take profit, stop loss or a copy rule once, keep your funds in your own vault and let rules run while you are away.", "datePublished": "2026-11-11", "dateModified": "2026-11-11", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/auto-trade-elysium-limit-buy-take-profit-stop-loss/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Auto Trade on Elysium: Limit Buy, Take Profit, Stop Loss and Copy Rules", "item": "https://elyscreener.com/learn/auto-trade-elysium-limit-buy-take-profit-stop-loss/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is ElyScreener Auto Trade?", "acceptedAnswer": {"@type": "Answer", "text": "A set of rules, limit buy, take profit, stop loss and copy, that execute trades for you from your own vault when the price conditions are met, even with the site closed."}}, {"@type": "Question", "name": "Is my money safe in the vault?", "acceptedAnswer": {"@type": "Answer", "text": "Your funds stay in a vault contract that only you can withdraw from. Smart contracts always carry some risk, so deposit only what you can afford to lose."}}, {"@type": "Question", "name": "What does it cost?", "acceptedAnswer": {"@type": "Answer", "text": "Swaps use the same router and 0.5% fee as the rest of ElyScreener, plus the pool's own fees and price impact."}}, {"@type": "Question", "name": "Does a stop loss guarantee my exit price?", "acceptedAnswer": {"@type": "Answer", "text": "No. In a fast move or a thin pool the fill can be worse than your level, and if the price jumps past your slippage the rule waits."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Auto Trade on Elysium: Limit Buy, Take Profit, Stop Loss and Copy Rules</h1><p class="meta">ElyScreener · November 11, 2026</p>
+<p class="lead"><strong>ElyScreener Auto Trade lets you set a price once and have the trade happen when it is hit, even with the site closed. Your HYPE and coins stay in your own vault, only you can withdraw them, and swaps use the same router and 0.5% fee as the rest of the site.</strong></p>
+
+<p>The hardest part of memecoin trading is not finding a coin. It is sticking to your plan when prices move at three in the morning, or while you are at work. Auto Trade is built for that gap: you define the rule once, and it acts without you.</p>
+
+<h2>What Auto Trade is</h2>
+<p>Auto Trade is a set of rules that buy and sell for you while you are away. You deposit HYPE into your own vault, create a rule, and a keeper executes it when conditions match. The vault is a smart contract tied to your wallet. Your funds stay in it under your control, and you can withdraw at any time.</p>
+
+<h2>The four rule types</h2>
+<div class="tw"><table>
+<tr><th>Rule</th><th>What it does</th><th>Typical use</th></tr>
+<tr><td><strong>Limit buy</strong></td><td>Buys a coin when its price falls to your chosen level</td><td>Waiting for a pullback instead of chasing</td></tr>
+<tr><td><strong>Take profit</strong></td><td>Sells when the price reaches your target</td><td>Locking in a gain while you sleep</td></tr>
+<tr><td><strong>Stop loss</strong></td><td>Sells when the price drops to your limit</td><td>Capping the loss on a position</td></tr>
+<tr><td><strong>Copy</strong></td><td>When a chosen wallet buys a coin, buys it for you with your budget and sells at your take profit or stop loss</td><td>Following a wallet you trust. See <a href="/learn/copy-trading-memecoin-whales/">copy trading whales</a></td></tr>
+</table></div>
+
+<h2>How to set up a rule</h2>
+<ol>
+<li>Open the Auto Trade page on ElyScreener and connect your wallet.</li>
+<li>Deposit the HYPE you want to give the rules. Only that amount is ever at work.</li>
+<li>Choose the rule type and the coin.</li>
+<li>Enter the price level and the amount.</li>
+<li>Save the rule. It stays active until it fires, you cancel it, or the budget runs out.</li>
+</ol>
+<p>The site only offers coins ElyScreener can quote on Elysium, so the rule always has a market to trade in.</p>
+
+<h2>Using the rules together</h2>
+<p>A common pattern is to pair rules around one position: a limit buy to enter on a pullback, a take profit above your entry and a stop loss below. That is the same discipline described in <a href="/learn/memecoin-take-profit-stop-loss/">take profit and stop loss</a>, applied without you needing to watch a chart. It also removes the moment where fear or greed changes your mind. See <a href="/learn/memecoin-trading-psychology-fomo/">trading psychology</a>.</p>
+
+<h2>How copy rules behave</h2>
+<p>With a copy rule you pick a wallet. When it buys a coin, the system buys that coin for you using the budget you set, then closes your copied position at your own take profit or stop loss. If the budget runs out, copying stops. Coins whose contract can block sellers are skipped, which avoids a class of traps. For how to choose wallets, read <a href="/learn/track-smart-money-elysium/">how to track smart money</a>. Be aware that copying has real limits: you buy after the wallet, usually at a worse price, and its reasons are unknown to you.</p>
+
+<h2>Costs and limits you should know</h2>
+<ul>
+<li><strong>Fee:</strong> Auto Trade swaps use the same router and 0.5% fee as the rest of the site. See <a href="/learn/memecoin-break-even-fees-slippage-math/">trade math</a> for how fees affect your break-even.</li>
+<li><strong>Fills are not guaranteed.</strong> If the price jumps past your slippage setting, the rule waits instead of filling at a bad price.</li>
+<li><strong>A stop loss is not a promise.</strong> In a fast crash or a thin pool, the fill can be below your level.</li>
+<li><strong>No profit promise.</strong> A rule executes your plan; it does not make the plan good.</li>
+</ul>
+
+<h2>Safety</h2>
+<ul>
+<li>Your funds stay in a vault that only you can withdraw from.</li>
+<li>Deposit only what you are prepared to lose. Rules fire from the vault balance, so the exposure is limited to that balance.</li>
+<li>Read what your wallet asks you to sign. See <a href="/learn/token-approvals-revoke-wallet-safety/">token approvals explained</a>.</li>
+<li>Smart contracts can have bugs. Treat any contract, including this one, as a risk and keep amounts modest. See <a href="/learn/self-custody-vs-custodial-trading-bots/">self-custody vs custodial trading bots</a>.</li>
+</ul>
+
+<h2>Who Auto Trade is for</h2>
+<p>It suits people who already know what they want to buy and sell but cannot watch the market all day: a limit buy on a coin you researched, a take profit on a position you hold, or a stop loss as a safety net. It is not a way to find coins, and it is not a signal. For research, start with the <a href="/learn/check-memecoin-before-buying-checklist/">pre-buy checklist</a>.</p>
+<h2>Sources</h2><ul><li>Product behavior described from ElyScreener's Auto Trade page as of November 11, 2026; features and fees can change.</li><li><a href="https://www.investor.gov/introduction-investing/investing-basics/how-stock-markets-work/types-orders" rel="noopener" target="_blank">Investor.gov: order types (limit and stop orders)</a></li></ul><p>Numbers and dates were checked on November 11, 2026 and can change. Nothing here is financial advice.</p>
+
+<h2>FAQ</h2>
+<h3>What is ElyScreener Auto Trade?</h3><p>A set of rules, limit buy, take profit, stop loss and copy, that execute trades for you from your own vault when the price conditions are met, even with the site closed.</p>
+<h3>Is my money safe in the vault?</h3><p>Your funds stay in a vault contract that only you can withdraw from. Smart contracts always carry some risk, so deposit only what you can afford to lose.</p>
+<h3>What does it cost?</h3><p>Swaps use the same router and 0.5% fee as the rest of ElyScreener, plus the pool&#x27;s own fees and price impact.</p>
+<h3>Does a stop loss guarantee my exit price?</h3><p>No. In a fast move or a thin pool the fill can be worse than your level, and if the price jumps past your slippage the rule waits.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/memecoin-take-profit-stop-loss/"><b>Take Profit and Stop Loss for Memecoins: Simple Rules That Work</b></a><a class="card-l" href="/learn/limit-order-vs-market-order-memecoins/"><b>Limit Order Vs Market Order Memecoins</b></a><a class="card-l" href="/learn/copy-trading-memecoin-whales/"><b>Copy Trading Memecoin Whales</b></a><a class="card-l" href="/learn/self-custody-vs-custodial-trading-bots/"><b>Self-Custody vs Custodial Trading Bots: Where Your Money Actually Sits</b></a><a class="card-l" href="/learn/memecoin-break-even-fees-slippage-math/"><b>Memecoin Trade Math: Fees, Slippage and Your Real Break-Even</b></a><a class="card-l" href="/learn/how-to-buy-coins-on-elysium/"><b>How to buy and sell coins on Elysium (any launchpad)</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

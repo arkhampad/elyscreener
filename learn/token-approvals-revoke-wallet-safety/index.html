@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Token Approvals Explained: How to Keep Your Wallet Safe on Elysium — ElyScreener</title>
+<meta name="description" content="What a token approval is, why unlimited approvals are risky, how drainer scams use them and how to review and revoke permissions so one bad click cannot empty your wallet.">
+<link rel="canonical" href="https://elyscreener.com/learn/token-approvals-revoke-wallet-safety/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Token Approvals Explained: How to Keep Your Wallet Safe on Elysium">
+<meta property="og:description" content="What a token approval is, why unlimited approvals are risky, how drainer scams use them and how to review and revoke permissions so one bad click cannot empty your wallet.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/token-approvals-revoke-wallet-safety/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Token Approvals Explained: How to Keep Your Wallet Safe on Elysium", "description": "What a token approval is, why unlimited approvals are risky, how drainer scams use them and how to review and revoke permissions so one bad click cannot empty your wallet.", "datePublished": "2026-11-11", "dateModified": "2026-11-11", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/token-approvals-revoke-wallet-safety/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Token Approvals Explained: How to Keep Your Wallet Safe on Elysium", "item": "https://elyscreener.com/learn/token-approvals-revoke-wallet-safety/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What does approving a token actually do?", "acceptedAnswer": {"@type": "Answer", "text": "It sets an allowance that lets a named contract move up to that amount of the token from your wallet until you change it."}}, {"@type": "Question", "name": "Is an unlimited approval always dangerous?", "acceptedAnswer": {"@type": "Answer", "text": "Not always. With a well-audited contract it is a convenience, but with an unknown or later-exploited contract it can expose everything you hold of that token."}}, {"@type": "Question", "name": "Does revoking an approval cost money?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, a small amount of gas, because it is a normal transaction that sets the allowance to zero."}}, {"@type": "Question", "name": "Does buying with HYPE need a token approval?", "acceptedAnswer": {"@type": "Answer", "text": "No. HYPE is the native coin and is sent directly. Token approvals apply when you spend or sell ERC-20 tokens."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Token Approvals Explained: How to Keep Your Wallet Safe on Elysium</h1><p class="meta">ElyScreener · November 11, 2026</p>
+<p class="lead"><strong>A token approval is permission you give a contract to move a specific token from your wallet. Unlimited approvals to an untrusted contract let it take every coin of that token, now or later, without asking again, so you should approve only what you need and review old permissions regularly.</strong></p>
+
+<p>Most wallet losses do not come from someone stealing a seed phrase. They come from a user signing something that looked harmless. Understanding approvals takes five minutes and closes one of the biggest holes.</p>
+
+<h2>What an approval is</h2>
+<p>On Ethereum-style chains, tokens follow the ERC-20 standard. A contract cannot simply pull tokens from your wallet. First you call <code>approve</code>, which sets an <strong>allowance</strong>: the maximum amount a named address (the "spender") may move on your behalf. When you then swap, the swap contract uses that allowance to take your tokens in the same transaction. The mechanism is defined in <a href="https://eips.ethereum.org/EIPS/eip-20" rel="noopener" target="_blank">EIP-20</a>.</p>
+<p>Important detail: approvals apply per token and per spender, and they last until you change them. A swap you did last month can leave a standing permission.</p>
+
+<h2>Why "unlimited" is the default</h2>
+<p>Many apps ask for an unlimited allowance so you do not have to approve again for every swap. It is convenient and it saves gas. The cost is that the spender contract can move all of that token from your wallet at any future time. If the contract is later exploited, or was malicious from the start, the money you hold in that token can be taken without a new prompt.</p>
+<div class="tw"><table>
+<tr><th>Approval type</th><th>Convenience</th><th>Risk</th></tr>
+<tr><td>Exact amount</td><td>Needs a new approval next time</td><td>Lowest</td></tr>
+<tr><td>Unlimited, trusted contract</td><td>Best</td><td>Low, but depends on the contract's safety</td></tr>
+<tr><td>Unlimited, unknown contract</td><td>Same</td><td>High</td></tr>
+</table></div>
+
+<h2>How drainer scams use this</h2>
+<ul>
+<li><strong>Fake mint or airdrop sites.</strong> A page asks you to "claim" or "verify", and the signature is actually an approval for your valuable tokens.</li>
+<li><strong>Copycat swap pages.</strong> A site that looks like a real app asks for an approval to its own contract.</li>
+<li><strong>Tokens that want approvals.</strong> A random token appears in your wallet, and its website tells you to "approve to unlock rewards".</li>
+</ul>
+<p>The common thread: you are asked to sign something unrelated to what you were promised. Related reading: <a href="/learn/elysium-airdrop/">the Elysium airdrop guide</a> and <a href="/learn/fake-copycat-coins-elysium/">fake and copycat coins</a>.</p>
+
+<h2>A safe-signing routine</h2>
+<ol>
+<li><strong>Read what the wallet shows.</strong> Look at the token, the spender and the amount. "Unlimited" or a very large number is the thing to notice.</li>
+<li><strong>Check the website address</strong> before connecting. Type it or use a bookmark.</li>
+<li><strong>Use a separate wallet for experiments.</strong> A wallet holding only a small balance limits any damage.</li>
+<li><strong>Edit the amount down</strong> when your wallet allows it, to what you are actually trading.</li>
+<li><strong>Never sign something you do not understand</strong>, however urgent the page says it is.</li>
+</ol>
+
+<h2>How to review and revoke</h2>
+<ol>
+<li>Open an approvals checker (such as the token approval tool on the chain's block explorer; see the <a href="/learn/elysium-block-explorer-guide/">block explorer guide</a>) and connect your wallet in read mode.</li>
+<li>List the active allowances: token, spender, amount.</li>
+<li>Revoke any you do not recognize or no longer use. Revoking is a normal transaction that sets the allowance to zero, so it costs a small amount of gas.</li>
+<li>Repeat every few weeks, and after trying any new app.</li>
+</ol>
+<p>Revoking cannot get back tokens that were already taken, so it is prevention, not a cure.</p>
+
+<h2>Approvals and ElyScreener</h2>
+<p>When you buy with HYPE you are sending the native coin, not approving a token, so a buy needs no allowance. Selling a token or using <a href="/learn/auto-trade-elysium-limit-buy-take-profit-stop-loss/">Auto Trade</a> involves token permissions for the contracts that execute the swap. ElyScreener never asks for your seed phrase, and no legitimate app does. You keep control of your funds in your own wallet or vault, and you can withdraw whenever you like.</p>
+
+<h2>If you think you signed something bad</h2>
+<ol>
+<li>Move the remaining valuable assets to a fresh wallet immediately.</li>
+<li>Revoke the suspicious approval.</li>
+<li>Stop using the old wallet for anything valuable. If a seed phrase was ever typed into a website, assume it is compromised.</li>
+</ol>
+<h2>Sources</h2><ul><li><a href="https://eips.ethereum.org/EIPS/eip-20" rel="noopener" target="_blank">EIP-20: Token Standard (approve, allowance, transferFrom)</a></li></ul><p>Numbers and dates were checked on November 11, 2026 and can change. Nothing here is financial advice.</p>
+
+<h2>FAQ</h2>
+<h3>What does approving a token actually do?</h3><p>It sets an allowance that lets a named contract move up to that amount of the token from your wallet until you change it.</p>
+<h3>Is an unlimited approval always dangerous?</h3><p>Not always. With a well-audited contract it is a convenience, but with an unknown or later-exploited contract it can expose everything you hold of that token.</p>
+<h3>Does revoking an approval cost money?</h3><p>Yes, a small amount of gas, because it is a normal transaction that sets the allowance to zero.</p>
+<h3>Does buying with HYPE need a token approval?</h3><p>No. HYPE is the native coin and is sent directly. Token approvals apply when you spend or sell ERC-20 tokens.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/fake-copycat-coins-elysium/"><b>How to Spot Copycat and Fake Coins on Elysium (Same Name, Different Contract)</b></a><a class="card-l" href="/learn/elysium-airdrop/"><b>Elysium Airdrop: Is There One? What's Confirmed (Nov 2026)</b></a><a class="card-l" href="/learn/elysium-block-explorer-guide/"><b>Elysium Block Explorer Guide: How to Look Up Any Transaction, Wallet or Token</b></a><a class="card-l" href="/learn/self-custody-vs-custodial-trading-bots/"><b>Self-Custody vs Custodial Trading Bots: Where Your Money Actually Sits</b></a><a class="card-l" href="/learn/elysium-rug-pull-checklist/"><b>Elysium Rug Pull Checklist: 12 Signs to Check Before You Buy</b></a><a class="card-l" href="/learn/elysium-wallets-okx-zerion-metamask/"><b>Best Wallets for Elysium: OKX Wallet, Zerion and MetaMask Compared</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

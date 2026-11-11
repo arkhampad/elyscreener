@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to Read a Memecoin Screener: Every Column Explained — ElyScreener</title>
+<meta name="description" content="What each column on a memecoin screener means, price, market cap, liquidity, volume, buys and sells, holders and age, and which ones to trust or double-check.">
+<link rel="canonical" href="https://elyscreener.com/learn/how-to-read-screener-metrics-memecoins/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Read a Memecoin Screener: Every Column Explained">
+<meta property="og:description" content="What each column on a memecoin screener means, price, market cap, liquidity, volume, buys and sells, holders and age, and which ones to trust or double-check.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/how-to-read-screener-metrics-memecoins/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to Read a Memecoin Screener: Every Column Explained", "description": "What each column on a memecoin screener means, price, market cap, liquidity, volume, buys and sells, holders and age, and which ones to trust or double-check.", "datePublished": "2026-11-11", "dateModified": "2026-11-11", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/how-to-read-screener-metrics-memecoins/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "How to Read a Memecoin Screener: Every Column Explained", "item": "https://elyscreener.com/learn/how-to-read-screener-metrics-memecoins/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Which screener column matters most for safety?", "acceptedAnswer": {"@type": "Answer", "text": "Liquidity, because it determines whether you can sell what you buy. Check it against your intended trade size."}}, {"@type": "Question", "name": "Why is the holder count not reliable?", "acceptedAnswer": {"@type": "Answer", "text": "A creator can cheaply spread tokens across many tiny wallets, so a high count can hide concentrated ownership."}}, {"@type": "Question", "name": "How can I tell if volume is fake?", "acceptedAnswer": {"@type": "Answer", "text": "Compare volume to market cap and the number of unique traders. Very high volume on a small market cap with few wallets is suspicious."}}, {"@type": "Question", "name": "Is a high percentage gain a good sign?", "acceptedAnswer": {"@type": "Answer", "text": "Not by itself. On a tiny base, a few HYPE can create a huge percentage, so read it against liquidity and time window."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>How to Read a Memecoin Screener: Every Column Explained</h1><p class="meta">ElyScreener · November 11, 2026</p>
+<p class="lead"><strong>A memecoin screener lists many numbers, and each can mislead if read alone. Liquidity and holders tell you about risk, volume and buys versus sells tell you about activity, and market cap and age give context. Use them together, and check the ones that are easiest to fake.</strong></p>
+
+<p>A screener turns thousands of on-chain events into a table. The table is only as useful as your reading of it. Here is each column on a typical memecoin screener, including ElyScreener's, with what it really tells you and how it can mislead.</p>
+
+<h2>The columns at a glance</h2>
+<div class="tw"><table>
+<tr><th>Column</th><th>What it shows</th><th>Trust level</th><th>Main trap</th></tr>
+<tr><td>Price</td><td>Current price per coin</td><td>High</td><td>A small price means nothing without supply</td></tr>
+<tr><td>Market cap</td><td>Price times supply</td><td>Medium</td><td>Can be pushed by one small trade</td></tr>
+<tr><td>Liquidity</td><td>Value in the pool</td><td>High</td><td>Can be pulled if not locked</td></tr>
+<tr><td>Volume</td><td>Value traded in a period</td><td>Low to medium</td><td>Can be faked by wash trading</td></tr>
+<tr><td>Buys / sells</td><td>Trade counts by side</td><td>Medium</td><td>Many tiny buys can hide a few large sells</td></tr>
+<tr><td>Holders</td><td>Wallets with a balance</td><td>Low</td><td>Easy to inflate with tiny wallets</td></tr>
+<tr><td>Age</td><td>Time since launch</td><td>High</td><td>New coins have no track record</td></tr>
+<tr><td>Change %</td><td>Price move over a period</td><td>High</td><td>Looks huge on tiny bases</td></tr>
+</table></div>
+
+<h2>Price</h2>
+<p>The price of one coin is not cheap or expensive in itself. A coin at 0.000001 with a huge supply can be worth more in total than a coin at 5 with a tiny supply. Compare market cap, not price.</p>
+
+<h2>Market cap</h2>
+<p>Price times total supply. Good for sizing a coin against others, poor as a safety signal. If liquidity is small, a few trades can set the market cap to almost any value. See <a href="/learn/market-cap-vs-liquidity-memecoins/">market cap vs liquidity</a>.</p>
+
+<h2>Liquidity</h2>
+<p>The money in the pool, which is what your sale draws from. The most important column for risk. Compare it to your own trade size: if you want to put in 5 HYPE, a pool of 20 HYPE will move a lot. A very large market cap over a very small liquidity is the classic warning sign.</p>
+
+<h2>Volume</h2>
+<p>The total value traded, usually over 24 hours. High volume shows attention, but it is the easiest number to fake. Compare volume to market cap: a ratio far above normal can mean the same wallets are trading back and forth. See <a href="/learn/fake-volume-wash-trading-memecoins/">fake volume and wash trading</a>. ElyScreener's Trending view also down-ranks coins with unrealistic volume relative to market cap and holders, so they do not crowd out real activity.</p>
+
+<h2>Buys and sells</h2>
+<p>The number of buy and sell transactions. More buys than sells suggests accumulation; the reverse suggests exits. Look at the size too: a hundred small buys and three giant sells can mean the price is about to fall. A one-sided ratio over a few minutes means little; over several hours it means more.</p>
+
+<h2>Holders</h2>
+<p>How many wallets hold the coin. A rising count is a good sign only if the new wallets are real. Since a creator can make hundreds of wallets cheaply, always check concentration alongside the count. See <a href="/learn/top-holders-concentration-memecoins/">holder concentration</a>.</p>
+
+<h2>Age</h2>
+<p>How long the coin has existed. Very new coins (minutes or hours) have no history, so most of the checks have nothing to find. Older coins that still trade with consistent liquidity have at least shown they survived a few cycles.</p>
+
+<h2>Change percentage</h2>
+<p>A coin up 5,000% sounds extraordinary. On a very small base it can mean a few HYPE moved the price. Always read the change against the liquidity and the time window. See <a href="/learn/how-to-read-a-memecoin-chart/">how to read a memecoin chart</a>.</p>
+
+<h2>A simple scan order</h2>
+<ol>
+<li><strong>Liquidity first.</strong> Is it big enough for my size?</li>
+<li><strong>Volume against market cap.</strong> Is the activity believable?</li>
+<li><strong>Holders and concentration.</strong> Who can sell?</li>
+<li><strong>Buys and sells.</strong> Which side is the pressure on?</li>
+<li><strong>Age and chart.</strong> Where am I in the move?</li>
+</ol>
+<p>Then continue with the <a href="/learn/check-memecoin-before-buying-checklist/">pre-buy checklist</a> before you click Buy.</p>
+
+<h2>What a screener cannot tell you</h2>
+<p>It shows what happened on-chain, not why. It does not know who is behind a coin, whether a promotion is paid or whether the next hour brings buyers. Use it to filter, not to decide. Our overview of <a href="/learn/how-to-use-a-crypto-screener-beginners/">using a crypto screener</a> covers the basics, and <a href="/learn/trending-elysium-coins-today/">trending coins</a> shows these columns in action.</p>
+<h2>Sources</h2><ul><li>Column definitions are standard in on-chain market data; ElyScreener behavior described as of November 11, 2026.</li><li><a href="https://eips.ethereum.org/EIPS/eip-20" rel="noopener" target="_blank">EIP-20: Token Standard (total supply and balances)</a></li></ul><p>Numbers and dates were checked on November 11, 2026 and can change. Nothing here is financial advice.</p>
+
+<h2>FAQ</h2>
+<h3>Which screener column matters most for safety?</h3><p>Liquidity, because it determines whether you can sell what you buy. Check it against your intended trade size.</p>
+<h3>Why is the holder count not reliable?</h3><p>A creator can cheaply spread tokens across many tiny wallets, so a high count can hide concentrated ownership.</p>
+<h3>How can I tell if volume is fake?</h3><p>Compare volume to market cap and the number of unique traders. Very high volume on a small market cap with few wallets is suspicious.</p>
+<h3>Is a high percentage gain a good sign?</h3><p>Not by itself. On a tiny base, a few HYPE can create a huge percentage, so read it against liquidity and time window.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/check-memecoin-before-buying-checklist/"><b>How to Check a Memecoin Before You Buy: A 10-Point Checklist</b></a><a class="card-l" href="/learn/how-to-use-a-crypto-screener-beginners/"><b>How to Use a Crypto Screener: A Beginner&#x27;s Checklist for New Coins</b></a><a class="card-l" href="/learn/market-cap-vs-liquidity-memecoins/"><b>Market Cap vs Liquidity: Why a $1M Coin May Not Be Sellable</b></a><a class="card-l" href="/learn/fake-volume-wash-trading-memecoins/"><b>Fake Volume and Wash Trading in Memecoins: How to Spot It</b></a><a class="card-l" href="/learn/top-holders-concentration-memecoins/"><b>Top Holders and Supply Concentration: How to Read Them on a Memecoin</b></a><a class="card-l" href="/learn/trending-elysium-coins-today/"><b>Trending Coins on Elysium Today: How to Find What's Moving</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>
