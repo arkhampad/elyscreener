@@ -1434,3 +1434,4 @@ html.whopen{overflow:hidden}
 .aq-pos{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;color:var(--mut)}
 .aqw .gobtn{width:100%}
 @media(max-width:760px){.aqw{padding-bottom:90px}.aq-hero h1{font-size:23px}}
+.aqw .aq-hold{font-size:13px;color:var(--mut);margin:2px 0 -2px}.aqw .aq-hold b{color:var(--ink);font-weight:700}
