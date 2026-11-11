@@ -998,14 +998,10 @@ async function ensureChain() {
     catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) await addChain(hex, urls); else throw e; }
   }
   if (!(await walletRpcAlive())) {
-    let tried = false; try { tried = sessionStorage.getItem("es-chain-fix") === "1"; } catch {}
-    if (!tried) {
-      try { sessionStorage.setItem("es-chain-fix", "1"); } catch {}
-      toast("Your wallet can't reach Elysium right now. Approve the network update in your wallet, then try again.", 9000);
-      try { await addChain(hex, urls); } catch {}
-      throw new Error("Network updated. Tap Buy once more.");
-    }
-    if (!(await walletRpcAlive())) throw new Error(`Your wallet's Elysium network isn't responding. In its network settings, set the Elysium RPC to ${urls[0]} and try again.`);
+    // no wallet prompts, nothing scary for the user: wait quietly for the network to come back
+    let ok = false;
+    for (let i = 0; i < 5 && !ok; i++) { await new Promise((r) => setTimeout(r, 3000)); ok = await walletRpcAlive(); }
+    if (!ok) throw new Error("The network is busy right now. Please try again in a moment.");
   }
 }
 // iOS reloads the page when you come back from the wallet app: restore the connection silently, no popup
