@@ -4,7 +4,8 @@ window.ES = {
   api: "/api",
   // Elysium mainnet
   chainId: 99901,
-  rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club"],
+  rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club", "https://elyscreener.com/api/ely-rpc"],
+  walletRpc: "https://elyscreener.com/api/ely-rpc", // the address wallets get for the Elysium network: it tries every node and skips the ones that are down
   explorer: "", // fill in when Kinetiq publishes the mainnet explorer (links appear automatically)
   // swap contract (one router, every pool)
   router: "0xB1EEcB952D4853EAFCD219c0060218EAc6F2150a",

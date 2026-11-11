@@ -972,7 +972,8 @@ async function healthyRpcs() {
     catch { return { u, ms: 1e9, n: 0 }; } finally { clearTimeout(to); }
   }));
   const best = Math.max(...res.map((x) => x.n));
-  const ok = res.filter((x) => x.n && x.n >= best - 50).sort((a, b) => a.ms - b.ms).map((x) => x.u);
+  // our own failover address goes first (wallets get it), then the rest in config order
+  const ok = res.filter((x) => x.n && x.n >= best - 50).map((x) => x.u).sort((p, q) => (q === C.walletRpc) - (p === C.walletRpc));
   const rest = res.map((x) => x.u).filter((u) => !ok.includes(u));
   rpcOk = { at: Date.now(), urls: [...ok, ...rest] };
   return rpcOk.urls;
