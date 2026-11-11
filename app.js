@@ -227,7 +227,7 @@ document.addEventListener("click", (e) => {
   const sw = e.target.closest("[data-f]"); if (sw && !$("home").hidden) { if (sw.dataset.f === "safe") fSafe = !fSafe; else fNoRisky = !fNoRisky; hShown = 40; renderHome(); return; }
   if (e.target.closest("[data-whclose]")) { closeWh(); return; }
   if (e.target.closest("[data-whales]")) { openWhales(); return; }
-  if (e.target.closest("[data-autotrade]")) { openAuto(); return; }
+  if (e.target.closest("[data-autotrade]")) { location.hash = "auto"; return; }
   if (e.target.closest("[data-padmenu]")) { openPads(); return; }
   if (e.target.closest("[data-padclose]")) { closePads(); return; }
   const pk = e.target.closest("[data-padpick]"); if (pk) { homePad = pk.dataset.padpick; hShown = 40; closePads(); renderHome(); requestAnimationFrame(() => { const h = $("htabs"); if (h) scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + scrollY - 70), behavior: "smooth" }); }); return; }
