@@ -1435,3 +1435,4 @@ html.whopen{overflow:hidden}
 .aqw .gobtn{width:100%}
 @media(max-width:760px){.aqw{padding-bottom:90px}.aq-hero h1{font-size:23px}}
 .aqw .aq-hold{font-size:13px;color:var(--mut);margin:2px 0 -2px}.aqw .aq-hold b{color:var(--ink);font-weight:700}
+.aqw button:disabled{opacity:.55;cursor:progress}.aqw .aq-msg.wait{background:rgba(120,140,255,.12);color:var(--ink);border:1px solid rgba(120,140,255,.35);margin-top:10px}

@@ -88,7 +88,8 @@ function draw() {
     <div class="aq-hero"><h1>Auto Trade</h1><p>Set a price once. We buy or sell for you when it is hit, even when the site is closed. Your HYPE and coins stay in your own vault and only you can take them out.</p></div>
     <div class="aq-card">
       <div class="aq-top"><span>Your vault</span><b>${me ? `${fmt(st.hype)} HYPE` : "Connect a wallet"}</b></div>
-      <div class="aq-row"><input id="aq-dep" inputmode="decimal" placeholder="HYPE amount" autocomplete="off" value="${esc(pick("dep", ""))}"><button id="aq-deposit" ${dis ? "disabled" : ""}>Deposit</button><button id="aq-withdraw" class="ghost" ${dis ? "disabled" : ""}>Withdraw</button></div>
+      <div class="aq-row"><input id="aq-dep" inputmode="decimal" placeholder="HYPE amount" autocomplete="off" value="${esc(pick("dep", ""))}"><button id="aq-deposit" ${dis ? "disabled" : ""}>${st.busy === "Depositing…" ? "Depositing…" : "Deposit"}</button><button id="aq-withdraw" class="ghost" ${dis ? "disabled" : ""}>${st.busy === "Withdrawing…" ? "Withdrawing…" : "Withdraw"}</button></div>
+      ${st.busy ? `<div class="aq-msg wait" role="status">${esc(st.busy)} Confirm in your wallet if it asks, then wait a few seconds.</div>` : ""}
     </div>
     <div class="aq-card">
       <div class="aq-tabs" id="aq-tabs">${TABS.map(([k, n]) => `<button data-t="${k}" class="${k === tab ? "on" : ""}">${n}</button>`).join("")}</div>

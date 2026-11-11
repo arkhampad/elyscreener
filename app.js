@@ -1064,7 +1064,7 @@ function route() {
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
   else if (view === "launch") import("/launch.js?v=5").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
-  else if (view === "auto") import("/auto.js?v=4").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, ensureChain, send, toast, vault: C.autoVault, fromBlock: C.autoBlock, router: C.router, token: (a) => byAddr.get(String(a).toLowerCase()), poolArg, hookBad: hookGated })).catch(() => toast("Auto Trade could not load. Please reload the page."));
+  else if (view === "auto") import("/auto.js?v=5").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, ensureChain, send, toast, vault: C.autoVault, fromBlock: C.autoBlock, router: C.router, token: (a) => byAddr.get(String(a).toLowerCase()), poolArg, hookBad: hookGated })).catch(() => toast("Auto Trade could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
   else if (view === "coins") { cShown = 50; renderCoins(); }
