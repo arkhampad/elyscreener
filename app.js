@@ -995,11 +995,18 @@ async function ensureChain() {
     catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) await addChain(hex, urls); else throw e; }
   }
   if (!(await walletRpcAlive())) {
-    toast("Your wallet can't reach Elysium right now. Approve the network update in your wallet, then try again.", 9000);
-    try { await addChain(hex, urls); } catch {}
+    let tried = false; try { tried = sessionStorage.getItem("es-chain-fix") === "1"; } catch {}
+    if (!tried) {
+      try { sessionStorage.setItem("es-chain-fix", "1"); } catch {}
+      toast("Your wallet can't reach Elysium right now. Approve the network update in your wallet, then try again.", 9000);
+      try { await addChain(hex, urls); } catch {}
+      throw new Error("Network updated. Tap Buy once more.");
+    }
     if (!(await walletRpcAlive())) throw new Error(`Your wallet's Elysium network isn't responding. In its network settings, set the Elysium RPC to ${urls[0]} and try again.`);
   }
 }
+// iOS reloads the page when you come back from the wallet app: restore the connection silently, no popup
+(async () => { try { const a = await eth()?.request({ method: "eth_accounts" }); if (a?.[0]) { account = getAddress(a[0]); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); } } catch {} })();
 $("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))));
 eth()?.on?.("accountsChanged", (a) => { account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); });
 
