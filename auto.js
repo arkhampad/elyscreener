@@ -31,14 +31,14 @@ const fmt = (v, d = 18, p = 4) => (v == null ? "—" : Number(formatUnits(v, d))
 const num = (s, d = 18) => { try { const v = String(s || "").replace(",", ".").trim(); return v && Number(v) > 0 ? parseUnits(v, d) : 0n; } catch { return 0n; } };
 const short = (a) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
 
-let H = null, V = null, tab = "buy", st = { hype: null, rules: [], busy: "", msg: null, form: {}, tok: null };
+let H = null, V = null, tab = "buy", st = { hype: null, coins: [], rules: [], busy: "", msg: null, form: {}, tok: null };
 let poll = 0, wired = false;
 
 const pick = (name, d) => (st.form[name] ?? d);
 
 async function loadChain() {
   const me = H.account();
-  if (!V || !me) { st.hype = null; st.rules = []; return; }
+  if (!V || !me) { st.hype = null; st.rules = []; st.coins = []; return; }
   st.hype = await H.pub.readContract({ address: V, abi: ABI, functionName: "hypeOf", args: [me] }).catch(() => null);
   const logs = await H.pub.getLogs({ address: V, event: CREATED, args: { user: me }, fromBlock: BigInt(H.fromBlock || 0), toBlock: "latest" }).catch(() => []);
   const out = [];
@@ -49,6 +49,15 @@ async function loadChain() {
     out.push({ id: l.args.id, r, pos });
   }
   st.rules = out.reverse();
+  // coins the vault holds for this wallet (bought by a rule, or deposited to sell)
+  const toks = new Set();
+  for (const { r, pos } of out) { if (r.kind !== 3) toks.add(r.pool.token); for (const p of pos) toks.add(p.token); }
+  const coins = [];
+  for (const t of toks) {
+    const bal = await H.pub.readContract({ address: V, abi: ABI, functionName: "coinOf", args: [me, t] }).catch(() => 0n);
+    if (bal > 0n) coins.push({ token: t, bal });
+  }
+  st.coins = coins;
 }
 
 function draw() {
@@ -88,6 +97,9 @@ function draw() {
       ${st.msg ? `<div class="aq-msg ${st.msg.ok ? "ok" : "bad"}" role="status">${st.msg.text}</div>` : ""}
       <p class="aq-note">A rule fires from your vault balance. Swaps use the same router and 0.5% fee as the rest of the site. Fills are not guaranteed: if the price jumps past your slippage the rule waits.</p>
     </div>
+    ${st.coins.length ? `<div class="aq-card"><div class="aq-top"><span>Coins in your vault</span><b>${st.coins.length}</b></div>
+      ${st.coins.map((c) => `<div class="aq-rule"><div><b>${esc(H.token(c.token)?.symbol || short(c.token))}</b> <span class="dim">${short(c.token)}</span></div><div class="dim">${fmt(c.bal)} coins</div><button data-wc="${c.token}" class="ghost" ${dis ? "disabled" : ""}>Withdraw to wallet</button></div>`).join("")}
+    </div>` : ""}
     <div class="aq-card"><div class="aq-top"><span>Your rules</span><b>${st.rules.length}</b></div>
       ${st.rules.length ? st.rules.map(({ id, r, pos }) => `<div class="aq-rule${r.active ? "" : " off"}">
         <div><b>${KINDS[r.kind]}</b> <span class="dim">#${id}</span>${r.kind === 3 ? ` <span class="dim">copy ${short(r.whale)}</span>` : ` <span class="dim">${short(r.pool.token)}</span>`}</div>
@@ -112,6 +124,7 @@ function wire() {
   $("aq-deposit").addEventListener("click", () => run("Depositing…", async () => { const v = num($("aq-dep").value); if (!v) throw new Error("Enter a HYPE amount."); await tx({ functionName: "deposit", value: v }); }));
   $("aq-withdraw").addEventListener("click", () => run("Withdrawing…", async () => { const v = num($("aq-dep").value); if (!v) throw new Error("Enter a HYPE amount."); await tx({ functionName: "withdraw", args: [v] }); }));
   $("aq-go").addEventListener("click", () => { if (!me) return H.connect(); remember(); run("Creating rule…", create); });
+  document.querySelectorAll("[data-wc]").forEach((b) => b.addEventListener("click", () => run("Withdrawing…", async () => { const c = st.coins.find((x) => x.token === b.dataset.wc); if (!c) throw new Error("Nothing to withdraw."); await tx({ functionName: "withdrawCoin", args: [c.token, c.bal] }); })));
   document.querySelectorAll("[data-cancel]").forEach((b) => b.addEventListener("click", () => run("Cancelling…", () => tx({ functionName: "cancel", args: [BigInt(b.dataset.cancel)] }))));
   document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => { const [id, i] = b.dataset.close.split(":"); run("Selling…", () => tx({ functionName: "closePosition", args: [BigInt(id), BigInt(i)] })); }));
 }
