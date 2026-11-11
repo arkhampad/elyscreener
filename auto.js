@@ -89,6 +89,7 @@ function draw() {
     <div class="aq-card">
       <div class="aq-top"><span>Your vault</span><b>${me ? `${fmt(st.hype)} HYPE` : "Connect a wallet"}</b></div>
       <div class="aq-row"><input id="aq-dep" inputmode="decimal" placeholder="HYPE amount" autocomplete="off" value="${esc(pick("dep", ""))}"><button id="aq-deposit" ${dis ? "disabled" : ""}>${st.busy === "Depositing…" ? "Depositing…" : "Deposit"}</button><button id="aq-withdraw" class="ghost" ${dis ? "disabled" : ""}>${st.busy === "Withdrawing…" ? "Withdrawing…" : "Withdraw"}</button></div>
+      ${me && st.hype ? `<div class="aq-chips aq-maxrow"><button id="aq-maxw" ${dis ? "disabled" : ""}>Max</button><span class="dim">withdraw all ${fmt(st.hype)} HYPE</span></div>` : ""}
       ${st.busy ? `<div class="aq-msg wait" role="status">${esc(st.busy)} Confirm in your wallet if it asks, then wait a few seconds.</div>` : ""}
     </div>
     <div class="aq-card">
@@ -138,6 +139,7 @@ function wire() {
   for (const [id, key, attr] of [["aq-pct", "pct", "p"], ["aq-slip", "slip", "s"], ["aq-exp", "exp", "e"]]) { const el = $(id); if (el) el.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; remember(); st.form[key] = +b.dataset[attr]; draw(); }); }
   const fr = $("aq-frac"); if (fr) fr.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || !st.have || !st.have.total) return; remember(); const v = (st.have.total * BigInt(b.dataset.f)) / 100n; st.form.amt = formatUnits(v, 18); draw(); });
   const c = $("aq-coin"); if (c) c.addEventListener("change", () => { remember(); lookup(); });
+  const mw = $("aq-maxw"); if (mw) mw.addEventListener("click", () => { if (!st.hype) return; remember(); st.form.dep = formatUnits(st.hype, 18); draw(); });
   $("aq-deposit").addEventListener("click", () => run("Depositing…", async () => { const v = num($("aq-dep").value); if (!v) throw new Error("Enter a HYPE amount."); await tx({ functionName: "deposit", value: v }); }));
   $("aq-withdraw").addEventListener("click", () => run("Withdrawing…", async () => { const v = num($("aq-dep").value); if (!v) throw new Error("Enter a HYPE amount."); await tx({ functionName: "withdraw", args: [v] }); }));
   $("aq-go").addEventListener("click", () => { if (!me) return H.connect(); remember(); run("Creating rule…", create); });
