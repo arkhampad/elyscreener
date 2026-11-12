@@ -14,6 +14,8 @@ window.ES = {
       dollar: { token: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", decimals: 6, symbol: "USDC" },
       sasa: [{ hook: "0x0F841cd5F908B7B259812A959440b999145BE080", router: "0xd211F61274284DC3Af39C428bd4bDf59c27836AE", factory: "0x1Fe532901FE7c66251E55606021b4F2A7e12ABaa" }, { hook: "0x3B0A89f5d19189077a24320a3939bf3308bAE080", router: "0xc8c1C173a1d3057619fCf45941c41f02B9E7E5dD" }],
       quickBuy: "10", slippageBps: 300, launchOpen: true,
+      // every coin that is not sasa's is traded with native ETH through our own router (0.5% to the ElyScreener treasury)
+      arkRouter: "0xf567815133c4b478c5c3b1ef04eac6114656f822", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0005,
       pads: { sasa: { color: "#FF6A3D", site: "https://sasapad.fun" }, Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
     },
   },
