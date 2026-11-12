@@ -58,7 +58,7 @@ function celebrate() {
 function build() {
   const host = $("launch");
   host.innerHTML = `<div class="lc">
-  <header class="lc-h"><h1>Launch a coin</h1><p>One tap. Your coin and its pool go live on ${esc(CFG.name)} together.</p></header>
+  <header class="lc-h"><div class="lc-on" id="lc-on">You are launching your coin on <b>${esc(CFG.name)}</b></div><h1>Launch a coin</h1><p>One tap. Your coin and its pool go live on ${esc(CFG.name)} together.</p></header>
   <section class="lc-card">
     <div class="lc-top">
       <label class="lc-img" id="lc-pic" title="Add a picture"><input id="lc-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="lc-ph"><b>+</b><small>Picture</small></span></label>
@@ -115,7 +115,7 @@ async function ai() {
   if (aiBusy) return; aiBusy = true; const b = $("lc-ai"); const old = b.innerHTML; b.disabled = true; msg("");
   try {
     b.innerHTML = `<span>✨</span> Thinking of a coin…`;
-    const r = await fetch(`${H.api.replace(/\/api$/, "")}/api/ai-idea`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: H.account() || "", avoid: avoid.slice(-30) }) });
+    const r = await fetch(`${H.api.replace(/\/api$/, "")}/api/ai-idea`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: H.account() || "", avoid: avoid.slice(-30), chain: CFG.name }) });
     const j = await r.json().catch(() => ({})); if (!r.ok || !j.name) throw new Error(j.error || "AI is busy. Try again in a few seconds.");
     avoid.push(j.name); $("lc-name").value = S.name = j.name; $("lc-sym").value = S.sym = String(j.ticker || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); $("lc-desc").value = S.desc = j.description || "";
     b.innerHTML = `<span>🎨</span> Drawing the logo…`;
