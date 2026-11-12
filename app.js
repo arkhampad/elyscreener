@@ -1020,9 +1020,27 @@ async function ensureChain() {
   }
 }
 // iOS reloads the page when you come back from the wallet app: restore the connection silently, no popup
-(async () => { try { const a = await eth()?.request({ method: "eth_accounts" }); if (a?.[0]) { account = getAddress(a[0]); $("connect").textContent = short(account); $("connect").classList.add("on"); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); } } catch {} })();
+// Keep the page and the wallet in step, whatever the browser does (iOS reloads the page when you come back from the wallet, wallet
+// browsers inject their provider a moment late, the balance can arrive before the coin is open): nothing here asks the user to do anything.
+const wired = new WeakSet();
+function setAcct(a) {
+  const next = a ? getAddress(a) : null;
+  if (next === account) return;
+  bal.ok = false; account = next; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account);
+  refreshBal(); updateGo(); dispatchEvent(new Event("es-account"));
+}
+async function syncWallet() {
+  const e = eth(); if (!e) return;
+  if (!wired.has(e)) { wired.add(e); e.on?.("accountsChanged", (a) => setAcct(a?.[0])); e.on?.("chainChanged", () => { walletAliveAt = 0; }); }
+  try { const a = await e.request({ method: "eth_accounts" }); setAcct(a?.[0]); } catch {}
+  if (account && cur && !bal.ok) refreshBal();
+}
+syncWallet(); [400, 1200, 3000].forEach((ms) => setTimeout(syncWallet, ms));
+addEventListener("pageshow", syncWallet); addEventListener("focus", syncWallet);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncWallet(); });
+addEventListener("eip6963:announceProvider", () => setTimeout(syncWallet, 50));
+setInterval(() => { if (document.visibilityState === "visible" && account && cur) refreshBal(); }, 15000);
 $("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))));
-eth()?.on?.("accountsChanged", (a) => { bal.ok = false; account = a?.[0] ? getAddress(a[0]) : null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); });
 
 /* ---------- swap panel ---------- */
 let bal = { hype: 0n, tok: 0n, ok: false };
