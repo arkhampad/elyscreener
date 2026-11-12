@@ -153,6 +153,8 @@ const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
 const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= 10000 && (t.holders || 0) >= 100 && v <= 50 * mc; };
 const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (0.5 + Math.min(t.holders || 0, 1000) / 2000); };
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
+/* volume that counts toward launchpad and site totals: capped at 20x the coin's market cap, and ignored for coins under $1K. One bot-pumped coin can otherwise show billions and flatten every other pad. */
+const cvol = (t) => { const mc = mcUsd(t) || 0; return mc >= 1000 ? Math.min(volUsd(t), 20 * mc) : 0; };
 const isNew = (t) => t.created_at && Date.now() - Date.parse(t.created_at) < 86400e3;
 /* safety grade: 0-100 from what we can see on-chain. x = { bots, devPct, devSold } when known (coin page). */
 function safety(t, x = {}) {
@@ -189,7 +191,7 @@ function pads() {
   const m = new Map();
   for (const t of tokens) {
     const n = padName(t); const p = m.get(n) || { name: n, coins: 0, vol: 0, tx: 0, holders: 0, today: 0, top: null };
-    p.coins++; p.vol += volUsd(t); p.tx += (t.buys24 || 0) + (t.sells24 || 0); p.holders += t.holders || 0; if (isNew(t)) p.today++;
+    p.coins++; p.vol += cvol(t); p.tx += (t.buys24 || 0) + (t.sells24 || 0); p.holders += t.holders || 0; if (isNew(t)) p.today++;
     if (!p.top || volUsd(t) > volUsd(p.top)) p.top = t;
     m.set(n, p);
   }
@@ -339,7 +341,7 @@ function quietUI(listId, btnId, pad, n, activeDone) {
 let cSort = "vol", cShown = 50;
 function renderCoins() {
   const list = [...tokens].sort(sorters[cSort]);
-  $("coins-sub").textContent = `${num(totAll || tokens.length)} coins (${num(tokens.length)} active) · ${pads().filter((p) => p.name !== "Other").length} launchpads · ${usd(tokens.reduce((s, t) => s + volUsd(t), 0))} traded today`;
+  $("coins-sub").textContent = `${num(totAll || tokens.length)} coins (${num(tokens.length)} active) · ${pads().filter((p) => p.name !== "Other").length} launchpads · ${usd(tokens.reduce((s, t) => s + cvol(t), 0))} traded today`;
   $("clist").innerHTML = list.slice(0, cShown).map((t, i) => crow(t, i, true)).join("") || `<div class="empty">No coins yet.</div>`;
   $("cmore").hidden = list.length <= cShown;
   quietUI("clist", "cqmore", null, (totAll || tokens.length) - tokens.length, list.length <= cShown);
@@ -1420,7 +1422,7 @@ async function aiAnswer(q) {
   if (/dev|creator|dump|rug/.test(s) && /sell|sold|dump|rug/.test(s)) { await loadSmart(); const ts = [...new Set(devSells.map((d) => byAddr.get((d.token || "").toLowerCase())).filter(Boolean))].slice(0, 5); return ts.length ? `<p>Creators sold their own coin in the last 24h on these. Careful:</p>` + aiCards(ts) : `<p>No creator sells in the last 24h. 👍</p>`; }
   if (/launchpad|which pad|best pad|pads/.test(s) && !pad) { const ps = pads().filter((p) => p.name !== "Other").slice(0, 5); return `<p>Launchpads by 24h volume:</p><div class="ai-list">${ps.map((p, i) => `<a class="ai-c" href="#pad=${encodeURIComponent(p.name)}"><span class="av" style="background:${hue(p.name)}">${i + 1}</span><span class="nm"><b>${esc(p.name)}</b><small>${num(p.coins)} coins</small></span><span class="v"><b>${usd(p.vol)}</b></span></a>`).join("")}</div>`; }
   if (/market|overall|today|summary|how is|how's/.test(s)) {
-    const up = live.filter((t) => (t.change24 ?? 0) > 0).length; const vol = tokens.reduce((a, t) => a + volUsd(t), 0); const fresh = tokens.filter(isNew).length;
+    const up = live.filter((t) => (t.change24 ?? 0) > 0).length; const vol = tokens.reduce((a, t) => a + cvol(t), 0); const fresh = tokens.filter(isNew).length;
     return `<p>${live.length && up / live.length > 0.6 ? "A green day" : live.length && up / live.length < 0.4 ? "A red day" : "A mixed day"} on Elysium: ${usd(vol)} traded in 24h, ${live.length ? Math.round((up / live.length) * 100) : 0}% of active coins are up, and ${num(fresh)} new coins launched.</p>` + aiCards([...tokens].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 3));
   }
   let list = pad ? tokens.filter((t) => padName(t) === pad.name) : tokens.slice(); let title = pad ? `${pad.name} coins` : "coins";
@@ -1895,7 +1897,7 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     if (q.has("chain") && saved) { q.delete("chain"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     const wrap = document.createElement("div"); wrap.className = "csel";
     const item = (id) => `<a class="csel-i${id === CHAIN_ID ? " on" : ""}" href="/?chain=${id}" data-chain="${id}"><i style="background:${CHAINS[id].color || "#888"}"></i>${esc(CHAINS[id].name)}</a>`;
-    wrap.innerHTML = `<button type="button" class="csel-b" id="chainbtn" aria-haspopup="true" aria-expanded="false"><i style="background:${C.color || "#888"}"></i><span>${esc(C.short || C.name)}</span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="csel-m" hidden>${ids.map(item).join("")}<div style="padding:4px 12px 6px;font-size:10px;opacity:.5">v124</div></div>`;
+    wrap.innerHTML = `<button type="button" class="csel-b" id="chainbtn" aria-haspopup="true" aria-expanded="false"><i style="background:${C.color || "#888"}"></i><span>${esc(C.short || C.name)}</span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="csel-m" hidden>${ids.map(item).join("")}<div style="padding:4px 12px 6px;font-size:10px;opacity:.5">v125</div></div>`;
     bar.insertBefore(wrap, conn);
     const btn = wrap.querySelector(".csel-b"), menu = wrap.querySelector(".csel-m");
     const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
