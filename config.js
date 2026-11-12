@@ -9,8 +9,12 @@ window.ES = {
     robinhood: {
       name: "Robinhood Chain", short: "Robinhood", color: "#C6F01C", symbol: "ETH", prefix: "rh_",
       chainId: 4663, rpcs: ["https://rpc.mainnet.chain.robinhood.com"], walletRpc: "https://rpc.mainnet.chain.robinhood.com",
-      explorer: "https://robinhoodchain.blockscout.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
-      pads: { Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
+      explorer: "https://robinhoodchain.blockscout.com", router: "0xd211F61274284DC3Af39C428bd4bDf59c27836AE", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      // sasa's contracts on this chain: every sasa coin has the hook below; trades and launches are paid in USDC
+      dollar: { token: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", decimals: 6, symbol: "USDC" },
+      sasa: [{ hook: "0x0F841cd5F908B7B259812A959440b999145BE080", router: "0xd211F61274284DC3Af39C428bd4bDf59c27836AE", factory: "0x1Fe532901FE7c66251E55606021b4F2A7e12ABaa" }, { hook: "0x3B0A89f5d19189077a24320a3939bf3308bAE080", router: "0xc8c1C173a1d3057619fCf45941c41f02B9E7E5dD" }],
+      quickBuy: "10", slippageBps: 300, launchOpen: true,
+      pads: { sasa: { color: "#FF6A3D", site: "https://sasapad.fun" }, Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
     },
   },
   chainId: 99901,

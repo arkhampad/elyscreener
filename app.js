@@ -11,6 +11,9 @@ let CHAIN_ID = "elysium"; try { const q = new URLSearchParams(location.search).g
 const C = { ...window.ES, ...(CHAIN_ID === "elysium" ? {} : CHAINS[CHAIN_ID]) };
 C.name = C.name || "Elysium";
 const SYM = C.symbol || "HYPE"; const PFX = C.prefix || "ely_";
+/* dollar chains (Robinhood): sasa's contracts trade and launch in USDC, so the pay token is USDC, not the chain's coin */
+const DOL = C.dollar || null, DOLD = DOL ? DOL.decimals : 18, PAYSYM = DOL ? DOL.symbol : SYM;
+const sasaOf = (h) => { h = String(h || "").toLowerCase(); return (C.sasa || []).find((x) => x.hook.toLowerCase() === h) || null; };
 const $ = (id) => document.getElementById(id);
 // data functions that only exist for Elysium are refused on other chains (every caller already handles a failed read)
 const REST_ANY = /^rpc\/es_(chat_|promos|order_)/;
@@ -96,6 +99,7 @@ async function loadTokens() {
   const first = await Promise.all([0, 1000, 2000, 3000].map((o) => pg(o).catch((e) => (o === 0 ? Promise.reject(e) : []))));
   let rows = first.flat(), off = 4000;
   if (first[3].length === 1000) for (let i = 0; i < 4; i++) { const page = await pg(off); rows = rows.concat(page); if (page.length < 1000) break; off += 1000; }
+  if (C.sasa) for (const t of rows) if (!t.launchpad && sasaOf(t.hooks)) t.launchpad = "sasa";
   const all = rows.filter((t) => t.symbol && t.symbol !== "?" && !hookDenied(t.hooks) && !((t.mcap_usd ?? 0) > 5e10 || (t.change24 ?? 0) > 1e6 || (t.price_hype ?? 0) > 1e6));
   // lists and counts skip quiet coins (see quiet()); a coin page or an address search still finds them
   const copies = copycats(all);
@@ -480,7 +484,7 @@ async function renderCoin() {
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
-  $("note").textContent = !C.router ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${SYM} on ${C.name}. One transaction; you pay only network gas.` : (t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
+  $("note").textContent = !C.router ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${PAYSYM} on ${C.name}. ${DOL ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
   bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
@@ -928,7 +932,7 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 /* a coin paired with another token (Montra's KNTQ pairs) can't be bought with HYPE in one step here: only HYPE-paired pools are tradable on the site */
 let okQ = null, okQn = -1;
 const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; return !(C.tokenQuotes || []).some((q) => String(q).toLowerCase() === w); };
-function poolArg(t) { if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
+function poolArg(t) { if (DOL) { const sa = sasaOf(t.hooks); return sa && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
 function canTrade(t) { return !!C.router && !!poolArg(t); }
 
 let account = null;
@@ -1023,20 +1027,20 @@ async function refreshBal() {
   if (!account || !cur) { $("bal").textContent = account ? "" : "Connect to see balance"; return; }
   const who = account, coin = cur.address;
   for (let i = 0; i < 4; i++) {
-    try { const [h, k] = await Promise.all([pub.getBalance({ address: who }), pub.readContract({ address: getAddress(coin), abi: ERC20, functionName: "balanceOf", args: [who] })]); if (account === who && cur?.address === coin) { bal = { hype: h, tok: k, ok: true }; showBal(); } return true; } catch {}
+    try { const [h, k] = await Promise.all([(DOL ? pub.readContract({ address: getAddress(DOL.token), abi: ERC20, functionName: "balanceOf", args: [who] }) : pub.getBalance({ address: who })), pub.readContract({ address: getAddress(coin), abi: ERC20, functionName: "balanceOf", args: [who] })]); if (account === who && cur?.address === coin) { bal = { hype: h, tok: k, ok: true }; showBal(); } return true; } catch {}
     await new Promise((r) => setTimeout(r, 900 * (i + 1)));
   }
   if (account === who) { bal.ok = false; showBal(); }
   return false;
 }
-const showBal = () => { if (!account) return; if (!bal.ok) { $("bal").textContent = "Balance loading…"; return; } $("bal").textContent = side === "buy" ? `Balance ${Number(formatUnits(bal.hype, 18)).toFixed(3)} ${SYM}` : `Balance ${num(Number(formatUnits(bal.tok, cur?.decimals ?? 18)))} ${cur?.symbol || ""}`; };
-function setSide(s) { side = s; $("tab-buy").classList.toggle("on", s === "buy"); $("tab-sell").classList.toggle("on", s === "sell"); $("pay-t").innerHTML = s === "buy" ? `<i></i>${SYM}` : `<i style="background:${hue(cur?.symbol)}"></i>${esc(cur?.symbol || "")}`;
-  $("quick").innerHTML = s === "buy" ? ["0.1", "0.5", "1", "5"].map((v) => `<button data-v="${v}">${v}</button>`).join("") + `<button data-v="max">Max</button>` : ["25", "50", "75", "100"].map((v) => `<button data-v="p${v}">${v}%</button>`).join("");
+const showBal = () => { if (!account) return; if (!bal.ok) { $("bal").textContent = "Balance loading…"; return; } $("bal").textContent = side === "buy" ? `Balance ${Number(formatUnits(bal.hype, DOLD)).toFixed(DOL ? 2 : 3)} ${PAYSYM}` : `Balance ${num(Number(formatUnits(bal.tok, cur?.decimals ?? 18)))} ${cur?.symbol || ""}`; };
+function setSide(s) { side = s; $("tab-buy").classList.toggle("on", s === "buy"); $("tab-sell").classList.toggle("on", s === "sell"); $("pay-t").innerHTML = s === "buy" ? `<i></i>${PAYSYM}` : `<i style="background:${hue(cur?.symbol)}"></i>${esc(cur?.symbol || "")}`;
+  $("quick").innerHTML = s === "buy" ? (DOL ? ["10", "50", "100", "500"] : ["0.1", "0.5", "1", "5"]).map((v) => `<button data-v="${v}">${v}</button>`).join("") + `<button data-v="max">Max</button>` : ["25", "50", "75", "100"].map((v) => `<button data-v="p${v}">${v}%</button>`).join("");
   $("amt").value = ""; $("out").textContent = "—"; showBal(); updateGo(); }
 $("tab-buy").addEventListener("click", () => setSide("buy")); $("tab-sell").addEventListener("click", () => setSide("sell"));
 $("quick").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const v = b.dataset.v; const dec = cur?.decimals ?? 18;
   if (account && !bal.ok && (v === "max" || v.startsWith("p"))) { b.disabled = true; await refreshBal(); b.disabled = false; if (!bal.ok) { toast("Could not read your balance. Please try again in a moment."); return; } }
-  if (v === "max") $("amt").value = account ? Math.max(0, Number(formatUnits(bal.hype, 18)) - 0.01).toFixed(4) : "";
+  if (v === "max") $("amt").value = account ? (DOL ? Number(formatUnits(bal.hype, DOLD)).toFixed(2) : Math.max(0, Number(formatUnits(bal.hype, 18)) - 0.01).toFixed(4)) : "";
   else if (v.startsWith("p")) $("amt").value = account ? formatUnits((bal.tok * BigInt(v.slice(1))) / 100n, dec) : "";
   else $("amt").value = v; onAmt(); });
 $("amt").addEventListener("input", onAmt);
@@ -1045,21 +1049,39 @@ function onAmt() { updateGo(); clearTimeout(qTimer); qTimer = setTimeout(doQuote
 function amountIn() {
   // parse the typed text itself (never via Number: it rounds long decimals UP, so "sell 100%" asked for more than the wallet holds and reverted)
   const raw = String($("amt").value || "").trim().replace(",", "."); if (!cur || !/^\d*\.?\d*$/.test(raw) || raw === "" || raw === ".") return 0n;
-  const dec = side === "buy" ? 18 : cur.decimals ?? 18; let [w, f = ""] = raw.split("."); f = f.slice(0, dec);
+  const dec = side === "buy" ? DOLD : cur.decimals ?? 18; let [w, f = ""] = raw.split("."); f = f.slice(0, dec);
   try { let v = parseUnits(`${w || "0"}${f ? "." + f : ""}`, dec); if (side === "sell" && account && bal && bal.tok != null && v > bal.tok) v = bal.tok; return v; } catch { return 0n; }
 }
 function findRevertData(e) { let c = e; for (let i = 0; c && i < 8; i++) { const d = c.data; if (typeof d === "string" && d.startsWith("0x")) return d; if (d && typeof d.data === "string") return d.data; c = c.cause; } const m = String(e?.message ?? "").match(/0x[0-9a-fA-F]{8,}/); return m ? m[0] : null; }
 async function quote(t, isBuy, amt) {
+  if (DOL) return quoteDol(t, isBuy, amt);
   const p = poolArg(t); if (!p || amt <= 0n) return null;
   try { const { result } = await pub.simulateContract({ address: C.router, abi: ROUTER_ABI, functionName: "quote", args: [p, isBuy, amt] }); return result; }
   catch (e) { const d = findRevertData(e); if (d) { try { const r = decodeErrorResult({ abi: ROUTER_ABI, data: d }); if (r.errorName === "Quote") return r.args[0]; } catch {} } }
   if (!account) return null;
   try { const dl = BigInt(Math.floor(Date.now() / 1000) + 600); const { result } = isBuy ? await pub.simulateContract({ account, address: C.router, abi: ROUTER_ABI, functionName: "buy", args: [p, 0n, dl], value: amt }) : await pub.simulateContract({ account, address: C.router, abi: ROUTER_ABI, functionName: "sell", args: [p, amt, 0n, dl] }); return result; } catch { return null; }
 }
+/* ---------- dollar trading (sasa router): approve once, then buy / sell in one call ---------- */
+const DOL_ABI = parseAbi(["function buy(address coin, uint256 usdcIn, uint256 minCoinsOut, address to, uint256 deadline) returns (uint256)", "function sell(address coin, uint256 coinsIn, uint256 minUsdcOut, address to, uint256 deadline) returns (uint256)"]);
+async function quoteDol(t, isBuy, amt) {
+  const p = poolArg(t); if (!p || amt <= 0n) return null;
+  const px = (t.price_hype || 0) * (hypeUsd || 0); const dec = t.decimals ?? 18;
+  if (account) { try { const allow = await pub.readContract({ address: isBuy ? getAddress(DOL.token) : p.token, abi: ERC20, functionName: "allowance", args: [account, p.sasa] }); if (allow >= amt) { const { result } = await pub.simulateContract({ account, address: p.sasa, abi: DOL_ABI, functionName: isBuy ? "buy" : "sell", args: [p.token, amt, 0n, account, BigInt(Math.floor(Date.now() / 1000) + 600)] }); return result; } } catch {} }
+  if (!(px > 0)) return null;
+  try { return isBuy ? BigInt(Math.floor((Number(amt) / 10 ** DOLD / px) * 10 ** dec)) : BigInt(Math.floor((Number(amt) / 10 ** dec) * px * 10 ** DOLD)); } catch { return null; }
+}
+async function dolSend(t, s, amt, p, go) {
+  const tokenIn = s === "buy" ? getAddress(DOL.token) : p.token; const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
+  const allow = await pub.readContract({ address: tokenIn, abi: ERC20, functionName: "allowance", args: [account, p.sasa] });
+  if (allow < amt) { go.textContent = "Approve in wallet…"; const ah = await send({ to: tokenIn, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [p.sasa, (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); go.textContent = "Confirm in wallet…"; }
+  let q; try { ({ result: q } = await pub.simulateContract({ account, address: p.sasa, abi: DOL_ABI, functionName: s, args: [p.token, amt, 0n, account, dl] })); } catch (e) { const m = String(e?.shortMessage || e?.message || ""); throw new Error(/balance|insufficient/i.test(m) ? `Not enough ${s === "buy" ? PAYSYM : t.symbol} for this trade.` : "This trade can't go through right now. Try a smaller amount or wait a moment."); }
+  const minOut = (q * BigInt(10000 - C.slippageBps)) / 10000n;
+  return send({ to: p.sasa, data: encodeFunctionData({ abi: DOL_ABI, functionName: s, args: [p.token, amt, minOut, account, dl] }) });
+}
 async function doQuote() {
   const amt = amountIn(); lastQuote = null; if (!cur || amt <= 0n) { $("out").textContent = "—"; return; }
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
-  lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, 18)).toFixed(4)} ${SYM}`; updateGo();
+  lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, DOLD)).toFixed(DOL ? 2 : 4)} ${PAYSYM}`; updateGo();
 }
 function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
 $("go").addEventListener("click", async () => { if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
@@ -1071,7 +1093,8 @@ async function trade(t, s, amt) {
     await ensureChain();
     const q = lastQuote ?? (await quote(t, s === "buy", amt)); const minOut = q ? (q * BigInt(10000 - C.slippageBps)) / 10000n : 0n; const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
     let hash;
-    if (s === "buy") hash = await send({ to: C.router, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "buy", args: [p, minOut, dl] }), value: amt });
+    if (DOL) hash = await dolSend(t, s, amt, p, go);
+    else if (s === "buy") hash = await send({ to: C.router, data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "buy", args: [p, minOut, dl] }), value: amt });
     else {
       const allow = await pub.readContract({ address: p.token, abi: ERC20, functionName: "allowance", args: [account, C.router] });
       if (allow < amt) { go.textContent = "Approve in wallet…"; const ah = await send({ to: p.token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [C.router, (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); go.textContent = "Confirm in wallet…"; }
@@ -1080,11 +1103,11 @@ async function trade(t, s, amt) {
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
     if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
-    try { fetch(`${C.api}/rpc/es_swap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_tx: hash, p_wallet: account }), keepalive: true }).catch(() => {}); } catch {}
+    if (!DOL) try { fetch(`${C.api}/rpc/es_swap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_tx: hash, p_wallet: account }), keepalive: true }).catch(() => {}); } catch {}
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
-    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? (DOL ? `Not enough ${SYM} for network fees.` : `Not enough ${SYM} for this trade and gas.`) : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-cb]"); if (!b) return; setSide(b.dataset.cb); $("swap").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("amt").focus({ preventScroll: true }), 400); });
@@ -1094,7 +1117,7 @@ document.addEventListener("click", async (e) => {
   const fv = e.target.closest("[data-fav]"); if (fv) { e.stopPropagation(); toggleFav(fv.dataset.fav); return; }
   const bl = e.target.closest("[data-bell]"); if (bl) { e.stopPropagation(); openAlarm(bl.dataset.bell); return; }
   const tr = e.target.closest("[data-tr]"); if (tr) { e.stopPropagation(); if (tr.disabled) return; wantSide = tr.dataset.tr; const h = `coin=${tr.dataset.a}`; if (location.hash.slice(1) === h) route(); else location.hash = h; return; }
-  const q = e.target.closest("[data-qb]"); if (q) { e.stopPropagation(); const t = byAddr.get(q.dataset.qb.toLowerCase()); if (!t) return; if (!account && !(await connect().catch(() => null))) return; cur = t; side = "buy"; lastQuote = null; q.textContent = "…"; try { await trade(t, "buy", parseUnits(C.quickBuy, 18)); } finally { q.innerHTML = qbHTML(t).replace(/^<button[^>]*>|<\/button>$/g, ""); } return; }
+  const q = e.target.closest("[data-qb]"); if (q) { e.stopPropagation(); const t = byAddr.get(q.dataset.qb.toLowerCase()); if (!t) return; if (!account && !(await connect().catch(() => null))) return; cur = t; side = "buy"; lastQuote = null; q.textContent = "…"; try { await trade(t, "buy", parseUnits(C.quickBuy, DOLD)); } finally { q.innerHTML = qbHTML(t).replace(/^<button[^>]*>|<\/button>$/g, ""); } return; }
   const cp = e.target.closest("[data-copy]"); if (cp) { e.stopPropagation(); navigator.clipboard?.writeText(cp.dataset.copy).then(() => toast("Contract address copied", 1500)).catch(() => toast(cp.dataset.copy, 6000)); return; }
   if (e.target.closest("a[href]")) return;
   const w = e.target.closest("[data-wallet]"); if (w) { location.hash = `wallet=${w.dataset.wallet}`; return; }
@@ -1119,7 +1142,7 @@ function route() {
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
-  else if (view === "launch") import("/launch.js?v=5").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
+  else if (view === "launch") import(DOL ? "/launch-rh.js?v=1" : "/launch.js?v=5").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
   else if (view === "auto") import("/auto.js?v=8").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, ensureChain, send, toast, vault: C.autoVault, fromBlock: C.autoBlock, router: C.router, token: (a) => byAddr.get(String(a).toLowerCase()), poolArg, hookBad: hookGated })).catch(() => toast("Auto Trade could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
