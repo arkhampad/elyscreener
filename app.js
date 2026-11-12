@@ -16,7 +16,7 @@ const DOL0 = C.dollar || null; // the chain's dollar token: sasa coins are paid 
 const sasaOf = (h) => { h = String(h || "").toLowerCase(); return (C.sasa || []).find((x) => x.hook.toLowerCase() === h) || null; };
 const isDol = (t) => !!DOL0 && !!sasaOf(t?.hooks);
 const dolD = (t) => (isDol(t) ? DOL0.decimals : 18), paySym = (t) => (isDol(t) ? DOL0.symbol : SYM);
-const routerOf = (t) => (isDol(t) ? C.router : DOL0 ? C.arkRouter || "" : C.router);
+const routerOf = (t) => (t?.venue === "curve" ? C.curveRouter || "" : isDol(t) ? C.router : DOL0 ? C.arkRouter || "" : C.router);
 const $ = (id) => document.getElementById(id);
 // data functions that only exist for Elysium are refused on other chains (every caller already handles a failed read)
 const REST_ANY = /^rpc\/es_(chat_|promos|order_)/;
@@ -487,7 +487,7 @@ async function renderCoin() {
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
-  $("note").textContent = !routerOf(t) ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${paySym(t)} on ${C.name}. ${isDol(t) ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue === "curve" ? "This coin is still on its Pons bonding curve. Trading it here is coming soon." : t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
+  $("note").textContent = !routerOf(t) && t.venue !== "curve" ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${paySym(t)} on ${C.name}. ${isDol(t) ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue === "curve" ? "This coin is still on its Pons bonding curve. Trading it here is coming soon." : t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
   bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
@@ -935,7 +935,7 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 /* a coin paired with another token (Montra's KNTQ pairs) can't be bought with HYPE in one step here: only HYPE-paired pools are tradable on the site */
 let okQ = null, okQn = -1;
 const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; return !(C.tokenQuotes || []).some((q) => String(q).toLowerCase() === w); };
-function poolArg(t) { if (isDol(t)) { const sa = sasaOf(t.hooks); return /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "cl" || t.venue === "curve") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
+function poolArg(t) { if (isDol(t)) { const sa = sasaOf(t.hooks); return /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "curve") return C.curveRouter && /^0x[0-9a-f]{40}$/i.test(t.pool || "") && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { curve: getAddress(t.pool), token: getAddress(t.address) } : null; if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
 function canTrade(t) { return !!routerOf(t) && !!poolArg(t); }
 
 let account = null;
@@ -1056,7 +1056,36 @@ function amountIn() {
   try { let v = parseUnits(`${w || "0"}${f ? "." + f : ""}`, dec); if (side === "sell" && account && bal && bal.tok != null && v > bal.tok) v = bal.tok; return v; } catch { return 0n; }
 }
 function findRevertData(e) { let c = e; for (let i = 0; c && i < 8; i++) { const d = c.data; if (typeof d === "string" && d.startsWith("0x")) return d; if (d && typeof d.data === "string") return d.data; c = c.cause; } const m = String(e?.message ?? "").match(/0x[0-9a-fA-F]{8,}/); return m ? m[0] : null; }
+/* ---------- bonding-curve coins (Pons): one curve contract per coin, traded through our ArkhamCurveRouter (ETH in, ETH out) ---------- */
+const CURVE_ABI = parseAbi(["function buy(address curve, uint256 minOut, uint256 deadline) payable returns (uint256)", "function sell(address curve, uint256 tokensIn, uint256 minOut, uint256 deadline) returns (uint256)"]);
+const CURVE_VIEW = parseAbi(["function getReserves() view returns (uint256,uint256)", "function feeBps() view returns (uint256)"]);
+const FAKE = "0x00000000000000000000000000000000000b0b0b";
+async function quoteCurve(t, isBuy, amt) {
+  const p = poolArg(t); if (!p || !p.curve || amt <= 0n) return null;
+  const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
+  // exact: run the router's own buy / sell as an eth_call (a buy needs no wallet: a stand-in account is given ETH for the call)
+  try {
+    if (isBuy) {
+      const from = account || FAKE;
+      const r = await pub.request({ method: "eth_call", params: [{ from, to: C.curveRouter, value: "0x" + amt.toString(16), data: encodeFunctionData({ abi: CURVE_ABI, functionName: "buy", args: [p.curve, 0n, dl] }) }, "latest", account ? undefined : { [from]: { balance: "0x" + (10n ** 21n).toString(16) } }].filter((x) => x !== undefined) });
+      if (!r || r.length < 4) throw 0;
+      return BigInt(r);
+    }
+    if (account) {
+      const allow = await pub.readContract({ address: p.token, abi: ERC20, functionName: "allowance", args: [account, C.curveRouter] });
+      if (allow >= amt) { const r = await pub.request({ method: "eth_call", params: [{ from: account, to: C.curveRouter, data: encodeFunctionData({ abi: CURVE_ABI, functionName: "sell", args: [p.curve, amt, 0n, dl] }) }, "latest"] }); if (!r || r.length < 4) throw 0; return BigInt(r); }
+    }
+  } catch {}
+  // estimate from the curve's reserves (the curve's own fee, our router fee; a launch-window tax is not included)
+  try {
+    const [rq, rt] = await pub.readContract({ address: p.curve, abi: CURVE_VIEW, functionName: "getReserves" });
+    const cf = BigInt(await pub.readContract({ address: p.curve, abi: CURVE_VIEW, functionName: "feeBps" }).catch(() => 100n)), of = BigInt(C.curveFeeBps ?? 50);
+    if (isBuy) { const net = (((amt * (10000n - of)) / 10000n) * (10000n - cf)) / 10000n; return (rt * net) / (rq + net); }
+    const gross = (rq * amt) / (rt + amt); return (((gross * (10000n - cf)) / 10000n) * (10000n - of)) / 10000n;
+  } catch { return null; }
+}
 async function quote(t, isBuy, amt) {
+  if (t.venue === "curve") return quoteCurve(t, isBuy, amt);
   if (isDol(t)) return quoteDol(t, isBuy, amt);
   const p = poolArg(t); if (!p || amt <= 0n) return null;
   try { const { result } = await pub.simulateContract({ address: routerOf(t), abi: ROUTER_ABI, functionName: "quote", args: [p, isBuy, amt] }); return result; }
@@ -1072,6 +1101,18 @@ async function quoteDol(t, isBuy, amt) {
   if (account) { try { const allow = await pub.readContract({ address: isBuy ? getAddress(DOL0.token) : p.token, abi: ERC20, functionName: "allowance", args: [account, p.sasa] }); if (allow >= amt) { const { result } = await pub.simulateContract({ account, address: p.sasa, abi: DOL_ABI, functionName: isBuy ? "buy" : "sell", args: [p.token, amt, 0n, account, BigInt(Math.floor(Date.now() / 1000) + 600)] }); return result; } } catch {} }
   if (!(px > 0)) return null;
   try { return isBuy ? BigInt(Math.floor((Number(amt) / 10 ** DOL0.decimals / px) * 10 ** dec)) : BigInt(Math.floor((Number(amt) / 10 ** dec) * px * 10 ** DOL0.decimals)); } catch { return null; }
+}
+async function curveSend(t, s, amt, p, go) {
+  const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
+  if (s === "sell") {
+    const allow = await pub.readContract({ address: p.token, abi: ERC20, functionName: "allowance", args: [account, C.curveRouter] });
+    if (allow < amt) { go.textContent = "Approve in wallet…"; const ah = await send({ to: p.token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [C.curveRouter, (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); go.textContent = "Confirm in wallet…"; }
+  }
+  const q = await quoteCurve(t, s === "buy", amt);
+  if (q == null || q <= 0n) throw new Error("This trade can't go through right now. Try a smaller amount or wait a moment.");
+  const minOut = (q * BigInt(10000 - C.slippageBps)) / 10000n;
+  const data = s === "buy" ? encodeFunctionData({ abi: CURVE_ABI, functionName: "buy", args: [p.curve, minOut, dl] }) : encodeFunctionData({ abi: CURVE_ABI, functionName: "sell", args: [p.curve, amt, minOut, dl] });
+  return send({ to: C.curveRouter, data, value: s === "buy" ? amt : undefined });
 }
 async function dolSend(t, s, amt, p, go) {
   const tokenIn = s === "buy" ? getAddress(DOL0.token) : p.token; const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
@@ -1096,7 +1137,8 @@ async function trade(t, s, amt) {
     await ensureChain();
     const q = lastQuote ?? (await quote(t, s === "buy", amt)); const minOut = q ? (q * BigInt(10000 - C.slippageBps)) / 10000n : 0n; const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
     let hash;
-    if (isDol(t)) hash = await dolSend(t, s, amt, p, go);
+    if (p.curve) hash = await curveSend(t, s, amt, p, go);
+    else if (isDol(t)) hash = await dolSend(t, s, amt, p, go);
     else if (s === "buy") hash = await send({ to: routerOf(t), data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "buy", args: [p, minOut, dl] }), value: amt });
     else {
       const allow = await pub.readContract({ address: p.token, abi: ERC20, functionName: "allowance", args: [account, routerOf(t)] });
