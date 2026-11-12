@@ -3,6 +3,16 @@ window.ES = {
   // data comes through our own /api (see functions/api), never straight from the store
   api: "/api",
   // Elysium mainnet
+  // chains the picker offers (the first is the default). Elysium's own settings are the ones below; any other chain overrides them.
+  chains: {
+    elysium: { name: "Elysium", short: "Elysium", color: "#FF4FA3", symbol: "HYPE" },
+    robinhood: {
+      name: "Robinhood Chain", short: "Robinhood", color: "#C6F01C", symbol: "ETH", prefix: "rh_",
+      chainId: 4663, rpcs: ["https://rpc.mainnet.chain.robinhood.com"], walletRpc: "https://rpc.mainnet.chain.robinhood.com",
+      explorer: "https://robinhoodchain.blockscout.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      pads: { Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
+    },
+  },
   chainId: 99901,
   rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club", "https://elyscreener.com/api/ely-rpc"],
   walletRpc: "https://elyscreener.com/api/ely-rpc", // the address wallets get for the Elysium network: it tries every node and skips the ones that are down

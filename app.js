@@ -5,9 +5,17 @@ import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } 
 import { mountMascot } from "/askai.js?v=17";
 import { shareTrending, sharePad } from "/share.js?v=20";
 
-const C = window.ES;
+// which chain the visitor picked (Elysium by default): the same site, another chain's data and settings
+const CHAINS = window.ES.chains || {};
+let CHAIN_ID = "elysium"; try { const q = new URLSearchParams(location.search).get("chain"); const v = q || localStorage.getItem("es-chain"); if (v && CHAINS[v]) { CHAIN_ID = v; if (q) localStorage.setItem("es-chain", v); } } catch {}
+const C = { ...window.ES, ...(CHAIN_ID === "elysium" ? {} : CHAINS[CHAIN_ID]) };
+C.name = C.name || "Elysium";
+const SYM = C.symbol || "HYPE"; const PFX = C.prefix || "ely_";
 const $ = (id) => document.getElementById(id);
-const rest = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(`${r.status} ${t.slice(0, 140)}`)))));
+// data functions that only exist for Elysium are refused on other chains (every caller already handles a failed read)
+const REST_ANY = /^rpc\/es_(chat_|promos|order_)/;
+const rest = (p) => { if (PFX !== "ely_") { if (p.startsWith("ely_")) p = "rh/" + PFX + p.slice(4); else if (!REST_ANY.test(p)) return Promise.reject(new Error("not on this chain")); } return restRaw(p); };
+const restRaw = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(`${r.status} ${t.slice(0, 140)}`)))));
 
 /* ---------- formatting ---------- */
 const usd = (n) => (n == null || !isFinite(n) ? "—" : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(n < 1 ? 2 : 0)}`);
@@ -189,7 +197,7 @@ function homeList() {
   else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null && !junk(t)).sort((a, b) => a.change24 - b.change24));
   else { $("hmore").hidden = true; const f = (rows) => rows.filter((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); return t && (homePad === "All" || padName(t) === homePad) && sfOk(t); });
     if (homeTab === "smart") out = f(smartBuys).map(smRow).join("") || (smartErr ? `<div class="empty err">${esc(smartErr)}</div>` : `<div class="empty">No smart-money buys in the last 24h.</div>`);
-    else if (homeTab === "whales") out = f(whales).map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
+    else if (homeTab === "whales") out = f(whales).map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} ${SYM}</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
     else if (homeTab === "devs") out = f(devSells).map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`;
     else if (homeTab === "buybacks") out = bbList(f); }
   $("hlist").innerHTML = out; $("thead").hidden = !["trend", "fav", "fresh", "gainers", "losers"].includes(homeTab); $("hlist").classList.toggle("feed2", $("thead").hidden);
@@ -391,7 +399,7 @@ function renderWalletList() {
   } else if (wView === "cr") {
     $("wlist").innerHTML = wCr.map((r) => { const t = byAddr.get(r.token); const dead = !r.last_trade_at || Date.now() - Date.parse(r.last_trade_at) > 86400e3; return `<div class="wrow" ${t ? `data-coin="${t.address}"` : ""}>${t ? avatar(t) : `<span class="av">?</span>`}<span style="min-width:0"><span class="t">${esc(r.symbol || short(r.token))}<i>${esc(r.launchpad)}</i></span><span class="s">${r.created_at ? ago(r.created_at) + " old" : ""} · ${num(r.holders)} holders · ${dead ? "no trades 24h" : "active"}${r.dev_sold ? " · creator sold" : ""}</span></span><span class="a"><b style="color:var(--fg)">${usd((t ? mcUsd(t) : null) ?? (r.mcap_hype || 0) * hypeUsd)}</b><span>mcap</span></span><span class="tm"></span></div>`; }).join("") || `<div class="empty">This wallet hasn't launched any coins.</div>`;
   } else {
-    $("wlist").innerHTML = wTr.map((x) => { const t = byAddr.get(x.token); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${x.side === "buy" ? "Bought" : "Sold"} ${num(x.amount)} ${esc(t.symbol)}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} HYPE</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades.</div>`;
+    $("wlist").innerHTML = wTr.map((x) => { const t = byAddr.get(x.token); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">${x.side === "buy" ? "Bought" : "Sold"} ${num(x.amount)} ${esc(t.symbol)}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} ${SYM}</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades.</div>`;
   }
 }
 $("wseg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; wView = b.dataset.s; $("wseg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderWalletList(); });
@@ -432,7 +440,7 @@ async function renderWalletsHub() {
   const boardList = [...smartBoard].sort((a, b) => bSort === "worth" ? (WH.get(b.wallet)?.total || 0) - (WH.get(a.wallet)?.total || 0) : bSort === "vol" ? (b.bought || 0) - (a.bought || 0) : bSort === "win" ? (b.winrate || 0) - (a.winrate || 0) : bSort === "new" ? String(b.last_at || "").localeCompare(String(a.last_at || "")) : b.pnl - a.pnl);
   $("wlist2").innerHTML = wTab === "board" ? (boardList.filter((w) => !/^0x0{36}dead$|^0x0{40}$/.test(w.wallet)).map(wl).join("") || errBox || `<div class="empty">Not enough data yet.</div>`)
     : wTab === "buys" ? (smartBuys.map(smRow).join("") || errBox || `<div class="empty">No smart-money buys in the last 24h.</div>`)
-    : wTab === "whales" ? (whales.map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`)
+    : wTab === "whales" ? (whales.map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} ${SYM}</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`)
     : (devSells.map(devRow).join("") || `<div class="empty">No creator sells in the last 24h.</div>`);
 }
 $("wtabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; wTab = b.dataset.w; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); renderWalletsHub(); });
@@ -461,7 +469,7 @@ async function renderCoin() {
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
   loadSmart().then(() => { if (cur !== t) return; const n = new Set(smartBuys.filter((w) => w.token === t.address.toLowerCase()).map((w) => w.trader)).size; $("s-sm").textContent = n ? `${n} wallet${n > 1 ? "s" : ""}` : "—"; $("s-sm").className = n ? "up" : ""; });
   rest(`rpc/es_dev_of?p_coin=${t.address}`).then((r) => { const d = Array.isArray(r) ? r[0] : r; if (!d || cur !== t) return; const al = $("dev-alert"); al.hidden = false; const hp = d.holding_pct ?? 0; const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5); al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade(); devHistory(d.creator, t);
-    al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} HYPE in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} HYPE` : ""} · <span class="m">${short(d.creator)}</span></div>`; }).catch(() => {});
+    al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} ${SYM} in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} ${SYM}` : ""} · <span class="m">${short(d.creator)}</span></div>`; }).catch(() => {});
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
   const pf = PROFILE.get(t.address.toLowerCase()); $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
   if (pf) $("c-links").insertAdjacentHTML("afterbegin", [[pf.website, "Website"], [pf.x, "X"], [pf.telegram, "Telegram"]].filter(([h]) => h).map(([h, l]) => `<a class="mlink" href="${esc(h)}" target="_blank" rel="noopener nofollow">${l} ↗</a>`).join(""));
@@ -472,7 +480,7 @@ async function renderCoin() {
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
-  $("note").textContent = tradable ? "Pay with HYPE on Elysium. One transaction; you pay only network gas." : (t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? "This coin is paired with another token, not HYPE. Trade it on its launchpad." : "This pool type can't be traded here yet.");
+  $("note").textContent = !C.router ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${SYM} on ${C.name}. One transaction; you pay only network gas.` : (t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
   bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
@@ -680,7 +688,7 @@ function drawFull() {
   if (tSort === "big") rows = [...rows].sort((a, b) => (b.hype || 0) - (a.hype || 0));
   const oldest = trades.length ? Date.parse(trades[trades.length - 1].at) : now; const span = (now - oldest) / 86400e3;
   const chip = (g, v, l, cur2) => `<button data-${g}="${v}" class="${cur2 === v ? "on" : ""}">${l}</button>`;
-  const row = (x) => `<div class="tr2 ${x.side}"><span class="tt">${ago(x.at)}</span><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><span class="tv"><b>${usd((x.hype || 0) * k)}</b><small>${(x.hype || 0).toFixed(2)} HYPE</small></span><span class="tp">${price((x.price_hype || 0) * k)}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a>${x.tx && C.explorer ? `<a class="tx" href="${C.explorer}/tx/${x.tx}" target="_blank" rel="noopener">↗</a>` : "<span></span>"}</div>`;
+  const row = (x) => `<div class="tr2 ${x.side}"><span class="tt">${ago(x.at)}</span><span class="k ${x.side === "buy" ? "up" : "dn"}">${x.side === "buy" ? "BUY" : "SELL"}</span><span class="tv"><b>${usd((x.hype || 0) * k)}</b><small>${(x.hype || 0).toFixed(2)} ${SYM}</small></span><span class="tp">${price((x.price_hype || 0) * k)}</span><a class="w" href="#wallet=${x.trader}">${short(x.trader)}</a>${x.tx && C.explorer ? `<a class="tx" href="${C.explorer}/tx/${x.tx}" target="_blank" rel="noopener">↗</a>` : "<span></span>"}</div>`;
   host.innerHTML = `<div class="pnlsort" id="tf-f">${chip("f", "all", "All", tFilt)}${chip("f", "buy", "Buys", tFilt)}${chip("f", "sell", "Sells", tFilt)}${chip("f", "big", "Big $200+", tFilt)}</div>
     <div class="pnlsort" id="tf-s">${chip("s", "new", "Latest", tSort)}${chip("s", "big", "Biggest", tSort)}<span class="tsp"></span>${chip("w", "24h", "24h", tWin)}${chip("w", "7d", "7d", tWin)}${chip("w", "all", "All loaded", tWin)}</div>
     <div class="tr2 th"><span>Age</span><span>Type</span><span>Value</span><span>Price</span><span>Trader</span><span></span></div>` +
@@ -812,8 +820,8 @@ function bbList(f) {
   if (!BB.length) return `<div class="empty">${esc(BBN)} buys back coins launched on it with its protocol fees. Starting Nov 9, every buyback shows up here the moment it hits the chain.</div>`;
   const rows = f(buybacks);
   const tot = rows.reduce((s, b) => s + (b.hype || 0), 0), coins = new Set(rows.map((b) => b.token)).size;
-  const head = `<div class="bbsum"><span>${esc(BBN)} bought back <b>${usd(tot * hypeUsd)}</b> (${tot.toFixed(2)} HYPE)</span><span><b>${num(rows.length)}</b> buys</span><span><b>${num(coins)}</b> coins</span></div>`;
-  return head + (rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); const g = bbBy.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">bought back · ${usd((g?.hype || 0) * hypeUsd)} in total</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No buybacks yet.</div>`);
+  const head = `<div class="bbsum"><span>${esc(BBN)} bought back <b>${usd(tot * hypeUsd)}</b> (${tot.toFixed(2)} ${SYM})</span><span><b>${num(rows.length)}</b> buys</span><span><b>${num(coins)}</b> coins</span></div>`;
+  return head + (rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); const g = bbBy.get(w.token.toLowerCase()); return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">bought back · ${usd((g?.hype || 0) * hypeUsd)} in total</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} ${SYM}</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No buybacks yet.</div>`);
 }
 function padSheet() { let s = $("padsheet"); if (!s) { s = document.createElement("div"); s.id = "padsheet"; s.hidden = true; document.body.appendChild(s); } return s; }
 function closePads() { const s = $("padsheet"); if (s && !s.hidden) { s.hidden = true; document.documentElement.classList.remove("whopen"); } }
@@ -850,7 +858,7 @@ async function openWhales() {
   rows = cleanWhales(rows).filter((w) => w.hype * hypeUsd >= WH_MIN).slice(0, 40);
   if (s.hidden) return; const box = s.querySelector(".whl");
   if (!rows.length) { box.innerHTML = `<div class="empty">No buys over ${usd(WH_MIN)} in the last 24h.</div>`; return; }
-  box.innerHTML = rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="whr" data-coin="${t.address}">${avatar(t)}<div class="whm"><span class="t"><b>${esc(t.symbol)}</b><i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a> · ${ago(w.at)} ago</span><span class="p" data-w="${w.trader}" data-t="${t.address}">Checking wallet…</span></div><div class="wha"><b>${usd(w.hype * hypeUsd)}</b><small>${w.hype.toFixed(0)} HYPE</small></div></div>`; }).join("");
+  box.innerHTML = rows.map((w) => { const t = byAddr.get(w.token.toLowerCase()); return `<div class="whr" data-coin="${t.address}">${avatar(t)}<div class="whm"><span class="t"><b>${esc(t.symbol)}</b><i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a> · ${ago(w.at)} ago</span><span class="p" data-w="${w.trader}" data-t="${t.address}">Checking wallet…</span></div><div class="wha"><b>${usd(w.hype * hypeUsd)}</b><small>${w.hype.toFixed(0)} ${SYM}</small></div></div>`; }).join("");
   const wallets = [...new Set(rows.map((w) => w.trader))]; let i = 0;
   const fill = (wa, pos) => { s.querySelectorAll(`.p[data-w="${wa}"]`).forEach((el) => {
     const tok = byAddr.get(el.dataset.t.toLowerCase()), me = (pos || []).find((r) => String(r.token).toLowerCase() === el.dataset.t.toLowerCase());
@@ -870,12 +878,12 @@ async function loadWhales() {
   try { whales = cleanWhales(await rest(`ely_trades?select=at,hype,token,trader,tx&side=eq.buy&hype=gte.${minHype}&at=gte.${since}&order=hype.desc&limit=120`)); } catch { whales = []; }
   const items = whales.slice(0, 25).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<a href="#coin=${t.address}">${avatar(t)}<b>${usd(w.hype * hypeUsd)}</b> ${esc(t.symbol)} <span>${short(w.trader)} · ${esc(padName(t))} · ${ago(w.at)}</span></a>`; }).join("");
 
-  const rows = (lim) => whales.slice(0, lim).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
+  const rows = (lim) => whales.slice(0, lim).map((w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a></span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} ${SYM}</span></span><span class="tm">${ago(w.at)}</span></div>`; }).join("") || `<div class="empty">No big buys in the last 24h.</div>`;
   if (!$("whales").hidden) { $("whlist").innerHTML = rows(60); $("wh-sub").textContent = `${whales.length} buys over ${usd(C.whaleUsd || 1000)} in the last 24h, every launchpad.`; }
 }
 /* ---------- smart money + dev sells ---------- */
 let smartBuys = [], smartBoard = [], devSells = [], smartAt = 0, smartErr = "";
-const smRow = (w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a> · win ${Math.round((w.winrate || 0) * 100)}% · ${w.pnl >= 0 ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)} this week</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(w.at)}</span></div>`; };
+const smRow = (w) => { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${w.trader}">${short(w.trader)}</a> · win ${Math.round((w.winrate || 0) * 100)}% · ${w.pnl >= 0 ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)} this week</span></span><span class="a"><b>${usd(w.hype * hypeUsd)}</b><span>${w.hype.toFixed(2)} ${SYM}</span></span><span class="tm">${ago(w.at)}</span></div>`; };
 const WH = new Map(); let whKey = "", bSort = "pnl";
 async function loadHoldings() {
   const ws = smartBoard.map((w) => w.wallet); const key = ws.join(","); if (!ws.length || key === whKey) return; whKey = key;
@@ -886,7 +894,7 @@ const holdHTML = (w) => { const e = WH.get(w.wallet); if (!e) return ""; const i
   return `<span class="hold"><span class="hic">${ic}</span><em>worth ${usd(e.total * hypeUsd)}</em></span>`; };
 const wl = (w, i) => `<div class="wl" data-wallet="${w.wallet}"><span class="rk${i < 3 ? " r" + (i + 1) : ""}">${i + 1}</span><span class="id" style="background:conic-gradient(from ${parseInt(w.wallet.slice(2, 6), 16) % 360}deg,${hue(w.wallet)},${hue(w.wallet.slice(-6))},${hue(w.wallet)})"></span><span style="min-width:0"><span class="a">${short(w.wallet)}</span><span class="s">${w.coins} coins · ${w.trades} trades · win ${Math.round((w.winrate || 0) * 100)}%${w.last_at ? " · " + ago(w.last_at) + " ago" : ""}</span>${holdHTML(w)}</span><span class="v"><b class="${w.pnl >= 0 ? "up" : "dn"}" style="color:var(--${w.pnl >= 0 ? "up" : "dn"})">${w.pnl >= 0 ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)}</b><small>PnL 7d</small></span></div>`;
 const boardRow = (w, i) => `<div class="wrow" data-wallet="${w.wallet}" style="cursor:pointer"><span class="av" style="background:${hue(w.wallet)};font-size:11px">${i + 1}</span><span style="min-width:0"><span class="t">${short(w.wallet)}</span><span class="s">${w.coins} coins · ${w.trades} trades · win ${Math.round((w.winrate || 0) * 100)}%</span></span><span class="a"><b class="${w.pnl >= 0 ? "" : "dn"}" style="${w.pnl < 0 ? "color:var(--dn)" : ""}">${w.pnl >= 0 ? "+" : "−"}${usd(Math.abs(w.pnl) * hypeUsd)}</b><span>PnL 7d</span></span><span class="tm">${w.last_at ? ago(w.last_at) : ""}</span></div>`;
-const devRow = (d) => { const t = d.token && byAddr.get(d.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">creator ${short(d.creator)} sold ${d.pct_supply != null ? d.pct_supply.toFixed(2) + "% of supply" : ""}</span></span><span class="a"><b style="color:var(--dn)">−${usd(d.hype * hypeUsd)}</b><span>${d.hype.toFixed(2)} HYPE</span></span><span class="tm">${ago(d.at)}</span></div>`; };
+const devRow = (d) => { const t = d.token && byAddr.get(d.token.toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s">creator ${short(d.creator)} sold ${d.pct_supply != null ? d.pct_supply.toFixed(2) + "% of supply" : ""}</span></span><span class="a"><b style="color:var(--dn)">−${usd(d.hype * hypeUsd)}</b><span>${d.hype.toFixed(2)} ${SYM}</span></span><span class="tm">${ago(d.at)}</span></div>`; };
 async function loadSmart(force) {
   if (!force && Date.now() - smartAt < 60_000) { renderSmart(); return; } smartAt = Date.now();
   const r = await Promise.allSettled([rest("rpc/es_smart_buys?p_hours=24"), rest("rpc/es_smart_wallets?p_days=7&p_limit=50"), rest("rpc/es_dev_sells?p_hours=24")]);
@@ -904,7 +912,7 @@ $("sm-seg").addEventListener("click", (e) => { const b = e.target.closest("butto
 
 
 /* ---------- chain + wallet ---------- */
-const CHAIN = { id: C.chainId, name: "Elysium", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: C.rpcs } }, ...(C.explorer ? { blockExplorers: { default: { name: "Explorer", url: C.explorer } } } : {}) };
+const CHAIN = { id: C.chainId, name: C.name, nativeCurrency: { name: SYM, symbol: SYM, decimals: 18 }, rpcUrls: { default: { http: C.rpcs } }, ...(C.explorer ? { blockExplorers: { default: { name: "Explorer", url: C.explorer } } } : {}) };
 // Hook guard (Nov 10): some pool hooks keep a seller's whole payout unless the wallet is whitelisted (KPURR did
 // this to a user). Known bad hooks are hidden and blocked; a hook whose code has the isWhitelist(address)
 // selector is blocked too. The code check fails open.
@@ -987,7 +995,7 @@ async function walletRpcAlive() {
   try { await Promise.race([eth().request({ method: "eth_blockNumber" }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 7000))]); walletAliveAt = Date.now(); return true; } catch { return false; }
 }
 async function addChain(hex, urls) {
-  await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: "Elysium", nativeCurrency: CHAIN.nativeCurrency, rpcUrls: urls.slice(0, 3), ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] });
+  await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: C.name, nativeCurrency: CHAIN.nativeCurrency, rpcUrls: urls.slice(0, 3), ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] });
 }
 async function ensureChain() {
   const hex = "0x" + C.chainId.toString(16);
@@ -1021,8 +1029,8 @@ async function refreshBal() {
   if (account === who) { bal.ok = false; showBal(); }
   return false;
 }
-const showBal = () => { if (!account) return; if (!bal.ok) { $("bal").textContent = "Balance loading…"; return; } $("bal").textContent = side === "buy" ? `Balance ${Number(formatUnits(bal.hype, 18)).toFixed(3)} HYPE` : `Balance ${num(Number(formatUnits(bal.tok, cur?.decimals ?? 18)))} ${cur?.symbol || ""}`; };
-function setSide(s) { side = s; $("tab-buy").classList.toggle("on", s === "buy"); $("tab-sell").classList.toggle("on", s === "sell"); $("pay-t").innerHTML = s === "buy" ? "<i></i>HYPE" : `<i style="background:${hue(cur?.symbol)}"></i>${esc(cur?.symbol || "")}`;
+const showBal = () => { if (!account) return; if (!bal.ok) { $("bal").textContent = "Balance loading…"; return; } $("bal").textContent = side === "buy" ? `Balance ${Number(formatUnits(bal.hype, 18)).toFixed(3)} ${SYM}` : `Balance ${num(Number(formatUnits(bal.tok, cur?.decimals ?? 18)))} ${cur?.symbol || ""}`; };
+function setSide(s) { side = s; $("tab-buy").classList.toggle("on", s === "buy"); $("tab-sell").classList.toggle("on", s === "sell"); $("pay-t").innerHTML = s === "buy" ? `<i></i>${SYM}` : `<i style="background:${hue(cur?.symbol)}"></i>${esc(cur?.symbol || "")}`;
   $("quick").innerHTML = s === "buy" ? ["0.1", "0.5", "1", "5"].map((v) => `<button data-v="${v}">${v}</button>`).join("") + `<button data-v="max">Max</button>` : ["25", "50", "75", "100"].map((v) => `<button data-v="p${v}">${v}%</button>`).join("");
   $("amt").value = ""; $("out").textContent = "—"; showBal(); updateGo(); }
 $("tab-buy").addEventListener("click", () => setSide("buy")); $("tab-sell").addEventListener("click", () => setSide("sell"));
@@ -1051,7 +1059,7 @@ async function quote(t, isBuy, amt) {
 async function doQuote() {
   const amt = amountIn(); lastQuote = null; if (!cur || amt <= 0n) { $("out").textContent = "—"; return; }
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
-  lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, 18)).toFixed(4)} HYPE`; updateGo();
+  lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, 18)).toFixed(4)} ${SYM}`; updateGo();
 }
 function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
 $("go").addEventListener("click", async () => { if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
@@ -1076,7 +1084,7 @@ async function trade(t, s, amt) {
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
-    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? "Not enough HYPE for this trade and gas." : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-cb]"); if (!b) return; setSide(b.dataset.cb); $("swap").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("amt").focus({ preventScroll: true }), 400); });
@@ -1195,7 +1203,7 @@ async function checkAlarms() {
     const al = ALARMS[a], t = byAddr.get(a); if (!t) continue; const mc = mcUsd(t) || 0;
     if (al.up && al.mc && mc >= al.mc * 1.5) { ring(`${t.symbol} is up 50% 📈`, `${usd(al.mc)} → ${usd(mc)} market cap`, t.address); al.mc = mc; dirty = true; }
     else if (al.dn && al.mc && mc <= al.mc * 0.7) { ring(`${t.symbol} dropped 30% 📉`, `${usd(al.mc)} → ${usd(mc)} market cap`, t.address); al.mc = mc; dirty = true; }
-    if (al.dev) { const d = devSells.find((x) => x.token?.toLowerCase() === a && Date.parse(x.at || 0) > al.at); if (d) { ring(`${t.symbol}: creator is selling 🚨`, `${(d.hype || 0).toFixed(2)} HYPE sold`, t.address); al.at = Date.now(); dirty = true; } }
+    if (al.dev) { const d = devSells.find((x) => x.token?.toLowerCase() === a && Date.parse(x.at || 0) > al.at); if (d) { ring(`${t.symbol}: creator is selling 🚨`, `${(d.hype || 0).toFixed(2)} ${SYM} sold`, t.address); al.at = Date.now(); dirty = true; } }
     if (al.big) { const w = whales.find((x) => x.token?.toLowerCase() === a && Date.parse(x.at) > al.at); if (w) { ring(`${t.symbol}: big buy 🐋`, `${usd(w.hype * hypeUsd)} by ${short(w.trader)}`, t.address); al.at = Date.now(); dirty = true; } }
   }
   if (dirty) store.set("es_alarms", ALARMS);
@@ -1217,7 +1225,7 @@ async function renderFollowing() {
   $("wkpi").innerHTML = ""; if (!FOLLOW.length) { $("wlist2").innerHTML = `<div class="empty">You don't follow any wallet yet.</div>`; return; }
   $("wlist2").innerHTML = `<div class="empty">Loading…</div>`; await loadFollowFeed();
   followSeen = Date.now(); store.set("es_follow_seen", followSeen);
-  $("wlist2").innerHTML = followFeed.map((x) => { const t = byAddr.get((x.token || "").toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${x.trader}">${short(x.trader)}</a> ${x.side === "buy" ? "bought" : "sold"}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} HYPE</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades from these wallets yet.</div>`;
+  $("wlist2").innerHTML = followFeed.map((x) => { const t = byAddr.get((x.token || "").toLowerCase()); if (!t) return ""; return `<div class="wrow" data-coin="${t.address}">${avatar(t)}<span style="min-width:0"><span class="t">${esc(t.symbol)}<i>${esc(padName(t))}</i></span><span class="s"><a href="#wallet=${x.trader}">${short(x.trader)}</a> ${x.side === "buy" ? "bought" : "sold"}</span></span><span class="a"><b style="color:${x.side === "buy" ? "var(--up)" : "var(--dn)"}">${x.side === "buy" ? "+" : "−"}${usd((x.hype || 0) * hypeUsd)}</b><span>${(x.hype || 0).toFixed(3)} ${SYM}</span></span><span class="tm">${ago(x.at)}</span></div>`; }).join("") || `<div class="empty">No trades from these wallets yet.</div>`;
 }
 let followAt = 0;
 async function checkFollow() {
@@ -1454,7 +1462,7 @@ function drawPromoForm() {
   const hype = hypeUsd ? (plan[2] / hypeUsd) * 1.01 : 0;
   $("pr-form").innerHTML = `<form id="pf">${coinBox}${plans.length > 1 ? `<div class="pf-plans">${plans.map((p) => `<button type="button" class="pf-p${p[0] === prPlan ? " on" : ""}" data-plan="${p[0]}"><b>${p[3]}</b><span>$${p[2]}</span>${p[4] ? `<em>${p[4]}</em>` : ""}</button>`).join("")}</div>` : ""}${fields}
     <div class="pf-pay"><div class="pf-asset"><button type="button" data-asset="USDC" class="${prAsset === "USDC" ? "on" : ""}">USDC</button><button type="button" data-asset="HYPE" class="${prAsset === "HYPE" ? "on" : ""}">HYPE</button></div>
-    <div class="pf-tot"><span>Total</span><b>${prAsset === "USDC" ? `$${plan[2]} USDC` : hype ? `${hype.toFixed(3)} HYPE` : "—"}</b>${prAsset === "HYPE" ? `<small>≈ $${plan[2]}</small>` : ""}</div></div>
+    <div class="pf-tot"><span>Total</span><b>${prAsset === "USDC" ? `$${plan[2]} USDC` : hype ? `${hype.toFixed(3)} ${SYM}` : "—"}</b>${prAsset === "HYPE" ? `<small>≈ $${plan[2]}</small>` : ""}</div></div>
     <button class="pf-go" id="pf-go" ${C.payTo ? "" : "disabled"}>${C.payTo ? `Pay & go live` : "Payments open soon"}</button>
     <p class="pf-fine">Paid on Elysium straight from your wallet. It goes live as soon as the payment is confirmed on-chain, usually within a minute. Content that impersonates others or links to scams is removed without refund.</p></form><div id="pf-st"></div>`;
   const q = $("pf-q"); if (q) q.addEventListener("input", () => {
@@ -1769,3 +1777,23 @@ setTimeout(chatPoll, 3000); setInterval(() => { if (!$("chat") || $("chat").hidd
   }, 330);
 })();
 document.addEventListener("animationend", (e) => { const c = e.target.classList; if (c && (c.contains("vf-up") || c.contains("vf-dn"))) c.remove("vf-up", "vf-dn"); }, true);
+/* ---------- chain picker: same screens on every chain; picking one reloads the page on that chain's data ---------- */
+(() => {
+  try {
+    const bar = document.querySelector(".bar-in"), conn = $("connect"); const ids = Object.keys(CHAINS); if (!bar || !conn || ids.length < 2) return;
+    const q = new URLSearchParams(location.search); if (q.has("chain")) { q.delete("chain"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    const wrap = document.createElement("div"); wrap.className = "csel";
+    const item = (id) => `<button type="button" class="csel-i${id === CHAIN_ID ? " on" : ""}" data-chain="${id}"><i style="background:${CHAINS[id].color || "#888"}"></i>${esc(CHAINS[id].name)}</button>`;
+    wrap.innerHTML = `<button type="button" class="csel-b" id="chainbtn" aria-haspopup="true" aria-expanded="false"><i style="background:${C.color || "#888"}"></i><span>${esc(C.short || C.name)}</span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="csel-m" hidden>${ids.map(item).join("")}</div>`;
+    bar.insertBefore(wrap, conn);
+    const btn = wrap.querySelector(".csel-b"), menu = wrap.querySelector(".csel-m");
+    const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
+    document.addEventListener("click", close);
+    menu.addEventListener("click", (e) => { const b = e.target.closest("[data-chain]"); if (!b) return; const id = b.dataset.chain; if (id !== CHAIN_ID) { try { localStorage.setItem("es-chain", id); } catch {} location.reload(); } else close(); });
+    // the words that name the chain
+    const h = document.querySelector(".htop h1"); if (h && h.firstChild && h.firstChild.nodeType === 3) h.firstChild.textContent = `${C.short || C.name} coins `;
+    const hl = $("hype") && $("hype").previousSibling; if (hl && hl.nodeType === 3) hl.textContent = `${SYM} `;
+    const fh = document.querySelector(".feed .fh span:last-child"); if (fh) fh.textContent = `${SYM} · wallet`;
+  } catch {}
+})();
