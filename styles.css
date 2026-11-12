@@ -1445,7 +1445,7 @@ html.whopen{overflow:hidden}
 .csel-b i,.csel-i i{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
 .csel-m{position:absolute;right:0;top:calc(100% + 6px);min-width:200px;padding:6px;border-radius:14px;background:var(--bg2);border:1px solid rgba(127,127,127,.28);box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:60}
 .csel-m[hidden]{display:none}
-.csel-i{display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap}
+.csel-i{text-decoration:none;display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap}
 .csel-i.on{background:rgba(127,127,127,.16)}
 @media (max-width:520px){
   .csel-b{height:34px;padding:0 9px;gap:6px;font-size:12.5px}.csel-b span{max-width:62px;overflow:hidden;text-overflow:ellipsis}.csel-m{right:-4px}
