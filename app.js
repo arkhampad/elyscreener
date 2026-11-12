@@ -1858,7 +1858,7 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     const btn = wrap.querySelector(".csel-b"), menu = wrap.querySelector(".csel-m");
     const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
     btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
-    document.addEventListener("click", close);
+    document.addEventListener("click", (e) => { if (!e.isTrusted || wrap.contains(e.target)) return; close(); });
     menu.addEventListener("click", (e) => { const b = e.target.closest("[data-chain]"); if (!b) return; const id = b.dataset.chain; if (id !== CHAIN_ID) { try { localStorage.setItem("es-chain", id); } catch {} const u = new URL(location.href); u.searchParams.set("chain", id); location.replace(u.toString()); } else close(); });
     // the words that name the chain
     const h = document.querySelector(".htop h1"); if (h && h.firstChild && h.firstChild.nodeType === 3) h.firstChild.textContent = `${C.short || C.name} coins `;
