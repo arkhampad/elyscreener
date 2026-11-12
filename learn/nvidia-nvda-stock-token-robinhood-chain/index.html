@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nvidia (NVDA) Stock Token: Weekends and Price Gaps — ElyScreener</title>
+<meta name="description" content="What changes when Nvidia trades 24/7 as a token: oracle vs pool price, weekend gaps, splits, liquidity and risks.">
+<link rel="canonical" href="https://elyscreener.com/learn/nvidia-nvda-stock-token-robinhood-chain/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Nvidia (NVDA) Stock Token: Weekends and Price Gaps">
+<meta property="og:description" content="What changes when Nvidia trades 24/7 as a token: oracle vs pool price, weekend gaps, splits, liquidity and risks.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/nvidia-nvda-stock-token-robinhood-chain/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "Nvidia (NVDA) Stock Token: Weekends and Price Gaps", "description": "What changes when Nvidia trades 24/7 as a token: oracle vs pool price, weekend gaps, splits, liquidity and risks.", "datePublished": "2026-11-12", "dateModified": "2026-11-12", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/nvidia-nvda-stock-token-robinhood-chain/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "Nvidia (NVDA) Stock Token: Weekends and Price Gaps", "item": "https://elyscreener.com/learn/nvidia-nvda-stock-token-robinhood-chain/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why can the NVDA token differ from Nvidia's stock price?", "acceptedAnswer": {"@type": "Answer", "text": "The token trades 24/7 in pools. When the US market is closed there is no live stock price, so the pool price reflects trader opinion and can drift from the last close."}}, {"@type": "Question", "name": "Does the NVDA stock token have a price feed?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, each Robinhood stock token has a Chainlink price feed on chain. It follows the stock price, and outside market hours there is no new stock price to feed it."}}, {"@type": "Question", "name": "What happens to the token when Nvidia splits its stock?", "acceptedAnswer": {"@type": "Answer", "text": "The token uses a multiplier to reflect splits, so balances are adjusted in the UI rather than by minting new tokens."}}, {"@type": "Question", "name": "Is the Nvidia token safe?", "acceptedAnswer": {"@type": "Answer", "text": "It carries issuer, regulatory, liquidity and counterfeit risk on top of the stock's own volatility. Verify the contract and check pool depth first."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>Nvidia (NVDA) Stock Token: Weekends and Price Gaps</h1><p class="meta">ElyScreener · November 12, 2026</p>
+<p class="lead"><strong>The Nvidia stock token on Robinhood Chain follows NVDA's price but trades 24/7, while the US market is open only on weekdays. That creates gaps: a Chainlink oracle price, a pool price and the real stock price can differ nights and weekends. Understanding those three prices is the key to using the token well.</strong></p>
+
+<p>Nvidia was named among the first tokenized equities in launch coverage, along with Apple and Alphabet. Unlike a normal brokerage account, the token never sleeps. That is useful, and it also introduces risks that do not exist when the stock market is open.</p>
+
+<h2>Three prices, not one</h2>
+<ol>
+<li><strong>The stock price.</strong> NVDA on the US exchange, which only updates in market hours.</li>
+<li><strong>The oracle price.</strong> Each stock token has a Chainlink price feed on chain. It follows the stock price. Outside US market hours there is no new stock price to feed it.</li>
+<li><strong>The pool price.</strong> The price where people trade the token in a liquidity pool. It moves with supply and demand all day and all night.</li>
+</ol>
+<p>When the market is open, arbitrage traders keep the pool price near the other two. When it is closed, the pool price is the only live signal, so it reflects where traders think NVDA will open.</p>
+
+<h2>What weekend trading looks like</h2>
+<div class="tw"><table>
+<tr><th>Time</th><th>What drives the pool price</th><th>Risk</th></tr>
+<tr><td>US market hours</td><td>Live stock price and arbitrage</td><td>Normal slippage</td></tr>
+<tr><td>Evening and overnight</td><td>News, futures, sentiment</td><td>Wider gaps to the last close</td></tr>
+<tr><td>Weekend</td><td>Mostly trader opinion</td><td>Thin liquidity, jumps at Monday's open</td></tr>
+</table></div>
+<p>On a weekend, big news can move the token price long before the stock can. When the market reopens, the stock may move toward or away from the token's price.</p>
+
+<h2>Splits and dividends</h2>
+<p>Nvidia has done stock splits in the past. Robinhood tokens handle splits and reinvested dividends with a multiplier on the balance, so the token count in your wallet and the number of shares it represents can differ. See the multiplier section of <a href="/learn/robinhood-stock-tokens-explained/">stock tokens explained</a>.</p>
+
+<h2>Liquidity</h2>
+<p>Stock tokens trade in AMM pools. DeFi Prime notes that arbitrage against an outside reference price can drain liquidity providers, which thins pools. FalconX reported the highest daily stock-token spot volume in July at $8.5 million, far below memecoin days. A few thousand dollars may move a small pool noticeably, so check depth first.</p>
+
+<h2>How to use ElyScreener with it</h2>
+<ol>
+<li>Open the Stocks category on <a href="/?chain=robinhood">ElyScreener on Robinhood Chain</a>.</li>
+<li>Look for Nvidia with a blue Official badge, which means the contract code matches the real design.</li>
+<li>Watch the chart across a weekend to see how the pool price behaves between Friday close and Monday open.</li>
+</ol>
+<p>Beware of copies. <a href="/learn/fake-robinhood-stock-tokens-how-to-spot/">How to spot fake stock tokens</a> lists the checks.</p>
+
+<h2>Who this is for</h2>
+<p>People who want exposure to Nvidia's price outside market hours and are eligible in their country. People who want actual shares, dividends in cash or voting rights should look at a regular broker. Robinhood does not offer the tokens to US users.</p>
+<div class="note"><p>Information only, not advice to buy or sell NVDA. Token prices can differ from the stock price.</p></div>
+<h2>Sources</h2><ul><li><a href="https://www.kucoin.com/news/flash/robinhood-chain-sees-85-memecoin-trading-volume-two-weeks-post-launch" rel="noopener" target="_blank">KuCoin News (CryptoBriefing report), July 18, 2026</a></li><li><a href="https://defiprime.com/robinhood-chain" rel="noopener" target="_blank">DeFi Prime: Robinhood Chain</a></li><li><a href="https://www.falconx.io/newsroom/robinhood-chain-primer-early-traction-and-protocols-to-watch" rel="noopener" target="_blank">FalconX: Robinhood Chain primer</a></li><li><a href="https://www.quicknode.com/guides/robinhood/what-is-robinhood-chain" rel="noopener" target="_blank">QuickNode: What is Robinhood Chain</a></li></ul><p>Numbers and dates were checked on November 12, 2026 and can change. Nothing here is financial advice.</p>
+
+<h2>FAQ</h2>
+<h3>Why can the NVDA token differ from Nvidia&#x27;s stock price?</h3><p>The token trades 24/7 in pools. When the US market is closed there is no live stock price, so the pool price reflects trader opinion and can drift from the last close.</p>
+<h3>Does the NVDA stock token have a price feed?</h3><p>Yes, each Robinhood stock token has a Chainlink price feed on chain. It follows the stock price, and outside market hours there is no new stock price to feed it.</p>
+<h3>What happens to the token when Nvidia splits its stock?</h3><p>The token uses a multiplier to reflect splits, so balances are adjusted in the UI rather than by minting new tokens.</p>
+<h3>Is the Nvidia token safe?</h3><p>It carries issuer, regulatory, liquidity and counterfeit risk on top of the stock&#x27;s own volatility. Verify the contract and check pool depth first.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/robinhood-chain-guide/"><b>Robinhood Chain Guide: Memecoins and Stock Tokens</b></a><a class="card-l" href="/learn/tokenized-stocks-on-elysium/"><b>Tokenized Stocks on Elysium: eNVDA, Stock Memes and Risks</b></a><a class="card-l" href="/learn/robinhood-chain-memecoins-complete-guide/"><b>Robinhood Chain Memecoins: The Complete Guide</b></a><a class="card-l" href="/learn/add-robinhood-chain-to-metamask/"><b>Add Robinhood Chain to MetaMask (Chain ID 4663)</b></a><a class="card-l" href="/learn/how-to-bridge-to-robinhood-chain/"><b>How to Bridge to Robinhood Chain: All Routes</b></a><a class="card-l" href="/learn/how-to-buy-robinhood-chain-memecoins/"><b>How to Buy Robinhood Chain Memecoins, Step by Step</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>

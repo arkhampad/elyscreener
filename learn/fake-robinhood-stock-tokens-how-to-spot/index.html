@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to Spot Fake Robinhood Stock Tokens — ElyScreener</title>
+<meta name="description" content="Counterfeit tokens copy Robinhood stock names. Learn the five checks that tell a real stock token from a lookalike.">
+<link rel="canonical" href="https://elyscreener.com/learn/fake-robinhood-stock-tokens-how-to-spot/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to Spot Fake Robinhood Stock Tokens">
+<meta property="og:description" content="Counterfeit tokens copy Robinhood stock names. Learn the five checks that tell a real stock token from a lookalike.">
+<meta property="og:image" content="https://elyscreener.com/assets/og.png?v=2">
+<meta property="og:url" content="https://elyscreener.com/learn/fake-robinhood-stock-tokens-how-to-spot/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@elyscreener">
+<meta name="theme-color" content="#0B0A14">
+<link rel="icon" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=18">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Article", "headline": "How to Spot Fake Robinhood Stock Tokens", "description": "Counterfeit tokens copy Robinhood stock names. Learn the five checks that tell a real stock token from a lookalike.", "datePublished": "2026-11-12", "dateModified": "2026-11-12", "author": {"@type": "Organization", "name": "ElyScreener", "url": "https://elyscreener.com"}, "publisher": {"@type": "Organization", "name": "ElyScreener", "logo": {"@type": "ImageObject", "url": "https://elyscreener.com/assets/favicon.png"}}, "mainEntityOfPage": "https://elyscreener.com/learn/fake-robinhood-stock-tokens-how-to-spot/", "image": "https://elyscreener.com/assets/og.png?v=2"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "ElyScreener", "item": "https://elyscreener.com/"}, {"@type": "ListItem", "position": 2, "name": "Learn", "item": "https://elyscreener.com/learn/"}, {"@type": "ListItem", "position": 3, "name": "How to Spot Fake Robinhood Stock Tokens", "item": "https://elyscreener.com/learn/fake-robinhood-stock-tokens-how-to-spot/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How can I tell if a Robinhood stock token is real?", "acceptedAnswer": {"@type": "Answer", "text": "Check that the contract address comes from Robinhood's documentation, the name follows the Robinhood Token pattern and the contract code matches a known real token. ElyScreener shows an Official badge when the code matches."}}, {"@type": "Question", "name": "Can anyone create a token called Tesla on Robinhood Chain?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Contract deployment is permissionless, so anyone can make a token with any name. Only the contract address tells you which one is real."}}, {"@type": "Question", "name": "What does the Official badge on ElyScreener mean?", "acceptedAnswer": {"@type": "Answer", "text": "It means the token's contract code matches a known real Robinhood stock token. It does not assess price, liquidity or risk."}}, {"@type": "Question", "name": "What should I do if I bought a fake stock token?", "acceptedAnswer": {"@type": "Answer", "text": "Do not buy more and do not use recovery services. Revoke any approvals you gave and avoid sending more funds from that wallet to unknown sites."}}]}]}</script>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="28" height="28"><span>Ely<b>Screener</b></span></a>
+  <nav class="nav"><a href="/">Launchpads</a><a href="/#coins">Coins</a><a href="/learn/" class="on">Learn</a></nav>
+  <span style="flex:1"></span>
+  <a class="connect" href="/">Open the screener</a>
+</div></header>
+<main class="doc">
+<p class="crumb"><a href="/">ElyScreener</a> › <a href="/learn/">Learn</a></p><h1>How to Spot Fake Robinhood Stock Tokens</h1><p class="meta">ElyScreener · November 12, 2026</p>
+<p class="lead"><strong>Anyone can deploy a token called Tesla or TSLA on Robinhood Chain, so lookalikes exist. A real Robinhood stock token has a name ending in Robinhood Token and a contract that matches Robinhood's published list. The most reliable check compares the contract's code with a known real token, which ElyScreener does and shows as an Official badge.</strong></p>
+
+<p>Contract deployment on Robinhood Chain is permissionless, which is good for developers and also means that counterfeit tokens are easy to make. People search for a stock name, buy the first result and end up with a worthless copy. This guide shows how to avoid that.</p>
+
+<h2>Why counterfeits work</h2>
+<p>A scam token copies the name, symbol, logo and sometimes even the decimals of a real one. It then adds a small pool so the price looks plausible on a chart. Search results and ticker lookups do not tell you which contract is real, because a ticker is just text.</p>
+
+<h2>Five checks, from easy to strong</h2>
+<ol>
+<li><strong>Name pattern.</strong> ElyScreener sees real tokens listed as the company name followed by a bullet and "Robinhood Token". A name without that pattern is a reason to stop. This is easy to copy, so it cannot be your only check.</li>
+<li><strong>Official source.</strong> Use the contract address from Robinhood's documentation or the Stock Token API, not from social media. Paste it into the explorer and compare it with the token you plan to buy.</li>
+<li><strong>Issuer and controls.</strong> Real tokens are issued by Robinhood Assets (Jersey) Limited. Open the contract on the Blockscout explorer and read who deployed and who administers it.</li>
+<li><strong>Bytecode comparison.</strong> All real stock tokens use the same implementation. If a token's code is different from a known real one, such as the Tesla reference token, it is not a real stock token.</li>
+<li><strong>Market sanity.</strong> Check liquidity, holders and price against the real stock. A token with a few holders, tiny liquidity and a price far from the stock is a red flag.</li>
+</ol>
+
+<h2>What ElyScreener does for you</h2>
+<p>On <a href="/?chain=robinhood">ElyScreener on Robinhood Chain</a>, ElyScreener takes each candidate whose name looks like a stock token and compares its contract code with the code of a known real token, the Tesla token at <code>0x322F0929c4625eD5bAd873c95208D54E1c003b2d</code>. If it matches, the coin appears in the Stocks category with a blue Official badge. If a ticker matches a known stock but the code does not, the coin is flagged "Not the stock token" in red. The check is cached on your device and refreshed with the coin list.</p>
+<div class="note"><p>The badge confirms the contract matches Robinhood's token design. It does not say anything about price, liquidity or whether you should buy.</p></div>
+
+<h2>If you already bought a fake</h2>
+<p>Do not buy more to "average down". Do not approve any "recovery" site. The funds are usually gone because the pool can be removed or emptied. Revoke any token approvals you gave, and treat the wallet's recent activity as a lesson.</p>
+
+<h2>Same trick, other tokens</h2>
+<p>Memecoins get copied the same way after they go viral. The <a href="/learn/robinhood-memecoin-rug-pull-checklist/">rug pull checklist</a> covers lookalike tickers for those. For the real thing, see <a href="/learn/robinhood-stock-tokens-explained/">stock tokens explained</a> and the <a href="/learn/tesla-tsla-stock-token-robinhood-chain/">Tesla token guide</a>.</p>
+<h2>Sources</h2><ul><li><a href="https://www.quicknode.com/guides/robinhood/what-is-robinhood-chain" rel="noopener" target="_blank">QuickNode: What is Robinhood Chain</a></li><li><a href="https://defiprime.com/robinhood-chain" rel="noopener" target="_blank">DeFi Prime: Robinhood Chain</a></li><li><a href="https://www.dwellir.com/blog/what-is-robinhood-chain" rel="noopener" target="_blank">Dwellir: What is Robinhood Chain</a></li></ul><p>Numbers and dates were checked on November 12, 2026 and can change. Nothing here is financial advice.</p>
+
+<h2>FAQ</h2>
+<h3>How can I tell if a Robinhood stock token is real?</h3><p>Check that the contract address comes from Robinhood&#x27;s documentation, the name follows the Robinhood Token pattern and the contract code matches a known real token. ElyScreener shows an Official badge when the code matches.</p>
+<h3>Can anyone create a token called Tesla on Robinhood Chain?</h3><p>Yes. Contract deployment is permissionless, so anyone can make a token with any name. Only the contract address tells you which one is real.</p>
+<h3>What does the Official badge on ElyScreener mean?</h3><p>It means the token&#x27;s contract code matches a known real Robinhood stock token. It does not assess price, liquidity or risk.</p>
+<h3>What should I do if I bought a fake stock token?</h3><p>Do not buy more and do not use recovery services. Revoke any approvals you gave and avoid sending more funds from that wallet to unknown sites.</p>
+<a class="cta" href="/">Open ElyScreener →</a><div class="rel"><h2>Keep reading</h2><div class="grid-l"><a class="card-l" href="/learn/robinhood-chain-guide/"><b>Robinhood Chain Guide: Memecoins and Stock Tokens</b></a><a class="card-l" href="/learn/robinhood-memecoin-rug-pull-checklist/"><b>Robinhood Chain Rug Pull Checklist: 10 Checks</b></a><a class="card-l" href="/learn/robinhood-chain-memecoins-complete-guide/"><b>Robinhood Chain Memecoins: The Complete Guide</b></a><a class="card-l" href="/learn/add-robinhood-chain-to-metamask/"><b>Add Robinhood Chain to MetaMask (Chain ID 4663)</b></a><a class="card-l" href="/learn/how-to-bridge-to-robinhood-chain/"><b>How to Bridge to Robinhood Chain: All Routes</b></a><a class="card-l" href="/learn/how-to-buy-robinhood-chain-memecoins/"><b>How to Buy Robinhood Chain Memecoins, Step by Step</b></a></div></div>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="fcol brandcol"><a class="brand" href="/"><img src="/assets/mark.svg" alt="" width="24" height="24"><span>Ely<b>Screener</b></span></a><p>Elysium’s live screener. Public on-chain data, read live from the chain. We never hold funds.</p></div>
+    <div class="fcol"><h4>Product</h4><a href="/">Launchpads</a><a href="/#coins">All coins</a><a href="/learn/elysium-launchpads-compared/">Launchpads compared</a><a href="/learn/how-to-buy-coins-on-elysium/">How to buy</a></div>
+    <div class="fcol"><h4>Learn</h4><a href="/learn/">All articles</a><a href="/learn/what-is-elysium/">What is Elysium?</a><a href="/learn/add-elysium-to-metamask/">Add Elysium to MetaMask</a><a href="/learn/bot-clusters-explained/">Bot clusters explained</a></div>
+    <div class="fcol"><h4>Company</h4><a href="/terms/">Terms of use</a><a href="/privacy/">Privacy</a><a href="/disclaimer/">Disclaimer</a><a href="https://x.com/elyscreener" target="_blank" rel="noopener">X / Twitter</a></div>
+  </div>
+  <div class="foot-b"><span>© 2026 ElyScreener · The independent Elysium screener.</span><span>Nothing here is financial advice.</span></div>
+</footer>
+</body>
+</html>
