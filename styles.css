@@ -1452,3 +1452,6 @@ html.whopen{overflow:hidden}
   /* the Promote pill shrinks to its rocket so the picker and Connect both fit */
   .bar-promo{font-size:0!important;gap:0!important;width:34px;height:34px;padding:0!important;justify-content:center}
 }
+
+.stk{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:4px;margin-left:5px;color:#2f6df6;background:rgba(47,109,246,.14);vertical-align:middle;white-space:nowrap}
+.stk.bad{color:#e5484d;background:rgba(229,72,77,.14)}

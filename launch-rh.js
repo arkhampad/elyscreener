@@ -1,4 +1,4 @@
-// Launch a coin on Robinhood Chain through sasa's factory. Paid in USDC: the coin, its Uniswap pool and the creator's first buy happen in one transaction.
+// Launch a coin on Robinhood Chain through sasa's factory. Paid in USDG: the coin, its Uniswap pool and the creator's first buy happen in one transaction.
 import { encodeFunctionData, parseAbi, parseUnits, formatUnits, getAddress } from "/viem.js";
 
 const ABI = parseAbi([
@@ -85,8 +85,8 @@ function build() {
 function sync() {
   const usd = S.usd;
   $("lc-chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) === usd && !$("lc-cust").value));
-  $("lc-buy").textContent = usd >= MIN_USD ? `$${usd} in USDC goes into the first buy. The coins are yours.` : `The first buy must be at least $${MIN_USD}.`;
-  $("lc-sum").innerHTML = `<span>First buy <b>$${usd >= MIN_USD ? usd : "—"}</b></span>${FEE_USD ? `<span>Network fee <b>$${FEE_USD}</b></span>` : ""}<span class="lc-tot">Total <b>$${((usd >= MIN_USD ? usd : 0) + FEE_USD).toFixed(2).replace(/\.00$/, "")}</b><small>USDC${S._need ? "" : ""}</small></span>`;
+  $("lc-buy").textContent = usd >= MIN_USD ? `$${usd} in USDG goes into the first buy. The coins are yours.` : `The first buy must be at least $${MIN_USD}.`;
+  $("lc-sum").innerHTML = `<span>First buy <b>$${usd >= MIN_USD ? usd : "—"}</b></span>${FEE_USD ? `<span>Network fee <b>$${FEE_USD}</b></span>` : ""}<span class="lc-tot">Total <b>$${((usd >= MIN_USD ? usd : 0) + FEE_USD).toFixed(2).replace(/\.00$/, "")}</b><small>USDG${S._need ? "" : ""}</small></span>`;
   const go = $("lc-go"); go.disabled = !!busy; go.textContent = busy || (!OPEN ? "Opening soon" : !H.account() ? "Connect wallet" : "Launch coin");
 }
 
@@ -149,8 +149,8 @@ async function go() {
     const first = parseUnits(String(S.usd), CFG.dollar.decimals), need = first + parseUnits(String(FEE_USD), CFG.dollar.decimals);
     const usdc = getAddress(CFG.dollar.token), me = H.account();
     const [bal, allow] = await Promise.all([H.pub.readContract({ address: usdc, abi: ERC20, functionName: "balanceOf", args: [me] }), H.pub.readContract({ address: usdc, abi: ERC20, functionName: "allowance", args: [me, FAC] })]);
-    if (bal < need) { busy = ""; sync(); return msg(`Not enough USDC on ${CFG.name}: you need $${Number(formatUnits(need, CFG.dollar.decimals)).toFixed(2)}. Lower the first buy or add USDC.`); }
-    if (allow < need) { busy = "Approve USDC in your wallet…"; sync(); const ah = await sendTx({ to: usdc, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [FAC, (1n << 256n) - 1n] }) }); busy = "Approving…"; sync(); await H.pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); }
+    if (bal < need) { busy = ""; sync(); return msg(`Not enough USDG on ${CFG.name}: you need $${Number(formatUnits(need, CFG.dollar.decimals)).toFixed(2)}. Lower the first buy or add USDG.`); }
+    if (allow < need) { busy = "Approve USDG in your wallet…"; sync(); const ah = await sendTx({ to: usdc, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [FAC, (1n << 256n) - 1n] }) }); busy = "Approving…"; sync(); await H.pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); }
     busy = "Confirm the launch in your wallet…"; sync();
     const l = { name, symbol: sym, logo: S.img, description: desc, launchKey: rnd32(), eids: [CFG.eid], feeMode: 0, firstBuy: first, minCoinsOut: 0n };
     const hash = await sendTx({ to: FAC, data: encodeFunctionData({ abi: ABI, functionName: "launch", args: [l] }) });

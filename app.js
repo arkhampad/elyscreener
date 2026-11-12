@@ -34,8 +34,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const imgUrl = (u) => (!u ? "" : u.startsWith("ipfs://") ? `https://ipfs.io/ipfs/${u.slice(7)}` : u);
 const avatar = (t, cls = "av") => { const u = imgUrl(t.image); const ini = esc((t.symbol || "?").slice(0, 2).toUpperCase()); return `<span class="${cls}" style="background:${hue(t.symbol)}">${u ? `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">` : ""}${u ? "" : ini}</span>`; };
 const hue = (s) => { let h = 0; for (const c of String(s || "")) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 70% 70%)`; };
+/* Robinhood stock tokens: shown as their own "Stocks" group. A token counts only if its contract code matches the real stock token's (see verifyStocks) */
+const STOCK = new Set(); const STOCKSYM = new Set(["TSLA", "AAPL", "NVDA", "AMZN", "MSFT", "GOOGL", "META", "MSTR", "SPY", "QCOM", "COIN", "SPCX", "QQQ"]);
+try { const c = JSON.parse(localStorage.getItem("es-stk") || "{}"); for (const a of c.ok || []) STOCK.add(a); for (const s of c.sym || []) STOCKSYM.add(s); } catch {}
+const isStock = (t) => STOCK.has(String(t?.address || "").toLowerCase());
+const stkB = (t) => (isStock(t) ? `<i class="stk" title="Official Robinhood stock token">Official</i>` : C.stockRef && STOCKSYM.has(String(t?.symbol || "").toUpperCase()) ? `<i class="stk bad" title="Same ticker as a Robinhood stock token, but not the real one">Not the stock token</i>` : "");
 const padInfo = (name) => C.pads[name] || { color: hue(name), site: "" };
-const padName = (t) => t.launchpad || "Other";
+const padName = (t) => (isStock(t) ? "Stocks" : t.launchpad || "Other");
 const toast = (html, ms = 6000) => { const el = $("toast"); el.innerHTML = html; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), ms); };
 
 /* ---------- theme + menu ---------- */
@@ -111,6 +116,25 @@ async function loadTokens() {
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
   for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
   mergePending();
+  verifyStocks(all).then((ch) => { if (ch && $("home") && !$("home").hidden) renderHome(); }).catch(() => {});
+}
+/* every real Robinhood stock token runs the same contract code as the reference token, a copy with the same name and ticker does not: told apart on-chain, checked once per token and remembered */
+async function verifyStocks(all) {
+  if (!C.stockRef) return false;
+  let c = {}; try { c = JSON.parse(localStorage.getItem("es-stk") || "{}"); } catch {}
+  const ok = new Set(c.ok || []), no = new Set(c.no || []);
+  const todo = all.filter((t) => /robinhood token$/i.test(t.name || "")).map((t) => t.address.toLowerCase()).filter((a) => !ok.has(a) && !no.has(a)).slice(0, 250);
+  if (!todo.length) return false;
+  const code = async (list) => { const r = await fetch(C.rpcs[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(list.map((a, i) => ({ jsonrpc: "2.0", id: i, method: "eth_getCode", params: [a, "latest"] }))) }); const j = await r.json(); if (!Array.isArray(j)) throw new Error("rpc"); const o = []; for (const x of j) o[x.id] = x.result || null; return o; };
+  let changed = false;
+  for (let i = 0; i < todo.length; i += 40) {
+    const chunk = todo.slice(i, i + 40);
+    let res; try { res = await code([C.stockRef, ...chunk]); } catch { break; }
+    const ref = res[0]; if (!ref || ref === "0x") break;
+    chunk.forEach((a, k) => { const v = res[k + 1]; if (v == null) return; if (v === ref) { ok.add(a); STOCK.add(a); changed = true; const t = byAddr.get(a); if (t?.symbol) STOCKSYM.add(String(t.symbol).toUpperCase()); } else no.add(a); });
+  }
+  try { localStorage.setItem("es-stk", JSON.stringify({ ok: [...ok], no: [...no], sym: [...STOCKSYM] })); } catch {}
+  return changed;
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
 const CK = "es_cache_v1";
@@ -179,7 +203,7 @@ function pads() {
 let homeTab = "trend", homePad = "All", hShown = 40;
 const chgPill = (ch) => (ch == null ? `<span class="pill z">—</span>` : `<span class="pill${ch < 0 ? " dn" : ""}">${ch >= 0 ? "+" : "−"}${Math.abs(ch) >= 1000 ? Math.round(Math.abs(ch)).toLocaleString("en-US") : Math.abs(ch).toFixed(1)}%</span>`);
 const mtag = (t) => { if (typeof hSort === "undefined" || !hSort.k) return ""; if (hSort.k === "holders") { const d = hmove(t); return `<em class="mt">👥 ${num(t.holders)}${d ? ` <u class="${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</u>` : ""}</em>`; } if (hSort.k === "vol") return `<em class="mt">Vol ${usd(volUsd(t))}</em>`; return ""; };
-const hrow = (t, i) => `<div class="hrow" style="--pc:${padInfo(padName(t)).color}" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}<i class="pt">${esc(padName(t))}</i>${mtag(t)}${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
+const hrow = (t, i) => `<div class="hrow" style="--pc:${padInfo(padName(t)).color}" data-coin="${t.address}" role="button" tabindex="0"><span class="rk">${i + 1}</span><span class="cn">${avatar(t)}<span class="nm"><span class="t"><b>${esc(t.symbol)}</b>${vfB(t)}${stkB(t)}<i class="pt">${esc(padName(t))}</i>${mtag(t)}${boostB(t)}${bbB(t)}${isNew(t) ? `<em class="nw">NEW</em>` : ""}</span><span class="s">${safeChip(t)}${favBtn(t)}${bellBtn(t)}<span class="sx"> ${num(t.holders)} holders</span><span class="sv"> · ${usd(volUsd(t))} vol</span></span></span></span><span class="c-mc"><b>${usd(mcUsd(t))}</b><small>${price((t.price_hype || 0) * hypeUsd)}</small></span><span class="c-ch">${pct(t.change24)}</span><span class="c-v">${usd(volUsd(t))}</span><span class="c-h">${num(t.holders)}</span><span class="c-t">${t.top10_pct != null && t.top10_pct <= 100 ? t.top10_pct.toFixed(0) + "%" : "—"}</span><span class="c-px">${price((t.price_hype || 0) * hypeUsd)}</span>${chgPill(t.change24)}${qbHTML(t)}</div>`;
 function homeBase() { return tokens.filter((t) => (homePad === "All" || padName(t) === homePad) && (sfOk(t) || pinned(t))); }
 /* sort the home list by MC / 24h / Volume / Holders: tap once = high to low, again = low to high, again = off. ElyAI stays pinned first. */
 let hSort = { k: null, dir: -1 };
@@ -470,7 +494,7 @@ async function renderCoin() {
   const t = cur; if (!t) return; liveFrom = 0n;
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
-  $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
+  $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)}${stkB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
   $("c-price").textContent = usd(mcUsd(t)); $("c-chg").innerHTML = pct(t.change24) + ` <span style="color:var(--dim)">Price · ${price((t.price_hype || 0) * hypeUsd)}</span>`;
   $("s-mc").textContent = usd(mcUsd(t)); $("s-vol").textContent = usd(volUsd(t)); $("s-tx").textContent = num((t.buys24 || 0) + (t.sells24 || 0));
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
@@ -487,7 +511,7 @@ async function renderCoin() {
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
-  $("note").textContent = !routerOf(t) && t.venue !== "curve" ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${paySym(t)} on ${C.name}. ${isDol(t) ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue === "curve" ? "This coin is still on its Pons bonding curve. Trading it here is coming soon." : t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
+  $("note").textContent = isStock(t) ? "Stock tokens are view-only for now: follow the price, chart and holders here. Trading is coming soon." : !routerOf(t) && t.venue !== "curve" ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${paySym(t)} on ${C.name}. ${isDol(t) ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue === "curve" ? "This coin is still on its Pons bonding curve. Trading it here is coming soon." : t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
   bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
@@ -936,7 +960,7 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 let okQ = null, okQn = -1;
 const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; return !(C.tokenQuotes || []).some((q) => String(q).toLowerCase() === w); };
 function poolArg(t) { if (isDol(t)) { const sa = sasaOf(t.hooks); return /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "curve") return C.curveRouter && /^0x[0-9a-f]{40}$/i.test(t.pool || "") && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { curve: getAddress(t.pool), token: getAddress(t.address) } : null; if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
-function canTrade(t) { return !!routerOf(t) && !!poolArg(t); }
+function canTrade(t) { return !isStock(t) && !!routerOf(t) && !!poolArg(t); }
 
 let account = null;
 const providers = []; addEventListener("eip6963:announceProvider", (e) => { if (!providers.some((p) => p.info.uuid === e.detail.info.uuid)) providers.push(e.detail); }); dispatchEvent(new Event("eip6963:requestProvider"));
@@ -1205,7 +1229,7 @@ function route() {
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
-  else if (view === "launch") import(DOL0 ? "/launch-rh.js?v=1" : "/launch.js?v=5").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
+  else if (view === "launch") import(DOL0 ? "/launch-rh.js?v=2" : "/launch.js?v=5").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
   else if (view === "auto") import("/auto.js?v=8").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, ensureChain, send, toast, vault: C.autoVault, fromBlock: C.autoBlock, router: C.router, token: (a) => byAddr.get(String(a).toLowerCase()), poolArg, hookBad: hookGated })).catch(() => toast("Auto Trade could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
@@ -1871,7 +1895,7 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     if (q.has("chain") && saved) { q.delete("chain"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     const wrap = document.createElement("div"); wrap.className = "csel";
     const item = (id) => `<a class="csel-i${id === CHAIN_ID ? " on" : ""}" href="/?chain=${id}" data-chain="${id}"><i style="background:${CHAINS[id].color || "#888"}"></i>${esc(CHAINS[id].name)}</a>`;
-    wrap.innerHTML = `<button type="button" class="csel-b" id="chainbtn" aria-haspopup="true" aria-expanded="false"><i style="background:${C.color || "#888"}"></i><span>${esc(C.short || C.name)}</span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="csel-m" hidden>${ids.map(item).join("")}<div style="padding:4px 12px 6px;font-size:10px;opacity:.5">v123</div></div>`;
+    wrap.innerHTML = `<button type="button" class="csel-b" id="chainbtn" aria-haspopup="true" aria-expanded="false"><i style="background:${C.color || "#888"}"></i><span>${esc(C.short || C.name)}</span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="csel-m" hidden>${ids.map(item).join("")}<div style="padding:4px 12px 6px;font-size:10px;opacity:.5">v124</div></div>`;
     bar.insertBefore(wrap, conn);
     const btn = wrap.querySelector(".csel-b"), menu = wrap.querySelector(".csel-m");
     const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
