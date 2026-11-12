@@ -11,13 +11,13 @@ const MIN_USD = 2;
 const WHYPE = "0x0bd7d308f8e1639fab988df18a8011f41eacad73"; // WETH on Robinhood Chain
 const LAUNCHER = "0xbfDf97855cAe452339811a74789Bd167238C7a4a"; // ElyScreener ETH launcher, Robinhood Chain (4663)
 const CHAIN_NAME = "Robinhood Chain";
-const CHIPS = [2, 5, 10, 25];
+const CHIPS = [0.001, 0.002, 0.005, 0.01]; // first buy, in ETH
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let H = null, launcher = "", built = false, busy = "";
-const S = { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", usd: 5, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} };
+const S = { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", eth: 0.002, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} };
 
 /* ---------- picture: small square, kept under ~7 KB because it is stored on-chain inside the coin ---------- */
 function shrink(src, size = 128) {
@@ -86,7 +86,7 @@ const hypeFor = (usd) => (nativeUsd() > 0 ? usd / nativeUsd() : 0);
 function build() {
   const host = $("launch");
   host.innerHTML = `<div class="lc">
-  <header class="lc-h"><div class="lc-on" id="lc-on">You are launching your coin on <b>${CHAIN_NAME}</b></div><h1>Launch a coin</h1><p>One tap. Your coin and its pool go live on ${CHAIN_NAME} together.</p></header>
+  <header class="lc-h"><h1 id="lc-on">Launching your coin on <b>${CHAIN_NAME}</b></h1><p>One tap. Your coin and its pool go live on ${CHAIN_NAME} together.</p></header>
   <section class="lc-card">
     <div class="lc-top">
       <label class="lc-img" id="lc-pic" title="Add a picture"><input id="lc-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><span class="lc-ph"><b>+</b><small>Picture</small></span></label>
@@ -105,7 +105,7 @@ function build() {
   </section>
   <section class="lc-card">
     <h2>Your first buy</h2>
-    <div class="lc-chips" id="lc-chips">${CHIPS.map((v) => `<button type="button" data-v="${v}">$${v}${v === MIN_USD ? "<small>min</small>" : ""}</button>`).join("")}<label class="lc-cust"><span>$</span><input id="lc-cust" inputmode="decimal" placeholder="Other" autocomplete="off"></label></div>
+    <div class="lc-chips" id="lc-chips">${CHIPS.map((v) => `<button type="button" data-v="${v}">${v} ETH</button>`).join("")}<label class="lc-cust"><span>ETH</span><input id="lc-cust" inputmode="decimal" placeholder="Other amount" autocomplete="off"></label></div>
     <p class="lc-hint" id="lc-buy"></p>
   </section>
   <div class="lc-bar"><div class="lc-sum" id="lc-sum"></div><button type="button" class="lc-go" id="lc-go">Launch</button><p class="lc-msg" id="lc-msg" role="status"></p></div>
@@ -126,12 +126,14 @@ function drawPromo() {
     <p class="lc-hint" id="lc-bmsg">Clicking the banner opens your coin page.</p></div>`;
 }
 
+const usdOf = (eth) => eth * nativeUsd();
+const fmtEth = (n) => (n >= 1 ? n.toFixed(3) : String(Number(n.toPrecision(3))));
+const minEth = () => (nativeUsd() ? Math.ceil((MIN_USD / nativeUsd()) * 1000) / 1000 : 0.001);
 function sync() {
-  const usd = S.usd, h = hypeFor(usd), pu = promoUsd();
-  $("lc-chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) === usd && !$("lc-cust").value));
-  $("lc-buy").textContent = usd >= MIN_USD ? (h ? `$${usd} ≈ ${h < 10 ? h.toFixed(3) : h.toFixed(1)} ETH goes into the first buy. The coins are yours.` : `Minimum $${MIN_USD}.`) : `The first buy must be at least $${MIN_USD}.`;
-  const nPay = chosen().filter((id) => !S.paid[id]).length;
-  $("lc-sum").innerHTML = `<span>First buy <b>$${usd >= MIN_USD ? usd : "—"}</b></span>${pu ? `<span>Promotion <b>$${pu}</b></span>` : ""}<span class="lc-tot">Total <b>$${(usd >= MIN_USD ? usd : 0) + pu}</b><small>${nPay + 1} wallet confirmation${nPay ? "s" : ""}</small></span>`;
+  const eth = S.eth, ok = eth > 0 && usdOf(eth) >= MIN_USD;
+  $("lc-chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) === eth && !$("lc-cust").value));
+  $("lc-buy").textContent = ok ? `${fmtEth(eth)} ETH goes into the first buy. The coins are yours.` : `The first buy must be at least ${fmtEth(minEth())} ETH.`;
+  $("lc-sum").innerHTML = `<span>First buy <b>${eth > 0 ? fmtEth(eth) + " ETH" : "—"}</b></span><span class="lc-tot">Total <b>${ok ? fmtEth(eth) + " ETH" : "—"}</b><small>1 wallet confirmation + network fee</small></span>`;
   const go = $("lc-go"); go.disabled = !!busy; go.textContent = busy || (!launcher ? "Opening soon" : !H.account() ? "Connect wallet" : "Launch coin");
 }
 
@@ -143,8 +145,8 @@ function wire() {
   $("lc-sym").oninput = (e) => { e.target.value = e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase(); S.sym = e.target.value; };
   $("lc-desc").oninput = () => (S.desc = v("lc-desc"));
   $("lc-web").oninput = () => (S.web = v("lc-web")); $("lc-x").oninput = () => (S.x = v("lc-x")); $("lc-tg").oninput = () => (S.tg = v("lc-tg"));
-  $("lc-chips").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("lc-cust").value = ""; S.usd = Number(b.dataset.v); sync(); };
-  $("lc-cust").oninput = (e) => { const n = Number(String(e.target.value).replace(",", ".")); S.usd = isFinite(n) ? n : 0; sync(); };
+  $("lc-chips").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $("lc-cust").value = ""; S.eth = Number(b.dataset.v); sync(); };
+  $("lc-cust").oninput = (e) => { const n = Number(String(e.target.value).replace(",", ".")); S.eth = isFinite(n) && n > 0 ? n : 0; sync(); };
   $("lc-file").onchange = async (e) => {
     const f = e.target.files?.[0]; if (!f) return; if (!/^image\/(png|jpe?g|webp)$/.test(f.type)) return msg("Use a PNG, JPG or WebP picture.");
     if (f.size > 10e6) return msg("That picture is over 10 MB.");
@@ -203,7 +205,8 @@ async function go() {
   if (!H.account()) { try { await H.connect(); } catch {} sync(); return; }
   const name = S.name.trim(), sym = S.sym.trim().toUpperCase(), desc = S.desc.trim();
   if (!name) return msg("Give your coin a name."); if (sym.length < 2) return msg("Add a ticker (2 to 10 letters or numbers)."); if (!desc) return msg("Add a short description."); if (!S.img) return msg("Add a picture, or tap Create with AI.");
-  if (!(S.usd >= MIN_USD)) return msg(`The first buy must be at least $${MIN_USD}.`);
+  if (!nativeUsd()) return msg("Loading the ETH price. Try again in a moment.");
+  if (!(usdOf(S.eth) >= MIN_USD)) return msg(`The first buy must be at least ${fmtEth(minEth())} ETH.`);
   for (const [k, l] of [["web", "website"], ["x", "X"], ["tg", "Telegram"]]) if (S[k] && !/^https:\/\//i.test(S[k])) return msg(`The ${l} link must start with https://`);
   if (S.banner && !/^https:\/\//i.test(S.bimg)) return msg("Upload your banner picture or switch the banner off.");
   if (!nativeUsd()) return msg("Loading the ETH price. Try again in a moment.");
@@ -211,7 +214,7 @@ async function go() {
   try {
     await H.ensureChain();
     const fee = await H.pub.readContract({ address: launcher, abi: ABI, functionName: "launchFee" }).catch(() => 0n);
-    const buyWei = BigInt(Math.ceil(hypeFor(S.usd) * 1e6)) * 10n ** 12n;
+    const buyWei = BigInt(Math.round(S.eth * 1e9)) * 10n ** 9n;
     const bal = await H.pub.getBalance({ address: H.account() });
     const toPay = chosen().filter((id) => !S.paid[id]);
     const promoWei = toPay.reduce((a, id) => a + BigInt(Math.ceil((price(id) / H.hypeUsd()) * 1.01 * 1e6)) * 10n ** 12n, 0n);
@@ -233,7 +236,7 @@ async function go() {
     const smc = await H.pub.readContract({ address: launcher, abi: ABI, functionName: "startMc" }).catch(() => 0n);
     const ev = { coin: coinAddr, pool: poolAddr };
     H.addToken({ address: ev.coin.toLowerCase(), name, symbol: sym, decimals: 18, supply: (10n ** 27n).toString(), image: S.img, uri, launchpad: "ElyScreener", venue: "v3", whype: WHYPE, token_is0: ev.coin.toLowerCase() < WHYPE, pool: ev.pool.toLowerCase(), creator: H.account().toLowerCase(), created_at: new Date().toISOString(), startMc: Number(smc) / 1e18 });
-    busy = ""; sync(); H.haptic?.(true); celebrate(); const keep = { ...S, paid: { ...S.paid } }; Object.assign(S, { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", usd: 5, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} }); await finish(ev.coin, name, sym, keep);
+    busy = ""; sync(); H.haptic?.(true); celebrate(); const keep = { ...S, paid: { ...S.paid } }; Object.assign(S, { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", eth: 0.002, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} }); await finish(ev.coin, name, sym, keep);
   } catch (e) {
     busy = ""; sync(); const m = String(e?.message || "");
     if (/reject|denied|cancel|4001/i.test(m)) return msg("Cancelled. Nothing was sent.");
