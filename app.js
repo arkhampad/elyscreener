@@ -1781,7 +1781,8 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
 (() => {
   try {
     const bar = document.querySelector(".bar-in"), conn = $("connect"); const ids = Object.keys(CHAINS); if (!bar || !conn || ids.length < 2) return;
-    const q = new URLSearchParams(location.search); if (q.has("chain")) { q.delete("chain"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
+    const q = new URLSearchParams(location.search); let saved = false; try { saved = localStorage.getItem("es-chain") === CHAIN_ID; } catch {}
+    if (q.has("chain") && saved) { q.delete("chain"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     const wrap = document.createElement("div"); wrap.className = "csel";
     const item = (id) => `<button type="button" class="csel-i${id === CHAIN_ID ? " on" : ""}" data-chain="${id}"><i style="background:${CHAINS[id].color || "#888"}"></i>${esc(CHAINS[id].name)}</button>`;
     wrap.innerHTML = `<button type="button" class="csel-b" id="chainbtn" aria-haspopup="true" aria-expanded="false"><i style="background:${C.color || "#888"}"></i><span>${esc(C.short || C.name)}</span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="csel-m" hidden>${ids.map(item).join("")}</div>`;
@@ -1790,7 +1791,7 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
     btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", close);
-    menu.addEventListener("click", (e) => { const b = e.target.closest("[data-chain]"); if (!b) return; const id = b.dataset.chain; if (id !== CHAIN_ID) { try { localStorage.setItem("es-chain", id); } catch {} location.reload(); } else close(); });
+    menu.addEventListener("click", (e) => { const b = e.target.closest("[data-chain]"); if (!b) return; const id = b.dataset.chain; if (id !== CHAIN_ID) { try { localStorage.setItem("es-chain", id); } catch {} const u = new URL(location.href); u.searchParams.set("chain", id); location.replace(u.toString()); } else close(); });
     // the words that name the chain
     const h = document.querySelector(".htop h1"); if (h && h.firstChild && h.firstChild.nodeType === 3) h.firstChild.textContent = `${C.short || C.name} coins `;
     const hl = $("hype") && $("hype").previousSibling; if (hl && hl.nodeType === 3) hl.textContent = `${SYM} `;
