@@ -154,8 +154,12 @@ function loadCache() {
 }
 const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
 /* Trending: real interest only. A coin needs a real market cap, real holders and a volume that makes sense for its size (a few-thousand-dollar coin with half a million in volume is wash trading). Ranked by volume, with the volume capped at 20x market cap and nudged by how many holders it has. Boosted coins keep their paid spot. */
-const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= 10000 && (EXT(t) || (t.holders || 0) >= 100) && v <= 50 * mc; };
-const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (EXT(t) ? 1 : 0.5 + Math.min(t.holders || 0, 1000) / 2000); };
+/* coins from other DEXs on Base / BNB / Robinhood were not launched here, so their holders are not scanned (holders = 0): that means "unknown", not "nobody holds it" */
+const UNS = (t) => PFX !== "ely_" && !((t.holders || 0) > 0);
+const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= (PFX === "ely_" ? 10000 : 3000) && (EXT(t) || UNS(t) || (t.holders || 0) >= 100) && v <= 50 * mc; };
+/* Trending list: the real-interest rules first; on the other chains, when that leaves fewer than 10 coins, the busiest remaining coins fill it up so the first screen is never empty */
+const trendList = (arr) => { let a = arr.filter((t) => !junk(t) && trendOk(t)).sort((x, y) => boostRank(y) - boostRank(x) || trendScore(y) - trendScore(x)); if (PFX !== "ely_" && a.length < 10) { const have = new Set(a.map((t) => t.address)); a = a.concat(arr.filter((t) => !have.has(t.address) && !junk(t) && volUsd(t) > 0 && (mcUsd(t) || 0) >= 1000 && volUsd(t) <= 50 * (mcUsd(t) || 1)).sort((x, y) => cvol(y) - cvol(x))).slice(0, Math.max(10, a.length)); } return a; };
+const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (EXT(t) || UNS(t) ? 1 : 0.5 + Math.min(t.holders || 0, 1000) / 2000); };
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
 /* volume that counts toward launchpad and site totals: capped at 20x the coin's market cap, and ignored for coins under $1K. One bot-pumped coin can otherwise show billions and flatten every other pad. */
 const cvol = (t) => { const mc = mcUsd(t) || 0; return mc >= 1000 ? Math.min(volUsd(t), 20 * mc) : 0; };
@@ -164,7 +168,7 @@ const isNew = (t) => t.created_at && Date.now() - Date.parse(t.created_at) < 864
 function safety(t, x = {}) {
   let sc = 100; const why = [];
   const top = t.top10_pct; if (top != null) { if (top > 60) { sc -= 30; why.push(`top 10 hold ${top.toFixed(0)}%`); } else if (top > 40) { sc -= 15; why.push(`top 10 hold ${top.toFixed(0)}%`); } }
-  const h = t.holders || 0; if (EXT(t)) {} else if (h < 15) { sc -= 20; why.push(`${h} holders`); } else if (h < 50) { sc -= 8; }
+  const h = t.holders || 0; if (EXT(t) || UNS(t)) {} else if (h < 15) { sc -= 20; why.push(`${h} holders`); } else if (h < 50) { sc -= 8; }
   const b = t.buys24 || 0, sl = t.sells24 || 0; if (sl > 20 && sl > b * 2) { sc -= 12; why.push("heavy selling"); }
   if (t.change24 != null && t.change24 < -70) { sc -= 10; why.push("down 70%+"); }
   if (t.venue === "cl") { sc -= 5; }
@@ -228,7 +232,7 @@ function homeList() {
   const base = homeBase(); let out = "";
   const list = (arr) => { arr = srt(arr); const a = arr.slice(0, hShown); $("hmore").hidden = arr.length <= hShown; return a.map(hrow).join("") || `<div class="empty">${homePad !== "All" ? `No coins to show for ${esc(homePad)} yet.` : "Nothing here yet."}</div>`; };
   if (homeTab === "fav") { const f = [...base].filter((t) => FAV.has(t.address.toLowerCase())).sort((a, b) => volUsd(b) - volUsd(a)); out = f.length ? list(f) : `<div class="empty">No favorites yet. Tap the ☆ next to any coin and it shows up here, on this phone.</div>`; if (!f.length) $("hmore").hidden = true; }
-  else if (homeTab === "trend") out = list([...base].filter((t) => !junk(t) && trendOk(t)).sort((a, b) => boostRank(b) - boostRank(a) || trendScore(b) - trendScore(a)));
+  else if (homeTab === "trend") out = list(trendList([...base]));
   else if (homeTab === "fresh") out = list([...base].filter((t) => t.created_at).sort(sorters.new));
   else if (homeTab === "gainers") out = list([...base].filter((t) => volUsd(t) > 50 && !junk(t)).sort(sorters.gain));
   else if (homeTab === "losers") out = list([...base].filter((t) => volUsd(t) > 50 && t.change24 != null && !junk(t)).sort((a, b) => a.change24 - b.change24));
@@ -242,7 +246,7 @@ function homeList() {
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
 function renderBoards() {
   const base = homeBase().filter((t) => !junk(t));
-  const top = [...base].filter(trendOk).sort((a, b) => pinned(b) - pinned(a) || trendScore(b) - trendScore(a)).slice(0, 5);
+  const top = (PFX === "ely_" ? [...base].filter(trendOk).sort((a, b) => pinned(b) - pinned(a) || trendScore(b) - trendScore(a)) : trendList([...base])).slice(0, 5);
   const agg = new Map(); for (const w of smartBuys) { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t || !base.includes(t)) continue; const g = agg.get(t) || { t, ws: new Set(), h: 0 }; g.ws.add(w.trader); g.h += w.hype || 0; agg.set(t, g); }
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
   const hot = [...base].filter(isNew).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
@@ -1595,7 +1599,7 @@ function copycats(list) {
   for (const g of by.values()) { if (g.length < 2) continue; const old = g.filter((t) => Date.now() - Date.parse(t.created_at) > 3 * 86400e3 && (mcUsd(t) || 0) > 0); if (!old.length) continue; const ref = Math.max(...old.map((t) => mcUsd(t) || 0)); for (const t of g) if (Date.now() - Date.parse(t.created_at) < 2 * 86400e3 && (mcUsd(t) || 0) > ref * 10 && !pinned(t)) out.add(t.address.toLowerCase()); }
   return out;
 }
-const junk = (t) => !pinned(t) && !EXT(t) && (t.holders || 0) < 10 && mcUsd(t) > 100000; /* under 10 holders but a six-figure market cap: a made-up price */
+const junk = (t) => !pinned(t) && !EXT(t) && !UNS(t) && (t.holders || 0) < 10 && mcUsd(t) > 100000; /* under 10 holders but a six-figure market cap: a made-up price */
 const noPromo = (t) => /^elyai$/i.test(t.symbol || "") || (t.address || "").toLowerCase() === ARK_ADDR; /* ElyAI: no tick, no boost, ranks by its own volume */
 const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t)) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => !noPromo(t) && (BOOST.has(t.address.toLowerCase()) || pinned(t));
