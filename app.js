@@ -125,9 +125,12 @@ async function loadTokens() {
 }
 
 /* ---------- Market coins: the busiest coins on this chain from any DEX or launchpad (Uniswap, Aerodrome, PancakeSwap, Pons, ...), read straight from GeckoTerminal in the browser (every visitor uses their own request limit) ---------- */
-{ const st = document.createElement("style"); st.textContent = "body.mkc #c-grade,body.mkc .st>div:nth-child(n+4),body.mkc #ctabs,body.mkc .cview,body.mkc #swap .sg2,body.mkc #swap .pay,body.mkc #quick,body.mkc #swap .get,body.mkc #note,body.mkc #cbar .s{display:none!important}body.mkc #live{display:none}"; document.head.appendChild(st); }
+{ const st = document.createElement("style"); st.textContent = "body.mkc #c-grade,body.mkc .st>div:nth-child(n+4),body.mkc #ctabs,body.mkc .cview,body.mkc:not(.agg) #swap .sg2,body.mkc:not(.agg) #swap .pay,body.mkc:not(.agg) #quick,body.mkc:not(.agg) #swap .get,body.mkc:not(.agg) #note,body.mkc #cbar .s{display:none!important}body.mkc #live{display:none}"; document.head.appendChild(st); }
 const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robinhood", "robinhood-mainnet"], arb_: ["arbitrum"], mon_: ["monad"], arc_: ["arc"], hyp_: ["hyperevm"] };
 const GT_DEX = (id) => { const d = String(id || "").toLowerCase(); return /pancake/.test(d) ? "PancakeSwap" : /aerodrome/.test(d) ? "Aerodrome" : /uniswap-v4|uniswap_v4/.test(d) ? "Uniswap v4" : /uniswap/.test(d) ? "Uniswap v3" : /pons/.test(d) ? "Pons" : /four/.test(d) ? "Four.Meme" : d ? d.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Other"; };
+/* market data (GeckoTerminal) comes through our own doorway first, shared and cached for every visitor; if it is not there, straight from the browser */
+const GT_H = { accept: "application/json;version=20230302" };
+async function gtGet(path) { try { const r = await fetch("/api/gt/" + path, { headers: GT_H }); if (r.ok) return r; } catch {} return fetch("https://api.geckoterminal.com/api/v2/" + path, { headers: GT_H }); }
 const MK_NATQ = { arb_: /^W?ETH$/i, mon_: /^W?MON$/i, arc_: /^USDC$/i, hyp_: /^W?HYPE$/i }; /* the chain coin as the other side of a pool: its dollar price is read from those pools */
 const MK_SKIP = /^(W?ETH|W?BNB|W?MON|WHYPE|EURC|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
 const num0 = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v)); const mkSupply = (mc, px) => (mc > 0 && px > 0 ? (BigInt(Math.max(1, Math.round(mc / px))) * 10n ** 18n).toString() : null);
@@ -143,7 +146,7 @@ async function loadMarket() {
     for (const net of nets) {
       const rows = new Map(); const nats = []; let ok = false;
       for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= 3; p++) {
-        let j; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) { if (r.status === 404) break; continue; } j = await r.json(); } catch { continue; }
+        let j; try { const r = await gtGet(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`); if (!r.ok) { if (r.status === 404) break; continue; } j = await r.json(); } catch { continue; }
         ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
         for (const d of j.data || []) {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const addr = bt.slice(bt.indexOf("_") + 1).toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(addr)) continue;
@@ -167,7 +170,7 @@ async function loadMarket() {
 const MKO = new Map(); let mkTrAt = 0;
 /* a coin whose chart and trades come from GeckoTerminal: market coins, and coins from other DEXs that we list from our own database (their stored swaps can stop days before today) */
 const gtOn = (t) => !!t && (t.mkt || (PFX !== "ely_" && EXT(t) && t.launchpad !== "ElyScreener" && !!(t.mkNet || mkNet || GT_NETS[PFX]?.[0]) && !!t.pool));
-const mkBase = (t) => `https://api.geckoterminal.com/api/v2/networks/${t.mkNet || mkNet || GT_NETS[PFX][0]}/pools/${t.pool}`;
+const mkBase = (t) => `networks/${t.mkNet || mkNet || GT_NETS[PFX][0]}/pools/${t.pool}`;
 /* carry the last candle forward to now, so a chart with no recent trades still reaches today (like every other coin) */
 /* every coin's chart reaches "now" at the coin's current price, even when its last stored trade is old */
 const fillNow = (cs) => mkFill(cs);
@@ -183,7 +186,7 @@ async function fetchMktOhlcv(t, tfv, tries = 3) {
   try { const sk = "es-mko:" + key; if (!have) { try { const c = JSON.parse(sessionStorage.getItem(sk) || "null"); if (c && Date.now() - c.at < 600e3 && c.l?.length) { for (const r of c.l) slot.push(r); slot.at = c.at; if (cur === t && tfv === tf) drawChart(); } } catch {} }
     const [unit, agg] = mkTfParts(tfv);
     for (let a = 0; a < tries; a++) {
-      try { const r = await fetch(`${mkBase(t)}/ohlcv/${unit}?aggregate=${agg}&limit=200&currency=usd`, { headers: { accept: "application/json;version=20230302" } });
+      try { const r = await gtGet(`${mkBase(t)}/ohlcv/${unit}?aggregate=${agg}&limit=200&currency=usd`);
         if (r.status === 429 || r.status >= 500) { await new Promise((x) => setTimeout(x, 2500 * (a + 1))); continue; }
         if (!r.ok) break; const j = await r.json(); const l = (j?.data?.attributes?.ohlcv_list || []).slice().sort((x, y) => x[0] - y[0]);
         slot.length = 0; for (const x of l) slot.push(x); slot.at = Date.now(); slot.ok = true; try { sessionStorage.setItem(sk, JSON.stringify({ at: slot.at, l })); } catch {} break; } catch { await new Promise((x) => setTimeout(x, 1500)); }
@@ -199,7 +202,7 @@ async function loadMktOhlcv() {
 }
 async function loadMktTrades(t) {
   if (!gtOn(t) || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
-  try { const r = await fetch(`${mkBase(t)}/trades`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) return; const j = await r.json(); if (cur !== t) return; const px = hypeUsd || 1;
+  try { const r = await gtGet(`${mkBase(t)}/trades`); if (!r.ok) return; const j = await r.json(); if (cur !== t) return; const px = hypeUsd || 1;
     trades = (j.data || []).map((d) => { const a = d.attributes || {}, buy = a.kind === "buy", pu = Number(buy ? a.price_to_in_usd : a.price_from_in_usd), vu = Number(a.volume_in_usd) || 0; return { at: a.block_timestamp, side: buy ? "buy" : "sell", trader: a.tx_from_address || "", tx: a.tx_hash, hype: vu / px, amount: 0, price_hype: pu > 0 ? pu / px : 0 }; }).filter((x) => x.at);
     renderTrades(); } catch {}
 }
@@ -586,7 +589,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $(
 /* ---------- coin ---------- */
 let cur = null, tf = 15, trades = [], side = "buy";
 async function renderCoin() {
-  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt);
+  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && !!C.agg);
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)}${stkB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
@@ -606,8 +609,8 @@ async function renderCoin() {
   $("c-links").insertAdjacentHTML("beforeend", `<a class="boostlink" href="#promote=boost:${t.address}">🚀 ${isBoosted(t) ? "Boosted · extend" : "Boost this coin"}</a>${pf ? "" : `<a class="boostlink" href="#promote=profile:${t.address}">✓ Get verified</a>`}`);
   if (!pf) metaLinks(t);
   const tradable = canTrade(t); $("swap").classList.toggle("off", !tradable);
-  $("note").textContent = isStock(t) ? "Stock tokens are view-only for now: follow the price, chart and holders here. Trading is coming soon." : !routerOf(t) && t.venue !== "curve" ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${paySym(t)} on ${C.name}. ${isDol(t) ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue === "curve" ? "This coin is still on its Pons bonding curve. Trading it here is coming soon." : t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
-  bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
+  $("note").textContent = aggOn(t) ? `Best price across every ${C.name} exchange. One transaction; you pay only network gas.` : isStock(t) ? "Stock tokens are view-only for now: follow the price, chart and holders here. Trading is coming soon." : !routerOf(t) && t.venue !== "curve" ? `Trading on ${C.name} is coming soon. You can follow every coin, chart and wallet here already.` : tradable ? `Pay with ${paySym(t)} on ${C.name}. ${isDol(t) ? "You also need a little " + SYM + " for network fees." : "One transaction; you pay only network gas."}` : (t.venue === "curve" ? "This coin is still on its Pons bonding curve. Trading it here is coming soon." : t.venue !== "cl" && t.whype && !quoteOk(t.whype) ? `This coin is paired with another token, not ${SYM}. Trade it on its launchpad.` : "This pool type can't be traded here yet.");
+  bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal(); if (aggOn(t)) aggDecimals(t).then(() => { if (cur === t) { showBal(); updateGo(); } });
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
   if (gtOn(t)) { loadMktTrades(t); loadMktOhlcv(); drawChart(); }
@@ -1094,7 +1097,7 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 let okQ = null, okQn = -1;
 const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; return !(C.tokenQuotes || []).some((q) => String(q).toLowerCase() === w); };
 function poolArg(t) { if (isDol(t)) { const sa = sasaOf(t.hooks); return /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "fourmeme") return C.fourMeme?.manager && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { fm: getAddress(C.fourMeme.manager), token: getAddress(t.address) } : null; if (t.venue === "curve") return C.curveRouter && /^0x[0-9a-f]{40}$/i.test(t.pool || "") && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { curve: getAddress(t.pool), token: getAddress(t.address) } : null; if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
-function canTrade(t) { return !isStock(t) && !!routerOf(t) && !!poolArg(t); }
+function canTrade(t) { if (aggOn(t)) return true; return !isStock(t) && !!routerOf(t) && !!poolArg(t); }
 
 let account = null;
 const providers = []; addEventListener("eip6963:announceProvider", (e) => { if (!providers.some((p) => p.info.uuid === e.detail.info.uuid)) providers.push(e.detail); }); dispatchEvent(new Event("eip6963:requestProvider"));
@@ -1303,6 +1306,7 @@ async function fmSend(t, s, amt, p, go) {
   return send({ to: p.fm, data, value: s === "buy" ? amt : undefined });
 }
 async function quote(t, isBuy, amt) {
+  if (aggOn(t)) return aggQuote(t, isBuy, amt);
   if (t.venue === "fourmeme") return quoteFm(t, isBuy, amt);
   if (t.venue === "curve") return quoteCurve(t, isBuy, amt);
   if (isDol(t)) return quoteDol(t, isBuy, amt);
@@ -1346,10 +1350,11 @@ async function doQuote() {
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
   lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
 }
-function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
-$("go").addEventListener("click", async () => { if (cur?.mkt) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
-async function send(tx) { const gas = await Promise.race([pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n), new Promise((_, rej) => setTimeout(rej, 2500))]).catch(() => 600000n); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
+function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt && !aggOn(cur)) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
+$("go").addEventListener("click", async () => { if (cur?.mkt && !aggOn(cur)) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
+async function send(tx, gasFb = 600000n) { const gas = await Promise.race([pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n), new Promise((_, rej) => setTimeout(rej, 2500))]).catch(() => gasFb); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
 async function trade(t, s, amt) {
+  if (aggOn(t)) return aggTrade(t, s, amt);
   if (t?.mkt) { window.open(mkLink(t), "_blank", "noopener"); return; }
   if (!t || amt <= 0n) return; if (await hookGated(t.hooks)) { toast("Trading is off for this coin: its contract can keep a seller\u2019s payout."); updateGo(); return; } const p = poolArg(t); if (!p) { toast("This pool can't be traded here yet."); return; }
   const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
@@ -1374,6 +1379,45 @@ async function trade(t, s, amt) {
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
     const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? (isDol(t) ? `Not enough ${SYM} for network fees.` : `Not enough ${SYM} for this trade and gas.`) : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+  } finally { go.disabled = false; updateGo(); }
+}
+/* ---------- any coin on a chain without our own router (Arbitrum, Monad, Arc, HyperEVM): the best route across every exchange (KyberSwap's free aggregator), sent from the user's own wallet ---------- */
+const AGG = C.agg || "", AGG_API = "https://aggregator-api.kyberswap.com/", AGG_NAT = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+const aggOn = (t) => !!AGG && !!t?.mkt;
+const AGG_H = { "x-client-id": "elyscreener" };
+let lastRoute = null;
+async function aggJson(url, opt) { let j = null, st = 0; for (let i = 0; i < 3; i++) { try { const r = await fetch(url, opt); st = r.status; j = await r.json().catch(() => null); if (r.status !== 429 && r.status < 500) break; } catch {} await new Promise((x) => setTimeout(x, 500 * (i + 1))); } return { j, st }; }
+async function aggRoute(t, isBuy, amt) {
+  const tin = isBuy ? AGG_NAT : t.address, tout = isBuy ? t.address : AGG_NAT;
+  const { j, st } = await aggJson(`${AGG_API}${AGG}/api/v1/routes?tokenIn=${tin}&tokenOut=${tout}&amountIn=${amt}`, { headers: AGG_H });
+  const d = j?.data; if (!d?.routeSummary) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "No route for this coin and amount right now.");
+  return d;
+}
+async function aggQuote(t, isBuy, amt) { try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch { lastRoute = null; return null; } }
+const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
+async function aggDecimals(t) { if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
+async function aggTrade(t, s, amt) {
+  if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
+  try {
+    await ensureChain(); await aggDecimals(t);
+    const d = await aggRoute(t, s === "buy", amt); const rs = d.routeSummary;
+    const inU = Number(rs.amountInUsd), outU = Number(rs.amountOutUsd); if (inU > 5 && outU < inU * 0.85) throw new Error(`Price impact is too high (${Math.round((1 - outU / inU) * 100)}%). Try a smaller amount.`);
+    const { j: b } = await aggJson(`${AGG_API}${AGG}/api/v1/route/build`, { method: "POST", headers: { ...AGG_H, "content-type": "application/json" }, body: JSON.stringify({ routeSummary: rs, sender: account, recipient: account, slippageTolerance: C.slippageBps || 300, deadline: Math.floor(Date.now() / 1000) + 600, source: "elyscreener" }) });
+    const bd = b?.data; if (!bd?.data || !bd.routerAddress) throw new Error("No route for this coin and amount right now.");
+    const router = getAddress(bd.routerAddress);
+    if (s === "sell") {
+      const allow = await pub.readContract({ address: getAddress(t.address), abi: ERC20, functionName: "allowance", args: [account, router] });
+      if (allow < amt) { go.textContent = "Approve in wallet…"; const ah = await send({ to: getAddress(t.address), data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [router, (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); go.textContent = "Confirm in wallet…"; }
+    }
+    const gasFb = bd.gas ? (BigInt(bd.gas) * 13n) / 10n : 1200000n;
+    const hash = await send({ to: router, data: bd.data, value: s === "buy" ? BigInt(bd.transactionValue || amt) : undefined }, gasFb);
+    go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
+    const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
+    if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
+    toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
+    $("amt").value = ""; $("out").textContent = "—"; refreshBal();
+  } catch (e) {
+    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|too little|return amount/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-cb]"); if (!b) return; setSide(b.dataset.cb); $("swap").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("amt").focus({ preventScroll: true }), 400); });
