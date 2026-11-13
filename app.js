@@ -147,15 +147,16 @@ async function loadMarket() {
         ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
         for (const d of j.data || []) {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const addr = bt.slice(bt.indexOf("_") + 1).toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(addr)) continue;
-          const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim(); if (!sym || MK_SKIP.test(sym)) continue;
+          const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim();
+          { const re = MK_NATQ[PFX], lq = Number(a.reserve_in_usd) || 0; if (re && lq >= 20000) { const qid = d.relationships?.quote_token?.data?.id, qs = String(toks.get(qid)?.symbol || ""), qu = Number(a.quote_token_price_usd), bu = Number(a.base_token_price_usd); if (re.test(qs) && qu > 0) nats.push(qu); else if (re.test(sym) && bu > 0) nats.push(bu); } }
+          if (!sym || MK_SKIP.test(sym)) continue;
           const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 1000) continue;
-          { const qid = d.relationships?.quote_token?.data?.id, qs = String(toks.get(qid)?.symbol || ""), qu = Number(a.quote_token_price_usd); if (qu > 0 && liq >= 20000 && MK_NATQ[PFX] && MK_NATQ[PFX].test(qs)) nats.push(qu); }
           const cur = rows.get(addr); if (cur && (cur.vol_usd > vol || (cur.vol_usd === vol && cur.liq >= liq))) continue;
           const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
           rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: String(a.address || "").toLowerCase(), mkt: true, mkNet: net, liq, pc: { m5: num0(a.price_change_percentage?.m5), h1: num0(a.price_change_percentage?.h1), h6: num0(a.price_change_percentage?.h6) }, supply: mkSupply(mc, Number(a.base_token_price_usd)), vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
         }
       }
-      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mkTry = 0; if (nats.length >= 2) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; if (!hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk2:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} break; }
+      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mkTry = 0; if (nats.length >= 2) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; if (MK_NATQ[PFX] || !hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk2:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} break; }
     }
   } catch {}
   mkBusy = false;
@@ -228,7 +229,7 @@ function saveCache() { try { localStorage.setItem(CK, JSON.stringify({ at: Date.
 function loadCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || "null"); if (!c || Date.now() - c.at > 6 * 3600e3 || !c.tokens?.length) return false;
-    hypeUsd = c.hype || MKNAT || 0; tokens = c.tokens; byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
+    hypeUsd = (MK_NATQ[PFX] && MKNAT) || c.hype || MKNAT || 0; tokens = c.tokens; byAddr = new Map(tokens.map((t) => [t.address.toLowerCase(), t]));
     for (const r of c.safe || []) SAFE.set(r.token, r);
     const he = $("hype"); if (he && hypeUsd) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`;
     return true;
