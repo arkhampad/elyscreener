@@ -224,7 +224,7 @@ async function verifyStocks(all) {
   return changed;
 }
 /* instant first paint: the last list this browser saw is shown at once, then replaced by fresh data */
-const CK = "es_cache_v1";
+const CK = "es_cache_v2_" + PFX;
 function saveCache() { try { localStorage.setItem(CK, JSON.stringify({ at: Date.now(), hype: hypeUsd, tokens: [...tokens.slice(0, 1500), ...tokens.slice(1500).filter(pinned)], safe: [...SAFE.values()].slice(0, 4000) })); } catch {} }
 function loadCache() {
   try {
