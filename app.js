@@ -124,6 +124,7 @@ async function loadTokens() {
 }
 
 /* ---------- Market coins: the busiest coins on this chain from any DEX or launchpad (Uniswap, Aerodrome, PancakeSwap, Pons, ...), read straight from GeckoTerminal in the browser (every visitor uses their own request limit) ---------- */
+{ const st = document.createElement("style"); st.textContent = "body.mkc #pcts,body.mkc .tfrow,body.mkc #c-grade,body.mkc .st>div:nth-child(n+4),body.mkc .split .feed,body.mkc #ctabs,body.mkc .cview,body.mkc #swap .sg2,body.mkc #swap .pay,body.mkc #quick,body.mkc #swap .get,body.mkc #note,body.mkc #cbar .s{display:none!important}body.mkc #chart{height:auto!important;min-height:0!important;padding:0!important;overflow:hidden}body.mkc .split{display:block}"; document.head.appendChild(st); }
 const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robinhood", "robinhood-mainnet"] };
 const GT_DEX = (id) => { const d = String(id || "").toLowerCase(); return /pancake/.test(d) ? "PancakeSwap" : /aerodrome/.test(d) ? "Aerodrome" : /uniswap-v4|uniswap_v4/.test(d) ? "Uniswap v4" : /uniswap/.test(d) ? "Uniswap v3" : /pons/.test(d) ? "Pons" : /four/.test(d) ? "Four.Meme" : d ? d.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Other"; };
 const MK_SKIP = /^(W?ETH|W?BNB|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
@@ -535,7 +536,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $(
 /* ---------- coin ---------- */
 let cur = null, tf = 15, trades = [], side = "buy";
 async function renderCoin() {
-  const t = cur; if (!t) return; liveFrom = 0n;
+  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt);
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)}${stkB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
@@ -749,8 +750,8 @@ function buildCandles() {
 }
 function drawChart() {
   if ($("coin").hidden) return;
-  if (cur?.mkt) { const el = $("chart"); if (el.dataset.mk !== cur.pool) { try { chart && chart.remove(); } catch {} chart = null; chartKey = ""; el.innerHTML = `<iframe src="https://www.geckoterminal.com/${cur.mkNet}/pools/${cur.pool}?embed=1&info=0&swaps=0&light_chart=1" style="width:100%;height:100%;min-height:320px;border:0" loading="lazy" title="Chart"></iframe>`; el.dataset.mk = cur.pool; } return; }
-  if ($("chart").dataset.mk) { $("chart").dataset.mk = ""; $("chart").innerHTML = ""; chart = null; chartKey = ""; }
+  if (cur?.mkt) { const el = $("chart"); if (el.dataset.mk !== cur.pool) { try { chart && chart.remove(); } catch {} chart = null; chartKey = ""; el.querySelector("iframe")?.remove(); el.querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); el.insertAdjacentHTML("beforeend", `<iframe src="https://www.geckoterminal.com/${cur.mkNet}/pools/${cur.pool}?embed=1&info=0&swaps=1&light_chart=1" style="width:100%;height:640px;border:0;display:block" loading="lazy" title="Chart"></iframe>`); el.dataset.mk = cur.pool; } return; }
+  if ($("chart").dataset.mk) { $("chart").dataset.mk = ""; $("chart").querySelector("iframe")?.remove(); chart = null; chartKey = ""; }
   const key = `${cur?.address}:${tf}`; const fresh = key !== chartKey; chartKey = key;
   /* a new coin (or timeframe) always starts on a clean chart, so it opens right at the coin's current value instead of the last coin's price range */
   if (fresh && chart) { try { chart.remove(); } catch {} chart = null; $("chart").querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); }
