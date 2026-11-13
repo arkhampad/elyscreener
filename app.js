@@ -1537,7 +1537,7 @@ function copycats(list) {
   for (const g of by.values()) { if (g.length < 2) continue; const old = g.filter((t) => Date.now() - Date.parse(t.created_at) > 3 * 86400e3 && (mcUsd(t) || 0) > 0); if (!old.length) continue; const ref = Math.max(...old.map((t) => mcUsd(t) || 0)); for (const t of g) if (Date.now() - Date.parse(t.created_at) < 2 * 86400e3 && (mcUsd(t) || 0) > ref * 10 && !pinned(t)) out.add(t.address.toLowerCase()); }
   return out;
 }
-const junk = (t) => !pinned(t) && (t.holders || 0) < 10 && mcUsd(t) > 100000; /* under 10 holders but a six-figure market cap: a made-up price */
+const junk = (t) => !pinned(t) && !EXT(t) && (t.holders || 0) < 10 && mcUsd(t) > 100000; /* under 10 holders but a six-figure market cap: a made-up price */
 const noPromo = (t) => /^elyai$/i.test(t.symbol || "") || (t.address || "").toLowerCase() === ARK_ADDR; /* ElyAI: no tick, no boost, ranks by its own volume */
 const vfB = (t) => (!noPromo(t) && (PROFILE.has(t.address.toLowerCase()) || BOOST.has(t.address.toLowerCase()) || pinned(t)) ? `<i class="vf" title="Verified by its team">${VF}</i>` : "");
 const isBoosted = (t) => !noPromo(t) && (BOOST.has(t.address.toLowerCase()) || pinned(t));

@@ -1458,3 +1458,13 @@ html.whopen{overflow:hidden}
 .lc-on{display:inline-block;margin:0 0 6px;padding:6px 12px;border-radius:999px;background:color-mix(in srgb,currentColor 10%,transparent);border:1px solid color-mix(in srgb,currentColor 25%,transparent);font-size:13px;line-height:1.3}
 .lc-on b{font-weight:800}
 #lc-on b{background:linear-gradient(90deg,#ff4fa3,#9b5cff,#4cc9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* v45: phones: no Promote rocket in the top bar (Promote lives in the menu); the chain picker matches Search and Connect: same height and corners */
+@media (max-width:760px){
+  .bar-promo{display:none!important}
+}
+@media (max-width:640px){
+  .csel-b{height:38px;padding:0 11px;border-radius:11px;gap:7px;font-size:13px}
+  .csel-b span{max-width:none}
+  .csel-m{right:0;min-width:210px}
+}
