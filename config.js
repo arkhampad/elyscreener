@@ -38,6 +38,22 @@ window.ES = {
       launchOpen: true, quickBuy: "0.005", slippageBps: 300, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
       extPads: ["Uniswap v3", "Aerodrome", "Uniswap v4", "Clanker"], pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, Aerodrome: { color: "#3B6BFF", site: "https://aerodrome.finance" }, "Uniswap v4": { color: "#FF5CA8", site: "https://app.uniswap.org" }, Clanker: { color: "#8B5CF6", site: "https://clanker.world" }, Other: { color: "#8A97A8", site: "" } },
     },
+    arbitrum: {
+      name: "Arbitrum", short: "Arbitrum", color: "#28A0F0", symbol: "ETH", prefix: "arb_",
+      chainId: 42161, rpcs: ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"], walletRpc: "https://arb1.arbitrum.io/rpc",
+      explorer: "https://arbiscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      // listing only for now: coins, charts and trades come from the market data; trading opens the coin's pool page
+      launchOpen: false,
+      quickBuy: "0.005", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
+      pads: { "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, "Uniswap v4": { color: "#FF5CA8", site: "https://app.uniswap.org" }, Camelot: { color: "#F5A524", site: "https://camelot.exchange" }, Other: { color: "#8A97A8", site: "" } },
+    },
+    monad: {
+      name: "Monad", short: "Monad", color: "#836EF9", symbol: "MON", prefix: "mon_",
+      chainId: 143, rpcs: ["https://rpc.monad.xyz", "https://rpc2.monad.xyz"], walletRpc: "https://rpc.monad.xyz",
+      explorer: "https://monadscan.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      launchOpen: false, quickBuy: "10", quickEth: ["1", "5", "10", "50"], quickBuyEth: "10", gasReserve: 1,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
   },
   chainId: 99901,
   rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club", "https://elyscreener.com/api/ely-rpc"],
