@@ -21,7 +21,7 @@ window.ES = {
       pads: { Stocks: { color: "#5B9DFF", site: "" }, sasa: { color: "#FF6A3D", site: "https://sasapad.fun" }, Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
     },
     bnb: {
-      name: "BNB Chain", short: "BNB", color: "#F0B90B", symbol: "BNB", prefix: "bnb_",
+      name: "BNB Chain", short: "BNB", color: "#F0B90B", symbol: "BNB", prefix: "bnb_", agg: "bsc",
       chainId: 56, fourMeme: { manager: "0x5c952063c7fc8610FFDB798152D69F0B9550762b", helper: "0xF251F83e40a78868FcfA3FA4599Dad6494E46034" }, rpcs: ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io", "https://bsc-rpc.publicnode.com"], walletRpc: "https://bsc-dataseed.bnbchain.org",
       explorer: "https://bscscan.com", router: "0x962856ee534d217529E70478651751d2CC02EcbB", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
       // ElyScreener's own BNB launcher (coins made on elyscreener.com, paid in BNB). Coins launched elsewhere on BNB Chain are not listed here yet.
@@ -30,7 +30,7 @@ window.ES = {
       pads: { ElyScreener: { color: "#F0B90B", site: "https://elyscreener.com" }, "Four.Meme": { color: "#00D18F", site: "https://four.meme" }, Other: { color: "#8A97A8", site: "" } },
     },
     base: {
-      name: "Base", short: "Base", color: "#0052FF", symbol: "ETH", prefix: "base_",
+      name: "Base", short: "Base", color: "#0052FF", symbol: "ETH", prefix: "base_", agg: "base",
       chainId: 8453, rpcs: ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.llamarpc.com"], walletRpc: "https://mainnet.base.org",
       explorer: "https://basescan.org", router: "0xbfdf97855cae452339811a74789bd167238c7a4a", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
       // ElyScreener's own Base launcher (coins made on elyscreener.com, paid in ETH). Coins launched elsewhere on Base are not listed here yet.
