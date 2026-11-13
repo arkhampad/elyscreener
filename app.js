@@ -21,6 +21,8 @@ const $ = (id) => document.getElementById(id);
 // data functions that only exist for Elysium are refused on other chains (every caller already handles a failed read)
 const REST_ANY = /^rpc\/es_(chat_|promos|order_)/;
 const rest = (p) => { if (PFX !== "ely_") { if (p.startsWith("ely_")) p = "rh/" + PFX + p.slice(4); else if (!REST_ANY.test(p)) return Promise.reject(new Error("not on this chain")); } return restRaw(p); };
+// features that run only on Elysium (their data and contracts live there) are not shown on the other chains
+if (PFX !== "ely_") { const st = document.createElement("style"); st.textContent = '[data-nav="auto"],[data-autotrade],a.dl[href="#auto"],a.dl[href="#smart"],#htabs [data-t="smart"],#htabs [data-t="devs"],#htabs [data-t="buybacks"],#hpf [data-t="smart"]{display:none!important}'; document.head.appendChild(st); }
 const restRaw = (p) => fetch(`${C.api}/${p}`).then((r) => (r.ok ? r.json() : r.text().then((t) => Promise.reject(new Error(`${r.status} ${t.slice(0, 140)}`)))));
 
 /* ---------- formatting ---------- */
@@ -387,6 +389,7 @@ const ringSvg = (frac, color, txt) => `<svg class="rg" viewBox="0 0 36 36" aria-
 function renderPads() {
   const ps = pads().filter((p) => p.name !== "Other"); const sorted = [...ps].sort((x, y) => y.vol - x.vol); const raceRank = new Map(sorted.map((p, i) => [p.name, i + 1])); const other = pads().find((p) => p.name === "Other");
   const tot = ps.reduce((s, p) => s + p.vol, 0) || 1;
+  $("pads-h1").textContent = `Launchpad race on ${C.name}`;
   $("pads-sub").textContent = `${ps.length} launchpads · ${num(tokens.length)} coins · ${usd(tot)} traded in the last 24h. Tap one for its coins.`;
   // one big donut: each pad's share of the last 24h volume
   let off = 0; const seg = sorted.filter((p) => p.vol > 0).map((p) => { const f = p.vol / tot, d = `<circle cx="18" cy="18" r="13" fill="none" stroke="${padInfo(p.name).color}" stroke-width="6" stroke-dasharray="${Math.max(0, f * 81.7 - 0.6).toFixed(2)} 81.7" stroke-dashoffset="${(-off * 81.7).toFixed(2)}" transform="rotate(-90 18 18)"/>`; off += f; return d; }).join("");
@@ -503,7 +506,7 @@ async function renderCoin() {
   $("s-mc").textContent = usd(mcUsd(t)); $("s-vol").textContent = usd(volUsd(t)); $("s-tx").textContent = num((t.buys24 || 0) + (t.sells24 || 0));
   $("s-h").textContent = num(t.holders); $("s-bots").textContent = "…"; $("s-sm").textContent = "…"; $("dev-alert").hidden = true; coinX = {}; drawGrade();
   loadSmart().then(() => { if (cur !== t) return; const n = new Set(smartBuys.filter((w) => w.token === t.address.toLowerCase()).map((w) => w.trader)).size; $("s-sm").textContent = n ? `${n} wallet${n > 1 ? "s" : ""}` : "—"; $("s-sm").className = n ? "up" : ""; });
-  rest(`rpc/es_dev_of?p_coin=${t.address}`).then((r) => { const d = Array.isArray(r) ? r[0] : r; if (!d || cur !== t) return; const al = $("dev-alert"); al.hidden = false; const hp = d.holding_pct ?? 0; const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5); al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade(); devHistory(d.creator, t);
+  PFX !== "ely_" ? chainDev(t) : rest(`rpc/es_dev_of?p_coin=${t.address}`).then((r) => { const d = Array.isArray(r) ? r[0] : r; if (!d || cur !== t) return; const al = $("dev-alert"); al.hidden = false; const hp = d.holding_pct ?? 0; const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5); al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade(); devHistory(d.creator, t);
     al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} ${SYM} in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} ${SYM}` : ""} · <span class="m">${short(d.creator)}</span></div>`; }).catch(() => {});
   const links = C.explorer ? [[`${C.explorer}/token/${t.address}`, "Explorer"]] : []; $("c-links").innerHTML = links.map(([h, l]) => `<a href="${h}" target="_blank" rel="noopener">${l}</a>`).join("");
   const pf = PROFILE.get(t.address.toLowerCase()); $("c-about").hidden = !pf?.about; $("c-about").textContent = pf?.about || "";
@@ -523,10 +526,47 @@ async function renderCoin() {
   rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
   bmRows = [];
   rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); loadPnl(t); }).catch(() => ($("holders-list").innerHTML = ""));
-  rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
+  PFX !== "ely_" ? chainBots(t) : rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
     const al = $("bots-alert"); al.hidden = false; $("ctabs").children[1].textContent = `Bots · ${c.clusters || 0}`; al.className = "alert" + (p < 10 ? " ok" : ""); al.innerHTML = p > 0 ? `<span>${p >= 10 ? "⚠" : "✓"}</span><div><b>${p.toFixed(1)}% of supply in ${c.clusters} bot cluster${c.clusters === 1 ? "" : "s"}</b> · ${c.cluster_wallets} wallets bought in the same block. Biggest cluster ${Number(c.biggest_cluster_pct || 0).toFixed(1)}%.</div>` : `<span>✓</span><div><b>No bot clusters found</b> · no same-block bundle buys.</div>`; }).catch(() => ($("s-bots").textContent = "—"));
 }
 let coinX = {};
+/* other chains have no database functions for creator / bot clusters: work them out from the chain's own trades and balances */
+async function chainDev(t) {
+  const al = $("dev-alert"), a = t.address.toLowerCase(), cr = (t.creator || "").toLowerCase();
+  const na = (why) => { if (cur !== t) return; coinX.devNA = true; al.hidden = false; al.className = "alert"; al.innerHTML = `<span>–</span><div><b>Creator unknown</b> · ${why}</div>`; drawGrade(); };
+  if (!cr) return na("this coin was made outside ElyScreener, so its creator is not on record.");
+  try {
+    const [tr, bal] = await Promise.all([rest(`ely_trades?select=side,hype,at&token=eq.${a}&trader=ilike.${cr}&order=at.desc&limit=500`), rest(`ely_balances?select=amount&token=eq.${a}&holder=ilike.${cr}&limit=1`)]);
+    if (cur !== t) return;
+    const sells = tr.filter((x) => x.side === "sell"), buys = tr.filter((x) => x.side === "buy");
+    const sum = (l) => l.reduce((m, x) => m + Number(x.hype || 0), 0);
+    const supply = Number(t.supply) || 0, hp = supply > 0 && bal[0] ? Number(bal[0].amount) / supply * 100 : 0;
+    const d = { holding_pct: hp, sells: sells.length, sold_hype: sum(sells), bought_hype: sum(buys), last_sell: sells[0]?.at, creator: cr };
+    const bad = d.sells > 0 && (d.sold_hype > d.bought_hype * 1.5 || hp < 0.5);
+    al.hidden = false; al.className = "alert" + (bad ? "" : " ok"); coinX.devPct = hp; coinX.devSold = bad; drawGrade();
+    al.innerHTML = `<span>${bad ? "⚠" : "✓"}</span><div><b>Creator holds ${hp.toFixed(2)}%</b> · ${d.sells ? `sold ${d.sold_hype.toFixed(2)} ${SYM} in ${d.sells} sell${d.sells > 1 ? "s" : ""}${d.last_sell ? ", last " + ago(d.last_sell) + " ago" : ""}` : "has not sold"}${d.bought_hype ? ` · bought ${d.bought_hype.toFixed(2)} ${SYM}` : ""} · <span class="m">${short(cr)}</span></div>`;
+  } catch { na("could not read this coin's trades right now."); }
+}
+async function chainBots(t) {
+  const al = $("bots-alert"), a = t.address.toLowerCase();
+  const na = () => { if (cur !== t) return; coinX.botsNA = true; $("s-bots").textContent = "—"; al.hidden = false; al.className = "alert"; al.innerHTML = `<span>–</span><div><b>Not available</b> · we do not track every holder of this coin.</div>`; drawGrade(); };
+  if (EXT(t) || !(t.holders > 0)) return na();
+  try {
+    const [buys, bal] = await Promise.all([rest(`ely_trades?select=block,trader&token=eq.${a}&side=eq.buy&order=at.desc&limit=600`), rest(`ely_balances?select=holder,amount&token=eq.${a}&amount=gt.0&order=amount.desc&limit=1000`)]);
+    if (cur !== t) return;
+    const pool = (t.pool || "").toLowerCase(), skip = new Set([pool, "0x000000000000000000000000000000000000dead", "0x0000000000000000000000000000000000000000"]);
+    const bm = new Map(); let circ = 0; for (const r of bal) { const w = String(r.holder).toLowerCase(); if (skip.has(w)) continue; const v = Number(r.amount); bm.set(w, v); circ += v; }
+    if (!circ) return na();
+    const byBlock = new Map(); for (const x of buys) { const w = String(x.trader || "").toLowerCase(); if (!w || skip.has(w)) continue; const k = String(x.block); if (!byBlock.has(k)) byBlock.set(k, new Set()); byBlock.get(k).add(w); }
+    const groups = [...byBlock.values()].filter((g) => g.size >= 2), wallets = new Set(); let big = 0;
+    for (const g of groups) { let gb = 0; for (const w of g) { wallets.add(w); gb += bm.get(w) || 0; } big = Math.max(big, gb); }
+    let cl = 0; for (const w of wallets) cl += bm.get(w) || 0;
+    const p = cl / circ * 100;
+    $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
+    $("ctabs").children[1].textContent = `Bots · ${groups.length}`; al.hidden = false; al.className = "alert" + (p < 10 ? " ok" : "");
+    al.innerHTML = p > 0 ? `<span>${p >= 10 ? "⚠" : "✓"}</span><div><b>${p.toFixed(1)}% of supply in ${groups.length} bot cluster${groups.length === 1 ? "" : "s"}</b> · ${wallets.size} wallets bought in the same block. Biggest cluster ${(big / circ * 100).toFixed(1)}%.</div>` : `<span>✓</span><div><b>No bot clusters found</b> · no same-block bundle buys.</div>`;
+  } catch { na(); }
+}
 // where a coin sits on the home Trending list (boosted first, then 24h volume)
 function trendRank(t) {
   const arr = [...tokens].filter(trendOk).sort((a, b) => boostRank(b) - boostRank(a) || trendScore(b) - trendScore(a));
@@ -551,9 +591,9 @@ function drawGrade() {
   const cell = (lvl, b, s) => `<div class="tk tk-${lvl}"><i>${lvl === "ok" ? "✓" : lvl === "wait" ? "…" : "!"}</i><span><b>${b}</b>${s}</span></div>`;
   $("c-grade").innerHTML = `<div class="tlab sf-${k}"><b>${txt}</b><span>${g.score}/100 · ${g.why.length ? esc(g.why.join(" · ")) : "nothing alarming on-chain"}</span></div>`
     + cell(sells > 0 ? "ok" : (t.buys24 || 0) > 0 ? "warn" : "wait", sells > 0 ? "Sellable" : "No sells yet", sells > 0 ? `${num(sells)} sells today` : "today")
-    + cell(dev == null ? "wait" : sold || dev > 20 ? "bad" : dev > 8 ? "warn" : "ok", dev == null ? "Creator" : `Creator ${dev.toFixed(dev < 1 ? 1 : 0)}%`, sold ? "has sold" : dev == null ? "checking" : "holds")
+    + cell(dev == null ? "wait" : sold || dev > 20 ? "bad" : dev > 8 ? "warn" : "ok", dev == null ? "Creator" : `Creator ${dev.toFixed(dev < 1 ? 1 : 0)}%`, sold ? "has sold" : dev == null ? (coinX.devNA ? "n/a" : "checking") : "holds")
     + cell(top == null ? "wait" : top > 60 ? "bad" : top > 40 ? "warn" : "ok", top == null ? "Top 10" : `Top 10 ${top.toFixed(0)}%`, "of supply")
-    + cell(bots == null ? "wait" : bots >= 25 ? "bad" : bots >= 10 ? "warn" : "ok", bots == null ? "Bots" : bots >= 1 ? `Bots ${bots.toFixed(0)}%` : "No bot", bots == null ? "checking" : "bundles");
+    + cell(bots == null ? "wait" : bots >= 25 ? "bad" : bots >= 10 ? "warn" : "ok", bots == null ? "Bots" : bots >= 1 ? `Bots ${bots.toFixed(0)}%` : "No bot", bots == null ? (coinX.botsNA ? "n/a" : "checking") : "bundles");
 }
 const GATES = ["https://ipfs.io/ipfs/", "https://dweb.link/ipfs/", "https://gateway.pinata.cloud/ipfs/", "https://w3s.link/ipfs/"];
 async function readMeta(uri) {
@@ -1246,7 +1286,7 @@ document.addEventListener("click", async (e) => {
 /* ---------- routing + refresh ---------- */
 if (C.launchOpen) { $("tab-launch").hidden = false; $("nav-launch").hidden = false; $("tabbar").classList.add("l7"); }
 function route() {
-  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote", "bridge", "launch", "auto"]; let view = VIEWS.includes(k) ? k : "home";
+  const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote", "bridge", "launch", "auto"]; let view = VIEWS.includes(k) ? k : "home"; if (PFX !== "ely_" && ["auto", "smart", "devs"].includes(view)) view = "home";
   if (k === "smart" || k === "devs" || k === "whales") { wTab = k === "smart" ? (v === "board" ? "board" : "buys") : k; view = "wallets"; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.w === wTab)); }
   if (k === "new") view = "fresh";
   document.querySelectorAll("#tabbar a").forEach((a) => a.classList.toggle("on", a.dataset.tab === view || (a.dataset.tab === "launchpads" && view === "pad") || (a.dataset.tab === "wallets" && view === "wallet") || (a.dataset.tab === "home" && (view === "coin" || view === "coins"))));
