@@ -2,6 +2,8 @@
 window.ES = {
   // WalletConnect (Reown) project id: lets phones connect any wallet app without leaving this page
   wcProjectId: "945f767378b8d7d10716f51cb1509207",
+  // best-price trades on chains without our own router: this wallet (the ElyScreener wallet) receives the fee below, in the chain coin
+  feeTo: "0x3523F40DB9428E593E10D002d4935e33F3C4E0Ab", feeBps: 50,
   // data comes through our own /api (see functions/api), never straight from the store
   api: "/api",
   // Elysium mainnet
@@ -66,6 +68,70 @@ window.ES = {
       chainId: 999, rpcs: ["https://rpc.hyperliquid.xyz/evm"], walletRpc: "https://rpc.hyperliquid.xyz/evm",
       explorer: "https://hyperevmscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
       agg: "hyperevm", launchOpen: false, quickBuy: "0.2", quickEth: ["0.1", "0.5", "1", "5"], quickBuyEth: "0.2", gasReserve: 0.02,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    ethereum: {
+      name: "Ethereum", short: "Ethereum", color: "#627EEA", symbol: "ETH", prefix: "eth_",
+      chainId: 1, rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://cloudflare-eth.com"], walletRpc: "https://ethereum-rpc.publicnode.com",
+      explorer: "https://etherscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "ethereum", launchOpen: false,
+      quickBuy: "0.01", quickEth: ["0.005", "0.01", "0.05", "0.1"], quickBuyEth: "0.01", gasReserve: 0.002,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    polygon: {
+      name: "Polygon", short: "Polygon", color: "#8247E5", symbol: "POL", prefix: "pol_",
+      chainId: 137, rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"], walletRpc: "https://polygon-bor-rpc.publicnode.com",
+      explorer: "https://polygonscan.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "polygon", launchOpen: false,
+      quickBuy: "10", quickEth: ["5", "10", "50", "100"], quickBuyEth: "10", gasReserve: 0.2,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    optimism: {
+      name: "Optimism", short: "Optimism", color: "#FF0420", symbol: "ETH", prefix: "op_",
+      chainId: 10, rpcs: ["https://mainnet.optimism.io", "https://optimism-rpc.publicnode.com"], walletRpc: "https://mainnet.optimism.io",
+      explorer: "https://optimistic.etherscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "optimism", launchOpen: false,
+      quickBuy: "0.005", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    avalanche: {
+      name: "Avalanche", short: "Avalanche", color: "#E84142", symbol: "AVAX", prefix: "avax_",
+      chainId: 43114, rpcs: ["https://api.avax.network/ext/bc/C/rpc", "https://avalanche-c-chain-rpc.publicnode.com"], walletRpc: "https://api.avax.network/ext/bc/C/rpc",
+      explorer: "https://snowtrace.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "avalanche", launchOpen: false,
+      quickBuy: "1", quickEth: ["0.2", "1", "5", "10"], quickBuyEth: "1", gasReserve: 0.02,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    linea: {
+      name: "Linea", short: "Linea", color: "#61DFFF", symbol: "ETH", prefix: "linea_",
+      chainId: 59144, rpcs: ["https://rpc.linea.build", "https://linea-rpc.publicnode.com"], walletRpc: "https://rpc.linea.build",
+      explorer: "https://lineascan.build", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "linea", launchOpen: false,
+      quickBuy: "0.005", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    sonic: {
+      name: "Sonic", short: "Sonic", color: "#F5A524", symbol: "S", prefix: "sonic_",
+      chainId: 146, rpcs: ["https://rpc.soniclabs.com", "https://sonic-rpc.publicnode.com"], walletRpc: "https://rpc.soniclabs.com",
+      explorer: "https://sonicscan.org", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "sonic", launchOpen: false,
+      quickBuy: "10", quickEth: ["5", "10", "50", "100"], quickBuyEth: "10", gasReserve: 0.5,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    berachain: {
+      name: "Berachain", short: "Berachain", color: "#B8742F", symbol: "BERA", prefix: "bera_",
+      chainId: 80094, rpcs: ["https://rpc.berachain.com", "https://berachain-rpc.publicnode.com"], walletRpc: "https://rpc.berachain.com",
+      explorer: "https://berascan.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "berachain", launchOpen: false,
+      quickBuy: "1", quickEth: ["0.5", "1", "5", "10"], quickBuyEth: "1", gasReserve: 0.05,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
+    unichain: {
+      name: "Unichain", short: "Unichain", color: "#FF007A", symbol: "ETH", prefix: "uni_",
+      chainId: 130, rpcs: ["https://mainnet.unichain.org", "https://unichain-rpc.publicnode.com"], walletRpc: "https://mainnet.unichain.org",
+      explorer: "https://uniscan.xyz", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      agg: "unichain", launchOpen: false,
+      quickBuy: "0.005", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
     solana: {
