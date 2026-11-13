@@ -1067,16 +1067,16 @@ async function healthyRpcs() {
 let walletAliveAt = 0;
 async function walletRpcAlive() {
   if (Date.now() - walletAliveAt < 60000) return true;
-  try { await Promise.race([eth().request({ method: "eth_blockNumber" }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 7000))]); walletAliveAt = Date.now(); return true; } catch { return false; }
+  try { await Promise.race([eth().request({ method: "eth_blockNumber" }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000))]); walletAliveAt = Date.now(); return true; } catch { return false; }
 }
 async function addChain(hex, urls) {
   await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: C.name, nativeCurrency: CHAIN.nativeCurrency, rpcUrls: urls.slice(0, 3), ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] });
 }
 async function ensureChain() {
   const hex = "0x" + C.chainId.toString(16);
-  const urls = await healthyRpcs();
   const cur = await eth().request({ method: "eth_chainId" });
   if (cur?.toLowerCase() !== hex) {
+    const urls = await healthyRpcs(); // only needed when the wallet has to add or switch the network
     try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
     catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) await addChain(hex, urls); else throw e; }
   }
@@ -1240,7 +1240,7 @@ async function doQuote() {
 }
 function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
 $("go").addEventListener("click", async () => { if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
-async function send(tx) { const gas = await pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n).catch(() => 600000n); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
+async function send(tx) { const gas = await Promise.race([pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n), new Promise((_, rej) => setTimeout(rej, 2500))]).catch(() => 600000n); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
 async function trade(t, s, amt) {
   if (!t || amt <= 0n) return; if (await hookGated(t.hooks)) { toast("Trading is off for this coin: its contract can keep a seller\u2019s payout."); updateGo(); return; } const p = poolArg(t); if (!p) { toast("This pool can't be traded here yet."); return; }
   const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
