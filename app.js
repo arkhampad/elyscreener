@@ -15,7 +15,7 @@ const SYM = C.symbol || "HYPE"; const PFX = C.prefix || "ely_";
 const DOL0 = C.dollar || null; // the chain's dollar token: sasa coins are paid for with it; every other coin on the chain is paid for with the native coin through ArkhamRouter (C.arkRouter)
 const sasaOf = (h) => { h = String(h || "").toLowerCase(); return (C.sasa || []).find((x) => x.hook.toLowerCase() === h) || null; };
 const isDol = (t) => !!DOL0 && !!sasaOf(t?.hooks);
-const dolD = (t) => (isDol(t) ? DOL0.decimals : 18), paySym = (t) => (isDol(t) ? DOL0.symbol : SYM);
+const SOLN = !!C.solana; const dolD = (t) => (isDol(t) ? DOL0.decimals : SOLN ? 9 : 18), paySym = (t) => (isDol(t) ? DOL0.symbol : SYM);
 const routerOf = (t) => (t?.venue === "fourmeme" ? C.fourMeme?.manager || "" : t?.venue === "curve" ? C.curveRouter || "" : isDol(t) ? C.router : DOL0 ? C.arkRouter || "" : C.router);
 const $ = (id) => document.getElementById(id);
 // data functions that only exist for Elysium are refused on other chains (every caller already handles a failed read)
@@ -589,7 +589,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $(
 /* ---------- coin ---------- */
 let cur = null, tf = 15, trades = [], side = "buy";
 async function renderCoin() {
-  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && !!C.agg);
+  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && (!!C.agg || SOLN));
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)}${stkB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
@@ -1144,6 +1144,7 @@ function walletSheet(here, full) {
 }
 
 async function connect() {
+  if (SOLN) return solConnect();
   if (!eth() && WC_ID) {
     try { const p = await wcInit(); if (!p.session) await p.connect(); }
     catch (e) { const m = String(e?.message || e); if (!/closed|rejected|denied|cancel/i.test(m)) toast(esc(m.split("\n")[0].slice(0, 140))); return null; }
@@ -1209,6 +1210,7 @@ function setAcct(a) {
   refreshBal(); updateGo(); dispatchEvent(new Event("es-account"));
 }
 async function syncWallet() {
+  if (SOLN) return solSync();
   const e = eth(); if (!e) return;
   if (!wired.has(e)) { wired.add(e); e.on?.("accountsChanged", (a) => setAcct(a?.[0])); e.on?.("chainChanged", () => { walletAliveAt = 0; }); }
   try { const a = await e.request({ method: "eth_accounts" }); setAcct(a?.[0]); } catch {}
@@ -1224,6 +1226,7 @@ $("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?
 /* ---------- swap panel ---------- */
 let bal = { hype: 0n, tok: 0n, ok: false };
 async function refreshBal() {
+  if (SOLN) return solRefreshBal();
   if (!account || !cur) { $("bal").textContent = account ? "" : "Connect to see balance"; return; }
   const who = account, coin = cur.address;
   for (let i = 0; i < 4; i++) {
@@ -1240,7 +1243,7 @@ function setSide(s) { side = s; $("tab-buy").classList.toggle("on", s === "buy")
 $("tab-buy").addEventListener("click", () => setSide("buy")); $("tab-sell").addEventListener("click", () => setSide("sell"));
 $("quick").addEventListener("click", async (e) => { const b = e.target.closest("button"); if (!b) return; const v = b.dataset.v; const dec = cur?.decimals ?? 18;
   if (account && !bal.ok && (v === "max" || v.startsWith("p"))) { b.disabled = true; await refreshBal(); b.disabled = false; if (!bal.ok) { toast("Could not read your balance. Please try again in a moment."); return; } }
-  if (v === "max") $("amt").value = account ? (isDol(cur) ? Number(formatUnits(bal.hype, DOL0.decimals)).toFixed(2) : Math.max(0, Number(formatUnits(bal.hype, 18)) - (C.gasReserve ?? 0.01)).toFixed(C.gasReserve != null ? 6 : 4)) : "";
+  if (v === "max") $("amt").value = account ? (isDol(cur) ? Number(formatUnits(bal.hype, DOL0.decimals)).toFixed(2) : Math.max(0, Number(formatUnits(bal.hype, dolD(cur))) - (C.gasReserve ?? 0.01)).toFixed(C.gasReserve != null ? 6 : 4)) : "";
   else if (v.startsWith("p")) $("amt").value = account ? formatUnits((bal.tok * BigInt(v.slice(1))) / 100n, dec) : "";
   else $("amt").value = v; onAmt(); });
 $("amt").addEventListener("input", onAmt);
@@ -1383,7 +1386,7 @@ async function trade(t, s, amt) {
 }
 /* ---------- any coin on a chain without our own router (Arbitrum, Monad, Arc, HyperEVM): the best route across every exchange (KyberSwap's free aggregator), sent from the user's own wallet ---------- */
 const AGG = C.agg || "", AGG_API = "https://aggregator-api.kyberswap.com/", AGG_NAT = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
-const aggOn = (t) => !!AGG && !!t?.mkt;
+const aggOn = (t) => (SOLN || !!AGG) && !!t?.mkt;
 const AGG_H = { "x-client-id": "elyscreener" };
 let lastRoute = null;
 async function aggJson(url, opt) { let j = null, st = 0; for (let i = 0; i < 3; i++) { try { const r = await fetch(url, opt); st = r.status; j = await r.json().catch(() => null); if (r.status !== 429 && r.status < 500) break; } catch {} await new Promise((x) => setTimeout(x, 500 * (i + 1))); } return { j, st }; }
@@ -1393,10 +1396,11 @@ async function aggRoute(t, isBuy, amt) {
   const d = j?.data; if (!d?.routeSummary) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "No route for this coin and amount right now.");
   return d;
 }
-async function aggQuote(t, isBuy, amt) { try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch { lastRoute = null; return null; } }
+async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt); try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch { lastRoute = null; return null; } }
 const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
-async function aggDecimals(t) { if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
+async function aggDecimals(t) { if (SOLN) return jupDecimals(t); if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
 async function aggTrade(t, s, amt) {
+  if (SOLN) return jupTrade(t, s, amt);
   if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
   try {
     await ensureChain(); await aggDecimals(t);
@@ -1418,6 +1422,76 @@ async function aggTrade(t, s, amt) {
     $("amt").value = ""; $("out").textContent = "—"; refreshBal();
   } catch (e) {
     const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|too little|return amount/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+  } finally { go.disabled = false; updateGo(); }
+}
+
+/* ---------- Solana: Phantom / Solflare / Backpack wallet, best route through Jupiter (free), sent from the user's own wallet ---------- */
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const b58enc = (u8) => { let z = 0; while (z < u8.length && u8[z] === 0) z++; const d = []; for (let i = z; i < u8.length; i++) { let c = u8[i]; for (let j = 0; j < d.length; j++) { c += d[j] << 8; d[j] = c % 58; c = (c / 58) | 0; } while (c) { d.push(c % 58); c = (c / 58) | 0; } } return "1".repeat(z) + d.reverse().map((x) => B58[x]).join(""); };
+const b64dec = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+const WSOL = "So11111111111111111111111111111111111111112", JUP = "https://lite-api.jup.ag/", SOL_RPC = ["https://solana-rpc.publicnode.com"];
+function solProv() { const w = window; const p = w.phantom?.solana?.isPhantom ? w.phantom.solana : w.solflare?.isSolflare ? w.solflare : w.backpack?.solana?.isBackpack ? w.backpack.solana : w.solana?.isPhantom ? w.solana : null; return p; }
+var solWired = null;
+function solSet(addr) { if ((addr || null) === (account || null)) return; bal.ok = false; account = addr || null; $("connect").textContent = account ? short(account) : "Connect"; $("connect").classList.toggle("on", !!account); refreshBal(); updateGo(); dispatchEvent(new Event("es-account")); }
+async function solConnect() {
+  const p = solProv();
+  if (!p) {
+    const mobile = /iphone|ipad|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
+    if (mobile) { const full = location.origin + location.pathname + "?chain=solana" + location.hash; toast(`Opening Phantom…`, 3000); location.href = `https://phantom.app/ul/browse/${encodeURIComponent(full)}?ref=${encodeURIComponent(location.origin)}`; }
+    else toast(`No Solana wallet found. Install <a href="https://phantom.app" target="_blank" rel="noopener">Phantom</a>, then reload this page.`, 9000);
+    return null;
+  }
+  const r = await p.connect(); const pk = String(r?.publicKey ?? p.publicKey ?? ""); if (!pk) return null; solSet(pk); return pk;
+}
+async function solSync() {
+  const p = solProv(); if (!p) return;
+  if (solWired !== p) { solWired = p; p.on?.("accountChanged", (k) => solSet(k ? String(k) : null)); p.on?.("disconnect", () => solSet(null)); }
+  if (!account) { try { const r = await p.connect({ onlyIfTrusted: true }); const pk = String(r?.publicKey ?? ""); if (pk) solSet(pk); } catch {} }
+}
+async function solRpc(method, params) { let last; for (const u of SOL_RPC) { try { const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.error) { last = new Error(j.error.message); continue; } return j.result; } catch (e) { last = e; } } throw last || new Error("Solana network is busy. Try again."); }
+async function solRefreshBal() {
+  if (!account || !cur) { $("bal").textContent = account ? "" : "Connect to see balance"; return; }
+  const who = account, coin = cur.address;
+  for (let i = 0; i < 3; i++) {
+    try {
+      let sol = 0n, tok = 0n;
+      try { const r = await fetch(`${JUP}ultra/v1/balances/${who}`); const j = await r.json(); if (r.ok && j && !j.error) { sol = BigInt(j.SOL?.amount ?? 0); tok = BigInt(j[coin]?.amount ?? 0); if (j[coin]?.uiAmount > 0 && !cur.decDone) { const dd = Math.round(Math.log10(Number(j[coin].amount) / j[coin].uiAmount)); if (dd >= 0 && dd <= 12) { cur.decimals = dd; cur.decDone = true; } } } else throw 0; }
+      catch { const r = await solRpc("getBalance", [who]); sol = BigInt(r?.value ?? 0); const ta = await solRpc("getTokenAccountsByOwner", [who, { mint: coin }, { encoding: "jsonParsed" }]).catch(() => null); for (const a of ta?.value || []) tok += BigInt(a.account?.data?.parsed?.info?.tokenAmount?.amount ?? 0); }
+      if (account === who && cur?.address === coin) { bal = { hype: sol, tok, ok: true }; showBal(); } return true;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 900 * (i + 1)));
+  }
+  if (account === who) { bal.ok = false; showBal(); }
+  return false;
+}
+async function jupDecimals(t) { if (t.decDone) return; try { const r = await gtGet(`networks/solana/tokens/${t.address}`); if (r.ok) { const d = (await r.json())?.data?.attributes?.decimals; if (d != null) { t.decimals = Number(d); t.decDone = true; } } } catch {} }
+async function jupGetQuote(t, isBuy, amt) {
+  const url = `${JUP}swap/v1/quote?inputMint=${isBuy ? WSOL : t.address}&outputMint=${isBuy ? t.address : WSOL}&amount=${amt}&slippageBps=${C.slippageBps || 300}&restrictIntermediateTokens=true`;
+  const { j, st } = await aggJson(url);
+  if (!j?.outAmount) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "No route for this coin and amount right now.");
+  return j;
+}
+async function jupQuote(t, isBuy, amt) { try { await jupDecimals(t); const q = await jupGetQuote(t, isBuy, amt); lastRoute = q; return BigInt(q.outAmount); } catch { lastRoute = null; return null; } }
+async function jupTrade(t, s, amt) {
+  if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
+  try {
+    const p = solProv(); if (!p || !account) throw new Error("Connect your Solana wallet first.");
+    await jupDecimals(t);
+    const q = await jupGetQuote(t, s === "buy", amt);
+    if (Number(q.priceImpactPct) > 0.15) throw new Error(`Price impact is too high (${Math.round(Number(q.priceImpactPct) * 100)}%). Try a smaller amount.`);
+    const { j: sw, st } = await aggJson(`${JUP}swap/v1/swap`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ quoteResponse: q, userPublicKey: account, wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true, prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2000000, priorityLevel: "high" } } }) });
+    if (!sw?.swapTransaction) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "Could not build the trade. Try again.");
+    const bytes = b64dec(sw.swapTransaction);
+    // the wallet signs and sends it (a transaction object with the bytes and a version, which every Solana wallet accepts)
+    const tx = { version: 0, serialize: () => bytes, signatures: [] };
+    let sig; try { const r = await p.signAndSendTransaction(tx); sig = typeof r === "string" ? r : r?.signature; } catch (e) { if (/rejected|denied|cancel/i.test(String(e?.message || e)) || e?.code === 4001) throw e; const r = await p.request({ method: "signAndSendTransaction", params: { message: b58enc(bytes) } }); sig = r?.signature; }
+    if (!sig) throw new Error("The wallet did not return a transaction.");
+    go.textContent = "Sending…"; toast(`Sent · <a href="${C.explorer}/tx/${sig}" target="_blank" rel="noopener">view</a>`, 8000);
+    let done = false; for (let i = 0; i < 40 && !done; i++) { await new Promise((r) => setTimeout(r, 1500)); try { const r = await solRpc("getSignatureStatuses", [[sig], { searchTransactionHistory: true }]); const v = r?.value?.[0]; if (v?.err) throw new Error("Trade failed on chain. Nothing was spent except the network fee."); if (v && /confirmed|finalized/.test(v.confirmationStatus || "")) done = true; } catch (e) { if (/failed on chain/.test(String(e?.message))) throw e; } }
+    toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓ · <a href="${C.explorer}/tx/${sig}" target="_blank" rel="noopener">view</a>`, 8000);
+    $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refreshBal, 4000);
+  } catch (e) {
+    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "Cancelled." : /insufficient|0x1\b|lamports/i.test(m) ? "Not enough SOL for this trade and network fees." : /slippage|0x1771|exceeded/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-cb]"); if (!b) return; setSide(b.dataset.cb); $("swap").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("amt").focus({ preventScroll: true }), 400); });
