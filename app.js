@@ -162,11 +162,26 @@ const MKO = new Map(); let mkTrAt = 0;
 const mkBase = (t) => `https://api.geckoterminal.com/api/v2/networks/${t.mkNet}/pools/${t.pool}`;
 const mkCs = () => { const k = cmul(); return (MKO.get(`${cur.pool}:${tf}`) || []).map((x) => ({ time: x[0], open: x[1] * k, high: x[2] * k, low: x[3] * k, close: x[4] * k, v: x[5] || 0 })); };
 const mktCs = mkCs;
+const mkTfParts = (tf) => (tf >= 240 ? ["hour", 4] : tf >= 60 ? ["hour", 1] : ["minute", tf]);
+async function fetchMktOhlcv(t, tfv, tries = 3) {
+  const key = `${t.pool}:${tfv}`; const have = MKO.get(key); if (have && have.ok && Date.now() - have.at < 90e3) return have; if (have && have.busy) return have;
+  const slot = have || []; slot.busy = true; MKO.set(key, slot);
+  try { const sk = "es-mko:" + key; if (!have) { try { const c = JSON.parse(sessionStorage.getItem(sk) || "null"); if (c && Date.now() - c.at < 600e3 && c.l?.length) { for (const r of c.l) slot.push(r); slot.at = c.at; if (cur === t && tfv === tf) drawChart(); } } catch {} }
+    const [unit, agg] = mkTfParts(tfv);
+    for (let a = 0; a < tries; a++) {
+      try { const r = await fetch(`${mkBase(t)}/ohlcv/${unit}?aggregate=${agg}&limit=200&currency=usd`, { headers: { accept: "application/json;version=20230302" } });
+        if (r.status === 429 || r.status >= 500) { await new Promise((x) => setTimeout(x, 2500 * (a + 1))); continue; }
+        if (!r.ok) break; const j = await r.json(); const l = (j?.data?.attributes?.ohlcv_list || []).slice().sort((x, y) => x[0] - y[0]);
+        slot.length = 0; for (const x of l) slot.push(x); slot.at = Date.now(); slot.ok = true; try { sessionStorage.setItem(sk, JSON.stringify({ at: slot.at, l })); } catch {} break; } catch { await new Promise((x) => setTimeout(x, 1500)); }
+    }
+  } finally { slot.busy = false; if (!slot.at) slot.at = Date.now() - 80e3; }
+  if (cur === t && tfv === tf) drawChart();
+  return slot;
+}
 async function loadMktOhlcv() {
-  const t = cur; if (!t?.mkt) return; const key = `${t.pool}:${tf}`; const have = MKO.get(key); if (have && Date.now() - have.at < 60e3) return; if (have) have.at = Date.now();
-  const [unit, agg] = tf >= 240 ? ["hour", 4] : tf >= 60 ? ["hour", 1] : ["minute", tf];
-  try { const r = await fetch(`${mkBase(t)}/ohlcv/${unit}?aggregate=${agg}&limit=300&currency=usd`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) throw 0; const j = await r.json();
-    const l = (j?.data?.attributes?.ohlcv_list || []).slice().sort((a, b) => a[0] - b[0]); l.at = Date.now(); MKO.set(key, l); if (cur === t) drawChart(); } catch { if (!have) { const l = []; l.at = Date.now(); MKO.set(key, l); } }
+  const t = cur; if (!t?.mkt) return; await fetchMktOhlcv(t, tf);
+  // then the other timeframes quietly, one at a time, so switching is instant
+  if (!t.mkPreBusy && cur === t && !t.mkPreDone) { t.mkPreBusy = true; for (const o of [15, 60, 5, 240, 1]) { if (o === tf || cur !== t) continue; await new Promise((x) => setTimeout(x, 2200)); if (cur !== t) break; await fetchMktOhlcv(t, o, 1); } t.mkPreBusy = false; if (cur === t) t.mkPreDone = true; }
 }
 async function loadMktTrades(t) {
   if (!t?.mkt || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
@@ -776,8 +791,8 @@ function drawChart() {
   if (fresh && chart) { try { chart.remove(); } catch {} chart = null; $("chart").querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); }
   ensureChart();
   if (cur?.mkt) loadMktOhlcv();
-  const cs = cur?.mkt ? mktCs() : buildCandles();
-  $("cempty").hidden = cs.length > 0; if (cur?.mkt) $("cempty").textContent = MKO.has(`${cur.pool}:${tf}`) ? "No chart data yet" : "Loading chart…";
+  const cs = cur?.mkt ? (() => { const m = mktCs(); return m.length ? m : buildCandles(); })() : buildCandles();
+  $("cempty").hidden = cs.length > 0; if (cur?.mkt) $("cempty").textContent = MKO.get(`${cur.pool}:${tf}`)?.busy || !MKO.has(`${cur.pool}:${tf}`) ? "Loading chart…" : "No chart data yet";
   candles.setData(cs.map(({ v, ...c }) => c));
   vols.setData(cs.map((c) => ({ time: c.time, value: c.v, color: c.close >= c.open ? "rgba(61,220,151,.35)" : "rgba(255,92,92,.35)" })));
   area.setData(cs.map((c) => ({ time: c.time, value: c.close })));
