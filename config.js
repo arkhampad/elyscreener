@@ -18,6 +18,15 @@ window.ES = {
       stockRef: "0x322F0929c4625eD5bAd873c95208D54E1c003b2d", arkRouter: "0xf567815133c4b478c5c3b1ef04eac6114656f822", curveRouter: "0x43c9234bb8be8e4f5aa03d14ee3d12213ef92562", curveFeeBps: 50, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0005,
       pads: { Stocks: { color: "#5B9DFF", site: "" }, sasa: { color: "#FF6A3D", site: "https://sasapad.fun" }, Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
     },
+    bnb: {
+      name: "BNB Chain", short: "BNB", color: "#F0B90B", symbol: "BNB", prefix: "bnb_",
+      chainId: 56, rpcs: ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io", "https://bsc-rpc.publicnode.com"], walletRpc: "https://bsc-dataseed.bnbchain.org",
+      explorer: "https://bscscan.com", router: "0x962856ee534d217529E70478651751d2CC02EcbB", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      // ElyScreener's own BNB launcher (coins made on elyscreener.com, paid in BNB). Coins launched elsewhere on BNB Chain are not listed here yet.
+      launch: { launcher: "0x179Cd8A5FA18A75499e5e8a327f0c7E61DF55e25", wrapped: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", chips: [0.005, 0.01, 0.02, 0.05] },
+      launchOpen: true, quickBuy: "0.01", slippageBps: 300, quickEth: ["0.005", "0.01", "0.02", "0.05"], quickBuyEth: "0.01", gasReserve: 0.002,
+      pads: { ElyScreener: { color: "#F0B90B", site: "https://elyscreener.com" }, Other: { color: "#8A97A8", site: "" } },
+    },
   },
   chainId: 99901,
   rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club", "https://elyscreener.com/api/ely-rpc"],

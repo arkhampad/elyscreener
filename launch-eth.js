@@ -1,4 +1,4 @@
-// Launch a coin on Robinhood Chain, paid in ETH (ElyScreener launcher). The coin, its pool and the first buy are created in one transaction.
+// Launch a coin on a native-coin chain (Robinhood: ETH, BNB Chain: BNB), paid in that coin (ElyScreener launcher). The coin, its pool and the first buy are created in one transaction.
 // Optional promotions (verified tick, boost, banner) are paid right after the launch with the same wallet.
 import { encodeFunctionData, parseAbi, getAddress } from "/viem.js";
 
@@ -8,10 +8,13 @@ const ABI = parseAbi([
   "function startMc() view returns (uint256)",
 ]);
 const MIN_USD = 2;
-const WHYPE = "0x0bd7d308f8e1639fab988df18a8011f41eacad73"; // WETH on Robinhood Chain
-const LAUNCHER = "0xbfDf97855cAe452339811a74789Bd167238C7a4a"; // ElyScreener ETH launcher, Robinhood Chain (4663)
-const CHAIN_NAME = "Robinhood Chain";
-const CHIPS = [0.001, 0.002, 0.005, 0.01]; // first buy, in ETH
+// per chain (set in open() from ES.chains[chain].launch): the wrapped native coin, the launcher, the chain's name and coin, the first-buy chips
+let WHYPE = "0x0bd7d308f8e1639fab988df18a8011f41eacad73", LAUNCHER = "0xbfDf97855cAe452339811a74789Bd167238C7a4a", CHAIN_NAME = "Robinhood Chain", SYM = "ETH", CHIPS = [0.001, 0.002, 0.005, 0.01], BORN = false;
+function setChain(id) {
+  const L = ((window.ES.chains || {})[id] || {}).launch || null;
+  if (L) { WHYPE = L.wrapped; LAUNCHER = L.launcher; CHAIN_NAME = (window.ES.chains[id].name); SYM = window.ES.chains[id].symbol; CHIPS = L.chips; }
+  if (!BORN || setChain.id !== id) { S.eth = CHIPS[1] || CHIPS[0]; BORN = true; setChain.id = id; }
+}
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -105,7 +108,7 @@ function build() {
   </section>
   <section class="lc-card">
     <h2>Your first buy</h2>
-    <div class="lc-chips" id="lc-chips">${CHIPS.map((v) => `<button type="button" data-v="${v}">${v} ETH</button>`).join("")}<label class="lc-cust"><span>ETH</span><input id="lc-cust" inputmode="decimal" placeholder="Other amount" autocomplete="off"></label></div>
+    <div class="lc-chips" id="lc-chips">${CHIPS.map((v) => `<button type="button" data-v="${v}">${v} ${SYM}</button>`).join("")}<label class="lc-cust"><span>${SYM}</span><input id="lc-cust" inputmode="decimal" placeholder="Other amount" autocomplete="off"></label></div>
     <p class="lc-hint" id="lc-buy"></p>
   </section>
   <div class="lc-bar"><div class="lc-sum" id="lc-sum"></div><button type="button" class="lc-go" id="lc-go">Launch</button><p class="lc-msg" id="lc-msg" role="status"></p></div>
@@ -132,8 +135,8 @@ const minEth = () => (nativeUsd() ? Math.ceil((MIN_USD / nativeUsd()) * 1000) / 
 function sync() {
   const eth = S.eth, ok = eth > 0 && usdOf(eth) >= MIN_USD;
   $("lc-chips").querySelectorAll("button").forEach((x) => x.classList.toggle("on", Number(x.dataset.v) === eth && !$("lc-cust").value));
-  $("lc-buy").textContent = ok ? `${fmtEth(eth)} ETH goes into the first buy. The coins are yours.` : `The first buy must be at least ${fmtEth(minEth())} ETH.`;
-  $("lc-sum").innerHTML = `<span>First buy <b>${eth > 0 ? fmtEth(eth) + " ETH" : "—"}</b></span><span class="lc-tot">Total <b>${ok ? fmtEth(eth) + " ETH" : "—"}</b><small>1 wallet confirmation + network fee</small></span>`;
+  $("lc-buy").textContent = ok ? `${fmtEth(eth)} ${SYM} goes into the first buy. The coins are yours.` : `The first buy must be at least ${fmtEth(minEth())} ${SYM}.`;
+  $("lc-sum").innerHTML = `<span>First buy <b>${eth > 0 ? fmtEth(eth) + " " + SYM : "—"}</b></span><span class="lc-tot">Total <b>${ok ? fmtEth(eth) + " " + SYM : "—"}</b><small>1 wallet confirmation + network fee</small></span>`;
   const go = $("lc-go"); go.disabled = !!busy; go.textContent = busy || (!launcher ? "Opening soon" : !H.account() ? "Connect wallet" : "Launch coin");
 }
 
@@ -205,11 +208,11 @@ async function go() {
   if (!H.account()) { try { await H.connect(); } catch {} sync(); return; }
   const name = S.name.trim(), sym = S.sym.trim().toUpperCase(), desc = S.desc.trim();
   if (!name) return msg("Give your coin a name."); if (sym.length < 2) return msg("Add a ticker (2 to 10 letters or numbers)."); if (!desc) return msg("Add a short description."); if (!S.img) return msg("Add a picture, or tap Create with AI.");
-  if (!nativeUsd()) return msg("Loading the ETH price. Try again in a moment.");
-  if (!(usdOf(S.eth) >= MIN_USD)) return msg(`The first buy must be at least ${fmtEth(minEth())} ETH.`);
+  if (!nativeUsd()) return msg(`Loading the ${SYM} price. Try again in a moment.`);
+  if (!(usdOf(S.eth) >= MIN_USD)) return msg(`The first buy must be at least ${fmtEth(minEth())} ${SYM}.`);
   for (const [k, l] of [["web", "website"], ["x", "X"], ["tg", "Telegram"]]) if (S[k] && !/^https:\/\//i.test(S[k])) return msg(`The ${l} link must start with https://`);
   if (S.banner && !/^https:\/\//i.test(S.bimg)) return msg("Upload your banner picture or switch the banner off.");
-  if (!nativeUsd()) return msg("Loading the ETH price. Try again in a moment.");
+  if (!nativeUsd()) return msg(`Loading the ${SYM} price. Try again in a moment.`);
   busy = "Confirm in your wallet…"; sync();
   try {
     await H.ensureChain();
@@ -218,11 +221,11 @@ async function go() {
     const bal = await H.pub.getBalance({ address: H.account() });
     const toPay = chosen().filter((id) => !S.paid[id]);
     const promoWei = toPay.reduce((a, id) => a + BigInt(Math.ceil((price(id) / H.hypeUsd()) * 1.01 * 1e6)) * 10n ** 12n, 0n);
-    if (fee + buyWei + promoWei + 5n * 10n ** 14n > bal) { busy = ""; sync(); return msg("Not enough ETH on Robinhood Chain for the first buy and the network fee. Lower the first buy or add ETH."); }
+    if (fee + buyWei + promoWei + 5n * 10n ** 14n > bal) { busy = ""; sync(); return msg(`Not enough ${SYM} on ${CHAIN_NAME} for the first buy and the network fee. Lower the first buy or add ${SYM}.`); }
     // the promotions are paid first, in the same flow. If the launch is then cancelled, those payments are remembered and are not asked for again
     for (let i = 0; i < toPay.length; i++) { busy = `Confirm payment ${i + 1} of ${toPay.length + 1}…`; sync(); S.paid[toPay[i]] = await H.payHash(toPay[i]); }
     busy = toPay.length ? `Confirm the launch (${toPay.length + 1} of ${toPay.length + 1})…` : "Confirm in your wallet…"; sync();
-    const meta = { name, symbol: sym, description: desc, image: S.img, website: S.web || undefined, twitter: S.x || undefined, telegram: S.tg || undefined, createdOn: "https://elyscreener.com", chain: "Robinhood Chain" };
+    const meta = { name, symbol: sym, description: desc, image: S.img, website: S.web || undefined, twitter: S.x || undefined, telegram: S.tg || undefined, createdOn: "https://elyscreener.com", chain: CHAIN_NAME };
     const uri = `data:application/json;base64,${b64(JSON.stringify(meta))}`;
     const data = encodeFunctionData({ abi: ABI, functionName: "launch", args: [name, sym, uri, H.account(), 0n] });
     const hash = await sendTx({ to: launcher, data, value: fee + buyWei });
@@ -240,7 +243,7 @@ async function go() {
   } catch (e) {
     busy = ""; sync(); const m = String(e?.message || "");
     if (/reject|denied|cancel|4001/i.test(m)) return msg("Cancelled. Nothing was sent.");
-    if (/insufficient/i.test(m)) return msg("Not enough ETH on Robinhood Chain for the first buy and the network fee.");
+    if (/insufficient/i.test(m)) return msg(`Not enough ${SYM} on ${CHAIN_NAME} for the first buy and the network fee.`);
     if (/nonce/i.test(m)) return msg("Your wallet was out of sync for a moment. Nothing was sent. Press Launch again.");
     msg("The launch did not go through. Nothing was lost. " + String(e?.shortMessage || m).split("\n")[0].slice(0, 110));
   }
@@ -251,12 +254,12 @@ async function finish(coin, name, sym, S) {
   built = false;
   const d = $("lc-done"); $("launch").querySelector(".lc").hidden = true; d.hidden = false;
   const url = `https://elyscreener.com/#coin=${coin}`;
-  const data = { profile: { website: S.web, x: S.x, telegram: S.tg, about: S.desc.slice(0, 280) }, banner1: { image: S.bimg, url, title: `${name} is live on Robinhood Chain`.slice(0, 60) } };
+  const data = { profile: { website: S.web, x: S.x, telegram: S.tg, about: S.desc.slice(0, 280) }, banner1: { image: S.bimg, url, title: `${name} is live on ${CHAIN_NAME}`.slice(0, 60) } };
   const todo = Object.keys(S.paid);
-  const share = `https://x.com/intent/post?text=${encodeURIComponent(`I just launched $${sym} on Robinhood Chain. Come take a look.`)}&url=${encodeURIComponent(url)}`;
+  const share = `https://x.com/intent/post?text=${encodeURIComponent(`I just launched $${sym} on ${CHAIN_NAME}. Come take a look.`)}&url=${encodeURIComponent(url)}`;
   const st = todo.map(() => "");
   const draw = () => {
-    d.innerHTML = `<div class="lc-ok"><div class="lc-badge">🎉</div><h1>${esc(name)} is live</h1><p>$${esc(sym)} is trading on Robinhood Chain right now. You hold the first buy.</p>
+    d.innerHTML = `<div class="lc-ok"><div class="lc-badge">🎉</div><h1>${esc(name)} is live</h1><p>$${esc(sym)} is trading on ${CHAIN_NAME} right now. You hold the first buy.</p>
       <code>${esc(coin)}</code>
       <div class="lc-ca"><button type="button" id="lc-copy">Copy address</button><a href="${share}" target="_blank" rel="noopener">Share on X</a></div>
       ${todo.length ? `<div class="lc-todo"><h2>Your promotion</h2>${todo.map((id, i) => `<div class="lc-t ${st[i] || ""}"><span>${st[i] === "ok" ? "✓" : st[i] === "bad" ? "!" : "…"}</span><b>${PNAME[id] || id}</b><em>${st[i] === "ok" ? "paid, going live" : st[i] === "bad" ? "not saved" : "saving"}</em></div>`).join("")}${st.some((x) => x === "bad") ? `<button type="button" class="lc-go" id="lc-retry">Try again</button>` : `<p class="lc-hint">Each one goes live as soon as the payment is confirmed on-chain, usually within a minute.</p>`}</div>` : ""}
@@ -275,7 +278,7 @@ async function finish(coin, name, sym, S) {
 }
 
 export async function open(hooks) {
-  H = hooks; launcher = await findLauncher();
+  setChain(hooks.chain); H = hooks; launcher = await findLauncher();
   if (!built || !$("launch").querySelector(".lc")) { built = true; build(); }
   const lc = $("launch").querySelector(".lc"); if (lc) lc.hidden = false; const dn = $("lc-done"); if (dn) dn.hidden = true;
   sync();

@@ -1192,7 +1192,7 @@ async function trade(t, s, amt) {
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
     if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
-    if (!DOL0) try { fetch(`${C.api}/rpc/es_swap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_tx: hash, p_wallet: account }), keepalive: true }).catch(() => {}); } catch {}
+    if (!DOL0 && PFX === "ely_") try { fetch(`${C.api}/rpc/es_swap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_tx: hash, p_wallet: account }), keepalive: true }).catch(() => {}); } catch {}
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
@@ -1231,7 +1231,7 @@ function route() {
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
-  else if (view === "launch") import(DOL0 ? "/launch-eth.js?v=2" : "/launch.js?v=8").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
+  else if (view === "launch") import(DOL0 || C.launch ? "/launch-eth.js?v=3" : "/launch.js?v=8").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
   else if (view === "auto") import("/auto.js?v=8").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, ensureChain, send, toast, vault: C.autoVault, fromBlock: C.autoBlock, router: C.router, token: (a) => byAddr.get(String(a).toLowerCase()), poolArg, hookBad: hookGated })).catch(() => toast("Auto Trade could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
