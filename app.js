@@ -1348,13 +1348,14 @@ async function dolSend(t, s, amt, p, go) {
   const minOut = (q * BigInt(10000 - C.slippageBps)) / 10000n;
   return send({ to: p.sasa, data: encodeFunctionData({ abi: DOL_ABI, functionName: s, args: [p.token, amt, minOut, account, dl] }) });
 }
+let noRoute = false;
 async function doQuote() {
-  const amt = amountIn(); lastQuote = null; if (!cur || amt <= 0n) { $("out").textContent = "—"; return; }
+  const amt = amountIn(); lastQuote = null; noRoute = false; if (!cur || amt <= 0n) { $("out").textContent = "—"; return; }
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
-  lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
+  lastQuote = q; noRoute = aggOn(cur) && q == null; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
 }
-function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt && !aggOn(cur)) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
-$("go").addEventListener("click", async () => { if (cur?.mkt && !aggOn(cur)) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
+function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt && !aggOn(cur)) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); if (noRoute && aggOn(cur) && amt > 0n) { b.disabled = false; b.textContent = `No route here · open on ${cur.launchpad}`; return; } b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
+$("go").addEventListener("click", async () => { if (cur?.mkt && !aggOn(cur)) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } if (noRoute && aggOn(cur) && amountIn() > 0n) { window.open(mkLink(cur), "_blank", "noopener"); return; } trade(cur, side, amountIn()).catch(() => {}); });
 async function send(tx, gasFb = 600000n) { const gas = await Promise.race([pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n), new Promise((_, rej) => setTimeout(rej, 2500))]).catch(() => gasFb); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
 async function trade(t, s, amt) {
   if (aggOn(t)) return aggTrade(t, s, amt);
