@@ -128,10 +128,11 @@ async function loadTokens() {
 { const st = document.createElement("style"); st.textContent = "body.mkc #c-grade,body.mkc .st>div:nth-child(n+4),body.mkc #ctabs,body.mkc .cview,body.mkc #swap .sg2,body.mkc #swap .pay,body.mkc #quick,body.mkc #swap .get,body.mkc #note,body.mkc #cbar .s{display:none!important}body.mkc #live{display:none}"; document.head.appendChild(st); }
 const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robinhood", "robinhood-mainnet"], arb_: ["arbitrum"], mon_: ["monad"], arc_: ["arc"], hyp_: ["hyperevm"] };
 const GT_DEX = (id) => { const d = String(id || "").toLowerCase(); return /pancake/.test(d) ? "PancakeSwap" : /aerodrome/.test(d) ? "Aerodrome" : /uniswap-v4|uniswap_v4/.test(d) ? "Uniswap v4" : /uniswap/.test(d) ? "Uniswap v3" : /pons/.test(d) ? "Pons" : /four/.test(d) ? "Four.Meme" : d ? d.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Other"; };
+const MK_NATQ = { arb_: /^W?ETH$/i, mon_: /^W?MON$/i, arc_: /^USDC$/i, hyp_: /^W?HYPE$/i }; /* the chain coin as the other side of a pool: its dollar price is read from those pools */
 const MK_SKIP = /^(W?ETH|W?BNB|W?MON|WHYPE|EURC|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
 const num0 = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v)); const mkSupply = (mc, px) => (mc > 0 && px > 0 ? (BigInt(Math.max(1, Math.round(mc / px))) * 10n ** 18n).toString() : null);
 let MK = [], mkNet = null, mkAt = 0, mkBusy = false, mkTry = 0, MKNAT = 0; /* the chain coin's dollar price, read from the market list: chains without our own price feed (Arbitrum, Monad) use it */
-try { const c = JSON.parse(localStorage.getItem("es-mk:" + PFX) || "null"); if (c && Date.now() - c.at < 6 * 3600e3 && Array.isArray(c.l) && c.l.length) { MK = c.l; mkNet = c.net; mkAt = c.at; MKNAT = c.nat || 0; } } catch {}
+try { const c = JSON.parse(localStorage.getItem("es-mk2:" + PFX) || "null"); if (c && Date.now() - c.at < 6 * 3600e3 && Array.isArray(c.l) && c.l.length) { MK = c.l; mkNet = c.net; mkAt = c.at; MKNAT = c.nat || 0; } } catch {}
 function mergeMarket() {
   if (!MK.length) return;
   for (const m of MK) { const a = m.address.toLowerCase(); const have = byAddr.get(a); if (have) { if (have.mkt) continue; if (!(have.vol24_hype > 0) && !(have.holders > 0)) Object.assign(have, { change24: have.change24 ?? m.change24 }); continue; } byAddr.set(a, m); tokens.push(m); }
@@ -142,19 +143,19 @@ async function loadMarket() {
     for (const net of nets) {
       const rows = new Map(); const nats = []; let ok = false;
       for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= 3; p++) {
-        let j; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools?page=${p}&include=base_token&sort=${sort}`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) { if (r.status === 404) break; continue; } j = await r.json(); } catch { continue; }
+        let j; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) { if (r.status === 404) break; continue; } j = await r.json(); } catch { continue; }
         ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
         for (const d of j.data || []) {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const addr = bt.slice(bt.indexOf("_") + 1).toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(addr)) continue;
           const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim(); if (!sym || MK_SKIP.test(sym)) continue;
           const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 1000) continue;
-          { const u = Number(a.base_token_price_usd), n = Number(a.base_token_price_native_currency); if (u > 0 && n > 0 && liq >= 20000) nats.push(u / n); }
+          { const qid = d.relationships?.quote_token?.data?.id, qs = String(toks.get(qid)?.symbol || ""), qu = Number(a.quote_token_price_usd); if (qu > 0 && liq >= 20000 && MK_NATQ[PFX] && MK_NATQ[PFX].test(qs)) nats.push(qu); }
           const cur = rows.get(addr); if (cur && (cur.vol_usd > vol || (cur.vol_usd === vol && cur.liq >= liq))) continue;
           const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
           rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: String(a.address || "").toLowerCase(), mkt: true, mkNet: net, liq, pc: { m5: num0(a.price_change_percentage?.m5), h1: num0(a.price_change_percentage?.h1), h6: num0(a.price_change_percentage?.h6) }, supply: mkSupply(mc, Number(a.base_token_price_usd)), vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
         }
       }
-      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mkTry = 0; if (nats.length >= 3) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; if (!hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} break; }
+      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mkTry = 0; if (nats.length >= 2) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; if (!hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk2:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} break; }
     }
   } catch {}
   mkBusy = false;
