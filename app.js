@@ -81,7 +81,7 @@ const mergePending = () => { for (const [k, t] of PENDING) { if (byAddr.has(k)) 
  */
 const QUIET_AFTER = 2 * 3600e3;
 /* coins listed from outside (Base: Uniswap, Aerodrome) have no holder count here: they are judged by their market and volume only */
-const EXT = (t) => !!t && (C.extPads || []).includes(t.launchpad);
+const EXT = (t) => !!t && (t.mkt || (C.extPads || []).includes(t.launchpad));
 const quiet = (t) => !!t.created_at && Date.now() - Date.parse(t.created_at) > QUIET_AFTER && ((t.buys24 || 0) + (t.sells24 || 0)) === 0 && (EXT(t) || (t.holders || 0) <= 2);
 async function loadHype() {
   try { const r = await rest("ely_meta?select=v&k=eq.hype_usd&limit=1"); const v = r?.[0]?.v; hypeUsd = typeof v === "number" ? v : Number(v?.usd ?? v?.price ?? v) || hypeUsd; } catch {}
@@ -119,9 +119,42 @@ async function loadTokens() {
   tokens = all.filter((t) => (!quiet(t) || pinned(t)) && !copies.has(t.address.toLowerCase()));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
   for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
-  mergePending();
+  mergePending(); mergeMarket(); loadMarket();
   verifyStocks(all).then((ch) => { if (ch && $("home") && !$("home").hidden) renderHome(); }).catch(() => {});
 }
+
+/* ---------- Market coins: the busiest coins on this chain from any DEX or launchpad (Uniswap, Aerodrome, PancakeSwap, Pons, ...), read straight from GeckoTerminal in the browser (every visitor uses their own request limit) ---------- */
+const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robinhood", "robinhood-mainnet"] };
+const GT_DEX = (id) => { const d = String(id || "").toLowerCase(); return /pancake/.test(d) ? "PancakeSwap" : /aerodrome/.test(d) ? "Aerodrome" : /uniswap-v4|uniswap_v4/.test(d) ? "Uniswap v4" : /uniswap/.test(d) ? "Uniswap v3" : /pons/.test(d) ? "Pons" : /four/.test(d) ? "Four.Meme" : d ? d.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Other"; };
+const MK_SKIP = /^(W?ETH|W?BNB|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
+let MK = [], mkNet = null, mkAt = 0, mkBusy = false;
+function mergeMarket() {
+  if (!MK.length) return;
+  for (const m of MK) { const a = m.address.toLowerCase(); const have = byAddr.get(a); if (have) { if (have.mkt) continue; if (!(have.vol24_hype > 0) && !(have.holders > 0)) Object.assign(have, { change24: have.change24 ?? m.change24 }); continue; } byAddr.set(a, m); tokens.push(m); }
+}
+async function loadMarket() {
+  if (PFX === "ely_" || mkBusy || Date.now() - mkAt < 300e3) return; const nets = mkNet ? [mkNet] : GT_NETS[PFX]; if (!nets) return; mkBusy = true;
+  try {
+    for (const net of nets) {
+      const rows = new Map(); let ok = false;
+      for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= 3; p++) {
+        let j; try { const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools?page=${p}&include=base_token&sort=${sort}`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) { if (r.status === 404) break; continue; } j = await r.json(); } catch { continue; }
+        ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
+        for (const d of j.data || []) {
+          const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const addr = bt.slice(bt.indexOf("_") + 1).toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(addr)) continue;
+          const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim(); if (!sym || MK_SKIP.test(sym)) continue;
+          const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 1000) continue;
+          const cur = rows.get(addr); if (cur && cur.liq >= liq) continue;
+          const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
+          rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: String(a.address || "").toLowerCase(), mkt: true, mkNet: net, liq, vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
+        }
+      }
+      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mergeMarket(); try { if (!$("home").hidden) renderHome(); } catch {} break; }
+    }
+  } catch {}
+  mkBusy = false;
+}
+const mkLink = (t) => `https://www.geckoterminal.com/${t.mkNet}/pools/${t.pool}`;
 /* every real Robinhood stock token runs the same contract code as the reference token, a copy with the same name and ticker does not: told apart on-chain, checked once per token and remembered */
 async function verifyStocks(all) {
   if (!C.stockRef) return false;
@@ -152,7 +185,7 @@ function loadCache() {
     return true;
   } catch { return false; }
 }
-const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
+const volUsd = (t) => (t.mkt ? t.vol_usd || 0 : (t.vol24_hype || 0) * hypeUsd);
 /* Trending: real interest only. A coin needs a real market cap, real holders and a volume that makes sense for its size (a few-thousand-dollar coin with half a million in volume is wash trading). Ranked by volume, with the volume capped at 20x market cap and nudged by how many holders it has. Boosted coins keep their paid spot. */
 /* coins from other DEXs on Base / BNB / Robinhood were not launched here, so their holders are not scanned (holders = 0): that means "unknown", not "nobody holds it" */
 const UNS = (t) => PFX !== "ely_" && !((t.holders || 0) > 0);
@@ -716,6 +749,8 @@ function buildCandles() {
 }
 function drawChart() {
   if ($("coin").hidden) return;
+  if (cur?.mkt) { const el = $("chart"); if (el.dataset.mk !== cur.pool) { try { chart && chart.remove(); } catch {} chart = null; chartKey = ""; el.innerHTML = `<iframe src="https://www.geckoterminal.com/${cur.mkNet}/pools/${cur.pool}?embed=1&info=0&swaps=0&light_chart=1" style="width:100%;height:100%;min-height:320px;border:0" loading="lazy" title="Chart"></iframe>`; el.dataset.mk = cur.pool; } return; }
+  if ($("chart").dataset.mk) { $("chart").dataset.mk = ""; $("chart").innerHTML = ""; chart = null; chartKey = ""; }
   const key = `${cur?.address}:${tf}`; const fresh = key !== chartKey; chartKey = key;
   /* a new coin (or timeframe) always starts on a clean chart, so it opens right at the coin's current value instead of the last coin's price range */
   if (fresh && chart) { try { chart.remove(); } catch {} chart = null; $("chart").querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); }
@@ -1260,10 +1295,11 @@ async function doQuote() {
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
   lastQuote = q; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${num(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
 }
-function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
-$("go").addEventListener("click", async () => { if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
+function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
+$("go").addEventListener("click", async () => { if (cur?.mkt) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } trade(cur, side, amountIn()).catch(() => {}); });
 async function send(tx) { const gas = await Promise.race([pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n), new Promise((_, rej) => setTimeout(rej, 2500))]).catch(() => 600000n); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
 async function trade(t, s, amt) {
+  if (t?.mkt) { window.open(mkLink(t), "_blank", "noopener"); return; }
   if (!t || amt <= 0n) return; if (await hookGated(t.hooks)) { toast("Trading is off for this coin: its contract can keep a seller\u2019s payout."); updateGo(); return; } const p = poolArg(t); if (!p) { toast("This pool can't be traded here yet."); return; }
   const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
   try {
