@@ -27,6 +27,15 @@ window.ES = {
       launchOpen: true, quickBuy: "0.01", slippageBps: 300, quickEth: ["0.005", "0.01", "0.02", "0.05"], quickBuyEth: "0.01", gasReserve: 0.002,
       pads: { ElyScreener: { color: "#F0B90B", site: "https://elyscreener.com" }, Other: { color: "#8A97A8", site: "" } },
     },
+    base: {
+      name: "Base", short: "Base", color: "#0052FF", symbol: "ETH", prefix: "base_",
+      chainId: 8453, rpcs: ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.llamarpc.com"], walletRpc: "https://mainnet.base.org",
+      explorer: "https://basescan.org", router: "0xbfdf97855cae452339811a74789bd167238c7a4a", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      // ElyScreener's own Base launcher (coins made on elyscreener.com, paid in ETH). Coins launched elsewhere on Base are not listed here yet.
+      launch: { launcher: "0xd96dbd1e583b0972b6e13f1a8654823088468753", wrapped: "0x4200000000000000000000000000000000000006", chips: [0.002, 0.005, 0.01, 0.02] },
+      launchOpen: true, quickBuy: "0.005", slippageBps: 300, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
+      pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, Other: { color: "#8A97A8", site: "" } },
+    },
   },
   chainId: 99901,
   rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club", "https://elyscreener.com/api/ely-rpc"],
