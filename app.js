@@ -126,9 +126,9 @@ async function loadTokens() {
 
 /* ---------- Market coins: the busiest coins on this chain from any DEX or launchpad (Uniswap, Aerodrome, PancakeSwap, Pons, ...), read straight from GeckoTerminal in the browser (every visitor uses their own request limit) ---------- */
 { const st = document.createElement("style"); st.textContent = "body.mkc #c-grade,body.mkc .st>div:nth-child(n+4),body.mkc #ctabs,body.mkc .cview,body.mkc #swap .sg2,body.mkc #swap .pay,body.mkc #quick,body.mkc #swap .get,body.mkc #note,body.mkc #cbar .s{display:none!important}body.mkc #live{display:none}"; document.head.appendChild(st); }
-const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robinhood", "robinhood-mainnet"], arb_: ["arbitrum"], mon_: ["monad"] };
+const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robinhood", "robinhood-mainnet"], arb_: ["arbitrum"], mon_: ["monad"], arc_: ["arc"], hyp_: ["hyperevm"] };
 const GT_DEX = (id) => { const d = String(id || "").toLowerCase(); return /pancake/.test(d) ? "PancakeSwap" : /aerodrome/.test(d) ? "Aerodrome" : /uniswap-v4|uniswap_v4/.test(d) ? "Uniswap v4" : /uniswap/.test(d) ? "Uniswap v3" : /pons/.test(d) ? "Pons" : /four/.test(d) ? "Four.Meme" : d ? d.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Other"; };
-const MK_SKIP = /^(W?ETH|W?BNB|W?MON|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
+const MK_SKIP = /^(W?ETH|W?BNB|W?MON|WHYPE|EURC|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
 const num0 = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v)); const mkSupply = (mc, px) => (mc > 0 && px > 0 ? (BigInt(Math.max(1, Math.round(mc / px))) * 10n ** 18n).toString() : null);
 let MK = [], mkNet = null, mkAt = 0, mkBusy = false, mkTry = 0, MKNAT = 0; /* the chain coin's dollar price, read from the market list: chains without our own price feed (Arbitrum, Monad) use it */
 try { const c = JSON.parse(localStorage.getItem("es-mk:" + PFX) || "null"); if (c && Date.now() - c.at < 6 * 3600e3 && Array.isArray(c.l) && c.l.length) { MK = c.l; mkNet = c.net; mkAt = c.at; MKNAT = c.nat || 0; } } catch {}
