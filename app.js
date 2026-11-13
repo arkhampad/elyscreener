@@ -167,7 +167,7 @@ const gtOn = (t) => !!t && (t.mkt || (PFX !== "ely_" && EXT(t) && t.launchpad !=
 const mkBase = (t) => `https://api.geckoterminal.com/api/v2/networks/${t.mkNet || mkNet || GT_NETS[PFX][0]}/pools/${t.pool}`;
 /* carry the last candle forward to now, so a chart with no recent trades still reaches today (like every other coin) */
 /* every coin's chart reaches "now" at the coin's current price, even when its last stored trade is old */
-const fillNow = (cs) => { const o = mkFill(cs); if (o.length && cur && cur.price_hype > 0) { const p = cur.price_hype * hypeUsd * cmul(), l = o[o.length - 1]; if (p > 0 && isFinite(p)) { const b = tf * 60, now = Math.floor(Date.now() / 1000 / b) * b; if (l.time < now) o.push({ time: now, open: l.close, high: Math.max(l.close, p), low: Math.min(l.close, p), close: p, v: 0 }); else { l.close = p; l.high = Math.max(l.high, p); l.low = Math.min(l.low, p); } } } return o; };
+const fillNow = (cs) => mkFill(cs);
 const mkFill = (cs) => { if (!cs.length) return cs; const b = tf * 60, now = Math.floor(Date.now() / 1000 / b) * b; let last = cs[cs.length - 1], n = 0; const out = cs.slice(); for (let tm = last.time + b; tm <= now && n < 400; tm += b, n++) out.push({ time: tm, open: last.close, high: last.close, low: last.close, close: last.close, v: 0 }); return out; };
 const mkCs = () => { const k = cmul(); return (MKO.get(`${cur.pool}:${tf}`) || []).map((x) => ({ time: x[0], open: x[1] * k, high: x[2] * k, low: x[3] * k, close: x[4] * k, v: x[5] || 0 })); };
 const mktCs = () => mkFill(mkCs());
