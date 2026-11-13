@@ -119,6 +119,7 @@ async function loadTokens() {
   tokens = all.filter((t) => (!quiet(t) || pinned(t)) && !copies.has(t.address.toLowerCase()));
   byAddr = new Map(all.map((t) => [t.address.toLowerCase(), t]));
   for (const st of QS.values()) for (const t of st.rows) if (!byAddr.has(t.address.toLowerCase())) byAddr.set(t.address.toLowerCase(), t);
+  if (PFX !== "ely_") tokens = tokens.filter((t) => !(EXT(t) && MK_SKIP.test(String(t.symbol || ""))));
   mergePending(); mergeMarket(); loadMarket();
   verifyStocks(all).then((ch) => { if (ch && $("home") && !$("home").hidden) renderHome(); }).catch(() => {});
 }
