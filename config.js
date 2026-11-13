@@ -34,7 +34,7 @@ window.ES = {
       // ElyScreener's own Base launcher (coins made on elyscreener.com, paid in ETH). Coins launched elsewhere on Base are not listed here yet.
       launch: { launcher: "0xd96dbd1e583b0972b6e13f1a8654823088468753", wrapped: "0x4200000000000000000000000000000000000006", chips: [0.002, 0.005, 0.01, 0.02] },
       launchOpen: true, quickBuy: "0.005", slippageBps: 300, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
-      pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, Aerodrome: { color: "#3B6BFF", site: "https://aerodrome.finance" }, Other: { color: "#8A97A8", site: "" } },
+      extPads: ["Uniswap v3", "Aerodrome", "Uniswap v4", "Clanker"], pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, Aerodrome: { color: "#3B6BFF", site: "https://aerodrome.finance" }, "Uniswap v4": { color: "#FF5CA8", site: "https://app.uniswap.org" }, Clanker: { color: "#8B5CF6", site: "https://clanker.world" }, Other: { color: "#8A97A8", site: "" } },
     },
   },
   chainId: 99901,

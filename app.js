@@ -78,7 +78,9 @@ const mergePending = () => { for (const [k, t] of PENDING) { if (byAddr.has(k)) 
  * lists, the "New today" / "Coins" numbers and the launchpad counts.
  */
 const QUIET_AFTER = 2 * 3600e3;
-const quiet = (t) => !!t.created_at && Date.now() - Date.parse(t.created_at) > QUIET_AFTER && ((t.buys24 || 0) + (t.sells24 || 0)) === 0 && (t.holders || 0) <= 2;
+/* coins listed from outside (Base: Uniswap, Aerodrome) have no holder count here: they are judged by their market and volume only */
+const EXT = (t) => !!t && (C.extPads || []).includes(t.launchpad);
+const quiet = (t) => !!t.created_at && Date.now() - Date.parse(t.created_at) > QUIET_AFTER && ((t.buys24 || 0) + (t.sells24 || 0)) === 0 && (EXT(t) || (t.holders || 0) <= 2);
 async function loadHype() {
   try { const r = await rest("ely_meta?select=v&k=eq.hype_usd&limit=1"); const v = r?.[0]?.v; hypeUsd = typeof v === "number" ? v : Number(v?.usd ?? v?.price ?? v) || hypeUsd; } catch {}
   const he = $("hype"); if (he) he.textContent = hypeUsd ? `$${hypeUsd.toFixed(2)}` : "—";
@@ -150,8 +152,8 @@ function loadCache() {
 }
 const volUsd = (t) => (t.vol24_hype || 0) * hypeUsd;
 /* Trending: real interest only. A coin needs a real market cap, real holders and a volume that makes sense for its size (a few-thousand-dollar coin with half a million in volume is wash trading). Ranked by volume, with the volume capped at 20x market cap and nudged by how many holders it has. Boosted coins keep their paid spot. */
-const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= 10000 && (t.holders || 0) >= 100 && v <= 50 * mc; };
-const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (0.5 + Math.min(t.holders || 0, 1000) / 2000); };
+const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= 10000 && (EXT(t) || (t.holders || 0) >= 100) && v <= 50 * mc; };
+const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (EXT(t) ? 1 : 0.5 + Math.min(t.holders || 0, 1000) / 2000); };
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
 /* volume that counts toward launchpad and site totals: capped at 20x the coin's market cap, and ignored for coins under $1K. One bot-pumped coin can otherwise show billions and flatten every other pad. */
 const cvol = (t) => { const mc = mcUsd(t) || 0; return mc >= 1000 ? Math.min(volUsd(t), 20 * mc) : 0; };
@@ -160,7 +162,7 @@ const isNew = (t) => t.created_at && Date.now() - Date.parse(t.created_at) < 864
 function safety(t, x = {}) {
   let sc = 100; const why = [];
   const top = t.top10_pct; if (top != null) { if (top > 60) { sc -= 30; why.push(`top 10 hold ${top.toFixed(0)}%`); } else if (top > 40) { sc -= 15; why.push(`top 10 hold ${top.toFixed(0)}%`); } }
-  const h = t.holders || 0; if (h < 15) { sc -= 20; why.push(`${h} holders`); } else if (h < 50) { sc -= 8; }
+  const h = t.holders || 0; if (EXT(t)) {} else if (h < 15) { sc -= 20; why.push(`${h} holders`); } else if (h < 50) { sc -= 8; }
   const b = t.buys24 || 0, sl = t.sells24 || 0; if (sl > 20 && sl > b * 2) { sc -= 12; why.push("heavy selling"); }
   if (t.change24 != null && t.change24 < -70) { sc -= 10; why.push("down 70%+"); }
   if (t.venue === "cl") { sc -= 5; }
