@@ -1091,8 +1091,9 @@ async function addChain(hex, urls) {
 }
 async function ensureChain() {
   const hex = "0x" + C.chainId.toString(16);
-  const cur = await eth().request({ method: "eth_chainId" });
-  if (cur?.toLowerCase() !== hex) {
+  let cur = await eth().request({ method: "eth_chainId" });
+  cur = typeof cur === "number" ? "0x" + cur.toString(16) : String(cur || "").toLowerCase(); // WalletConnect returns a number, injected wallets a hex string
+  if (cur !== hex && Number(cur) !== C.chainId) {
     const urls = await healthyRpcs(); // only needed when the wallet has to add or switch the network
     try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
     catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902|not approved/i.test(String(e?.message))) { await addChain(hex, urls); if (wcp && eth() === wcp) await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }).catch(() => {}); } else throw e; }
