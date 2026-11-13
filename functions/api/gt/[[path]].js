@@ -1,7 +1,7 @@
 // ElyScreener market-data doorway: the browser asks elyscreener.com/api/gt/..., this asks GeckoTerminal and keeps the answer at the edge for a short while,
 // so every visitor shares one request instead of each using their own allowance (the free limit is a few calls a second, which made charts open late).
 // Only GET, only pool lists, one pool's candles and one pool's trades. If GeckoTerminal is busy, the last good copy is served instead of an error.
-const OK = /^networks\/[a-z0-9-]+\/pools(\/0x[0-9a-fA-F]{40}\/(ohlcv\/(minute|hour|day)|trades))?$/;
+const OK = /^networks\/[a-z0-9_-]+\/(pools|trending_pools|new_pools|pools\/[A-Za-z0-9]{32,66}\/(ohlcv\/(minute|hour|day)|trades))$/;
 const head = { "content-type": "application/json", "access-control-allow-origin": "*" };
 export async function onRequest({ request, params }) {
   if (request.method !== "GET") return new Response("read-only", { status: 405 });
