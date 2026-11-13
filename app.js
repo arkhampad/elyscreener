@@ -151,8 +151,8 @@ async function loadMarket() {
         for (const d of j.data || []) {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const SOLC = PFX === "sol_"; const raw = bt.slice(bt.indexOf("_") + 1); const addr = SOLC ? raw : raw.toLowerCase(); if (SOLC ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr) : !/^0x[0-9a-f]{40}$/.test(addr)) continue;
           const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim();
-          { const re = MK_NATQ[PFX], lq = Number(a.reserve_in_usd) || 0; if (re && lq >= 20000) { const qid = d.relationships?.quote_token?.data?.id, qs = String(toks.get(qid)?.symbol || ""), qu = Number(a.quote_token_price_usd), bu = Number(a.base_token_price_usd); if (re.test(qs) && qu > 0) nats.push(qu); else if (re.test(sym) && bu > 0) nats.push(bu); } }
-          if (!sym || MK_SKIP.test(sym)) continue;
+          { const re = MK_NATQ[PFX], lq = Number(a.reserve_in_usd) || 0; if (re && lq >= 20000) { const qid = d.relationships?.quote_token?.data?.id, qs = String(toks.get(qid)?.symbol || ""), qu = Number(a.quote_token_price_usd), bu = Number(a.base_token_price_usd); const WS = "So11111111111111111111111111111111111111112"; if (SOLC ? (qid && qid.endsWith(WS) && qu > 0) : (re.test(qs) && qu > 0)) nats.push(qu); else if (SOLC ? (addr === WS && bu > 0) : (re.test(sym) && bu > 0)) nats.push(bu); } }
+          if (!sym || MK_SKIP.test(sym) || (SOLC && addr === "So11111111111111111111111111111111111111112")) continue;
           const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 1000) continue;
           const cur = rows.get(addr); if (cur && (cur.vol_usd > vol || (cur.vol_usd === vol && cur.liq >= liq))) continue;
           const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
