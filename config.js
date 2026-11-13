@@ -1,5 +1,7 @@
 // ElyScreener — edit here, nothing else needs touching.
 window.ES = {
+  // WalletConnect (Reown) project id: lets phones connect any wallet app without leaving this page
+  wcProjectId: "945f767378b8d7d10716f51cb1509207",
   // data comes through our own /api (see functions/api), never straight from the store
   api: "/api",
   // Elysium mainnet

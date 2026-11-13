@@ -1008,7 +1008,20 @@ function canTrade(t) { return !isStock(t) && !!routerOf(t) && !!poolArg(t); }
 
 let account = null;
 const providers = []; addEventListener("eip6963:announceProvider", (e) => { if (!providers.some((p) => p.info.uuid === e.detail.info.uuid)) providers.push(e.detail); }); dispatchEvent(new Event("eip6963:requestProvider"));
-const eth = () => { const mm = providers.find((p) => /metamask/i.test(p.info.name)) || providers[0]; return mm?.provider || window.ethereum || null; };
+let wcp = null; // WalletConnect provider (phones without a wallet in the browser)
+const WC_ID = String(window.ES.wcProjectId || "").trim();
+const eth = () => { const mm = providers.find((p) => /metamask/i.test(p.info.name)) || providers[0]; return mm?.provider || window.ethereum || wcp || null; };
+async function wcInit() {
+  if (wcp) return wcp; if (!WC_ID) return null;
+  if (!window.__esWC) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "/wc.js?v=1"; sc.onload = res; sc.onerror = () => rej(new Error("Could not load the wallet connector.")); document.head.append(sc); });
+  const ids = [...new Set([C.chainId, ...Object.values(CHAINS).map((x) => x.chainId), window.ES.chainId].filter(Boolean))];
+  const rpcMap = {}; for (const [k, v] of Object.entries(CHAINS)) if (v.chainId && v.rpcs) rpcMap[v.chainId] = v.rpcs[0]; if (window.ES.chainId && window.ES.rpcs) rpcMap[window.ES.chainId] = window.ES.rpcs[0];
+  const p = await window.__esWC.init({ projectId: WC_ID, chains: [1], optionalChains: ids, rpcMap, showQrModal: true, metadata: { name: "ElyScreener", description: "The live crypto screener", url: location.origin, icons: [location.origin + "/assets/icon-192.png"] } });
+  wcp = p; try { p.on("accountsChanged", (a) => setAcct(a?.[0])); p.on("disconnect", () => setAcct(null)); p.on("connect", () => setTimeout(syncWallet, 50)); } catch {}
+  return p;
+}
+// iOS reloads the page when you come back from the wallet app: a saved WalletConnect session is picked up again here
+try { if (WC_ID && Object.keys(localStorage).some((k) => k.startsWith("wc@2:"))) setTimeout(() => { if (!window.ethereum && !providers.length) wcInit().then(() => syncWallet()).catch(() => {}); }, 900); } catch {}
 /* wallet picker: open this page inside a wallet app's browser */
 function walletSheet(here, full) {
   const u = encodeURIComponent(full);
@@ -1038,6 +1051,10 @@ function walletSheet(here, full) {
 }
 
 async function connect() {
+  if (!eth() && WC_ID) {
+    try { const p = await wcInit(); if (!p.session) await p.connect(); }
+    catch (e) { const m = String(e?.message || e); if (!/closed|rejected|denied|cancel/i.test(m)) toast(esc(m.split("\n")[0].slice(0, 140))); return null; }
+  }
   if (!eth()) {
     const mobile = /iphone|ipad|android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
     const cq = CHAIN_ID !== "elysium" ? "?chain=" + CHAIN_ID : ""; const here = location.host + location.pathname + cq + location.hash; const full = location.origin + location.pathname + cq + location.hash;
@@ -1078,7 +1095,7 @@ async function ensureChain() {
   if (cur?.toLowerCase() !== hex) {
     const urls = await healthyRpcs(); // only needed when the wallet has to add or switch the network
     try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
-    catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902/i.test(String(e?.message))) await addChain(hex, urls); else throw e; }
+    catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902|not approved/i.test(String(e?.message))) { await addChain(hex, urls); if (wcp && eth() === wcp) await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }).catch(() => {}); } else throw e; }
   }
   if (!(await walletRpcAlive())) {
     // no wallet prompts, nothing scary for the user: wait quietly for the network to come back
