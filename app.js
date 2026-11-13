@@ -169,7 +169,9 @@ const mkBase = (t) => `https://api.geckoterminal.com/api/v2/networks/${t.mkNet |
 /* every coin's chart reaches "now" at the coin's current price, even when its last stored trade is old */
 const fillNow = (cs) => mkFill(cs);
 const mkFill = (cs) => { if (!cs.length) return cs; const b = tf * 60, now = Math.floor(Date.now() / 1000 / b) * b; let last = cs[cs.length - 1], n = 0; const out = cs.slice(); for (let tm = last.time + b; tm <= now && n < 400; tm += b, n++) out.push({ time: tm, open: last.close, high: last.close, low: last.close, close: last.close, v: 0 }); return out; };
-const mkCs = () => { const k = cmul(); return (MKO.get(`${cur.pool}:${tf}`) || []).map((x) => ({ time: x[0], open: x[1] * k, high: x[2] * k, low: x[3] * k, close: x[4] * k, v: x[5] || 0 })); };
+/* GeckoTerminal sometimes returns a single bad wick (25x the price for one candle) that flattens the whole chart: cut wicks that are wildly outside the coin's normal range */
+const mkClean = (l) => { if (l.length < 4) return l; const cl = l.map((x) => x[4]).filter((v) => v > 0).sort((a, b) => a - b); const med = cl[cl.length >> 1] || 0; if (!med) return l; return l.map((x) => { const top = Math.max(x[1], x[4]), bot = Math.min(x[1], x[4]); let hi = x[2], lo = x[3]; if (hi > med * 5 && hi > top * 3) hi = top; if (lo < med / 5 && lo * 3 < bot) lo = bot; return [x[0], x[1], hi, lo, x[4], x[5]]; }); };
+const mkCs = () => { const k = cmul(); return mkClean(MKO.get(`${cur.pool}:${tf}`) || []).map((x) => ({ time: x[0], open: x[1] * k, high: x[2] * k, low: x[3] * k, close: x[4] * k, v: x[5] || 0 })); };
 const mktCs = () => mkFill(mkCs());
 const mkTfParts = (tf) => (tf >= 240 ? ["hour", 4] : tf >= 60 ? ["hour", 1] : ["minute", tf]);
 async function fetchMktOhlcv(t, tfv, tries = 3) {
@@ -241,7 +243,8 @@ const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t),
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
 /* volume that counts toward launchpad and site totals: capped at 20x the coin's market cap, and ignored for coins under $1K. One bot-pumped coin can otherwise show billions and flatten every other pad. */
 const cvol = (t) => { const mc = mcUsd(t) || 0; return mc >= 1000 ? Math.min(volUsd(t), 20 * mc) : 0; };
-const isNew = (t) => t.created_at && Date.now() - Date.parse(t.created_at) < 86400e3;
+/* a market coin's created_at is its newest pool, not the coin: a coin worth over $50M is not new just because it got a fresh pool */
+const isNew = (t) => t.created_at && Date.now() - Date.parse(t.created_at) < 86400e3 && !(t.mkt && (mcUsd(t) || 0) > 5e7);
 /* safety grade: 0-100 from what we can see on-chain. x = { bots, devPct, devSold } when known (coin page). */
 function safety(t, x = {}) {
   let sc = 100; const why = [];
