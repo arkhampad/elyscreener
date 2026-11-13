@@ -130,7 +130,8 @@ const GT_NETS = { base_: ["base"], bnb_: ["bsc"], rh_: ["robinhood-chain", "robi
 const GT_DEX = (id) => { const d = String(id || "").toLowerCase(); return /pancake/.test(d) ? "PancakeSwap" : /aerodrome/.test(d) ? "Aerodrome" : /uniswap-v4|uniswap_v4/.test(d) ? "Uniswap v4" : /uniswap/.test(d) ? "Uniswap v3" : /pons/.test(d) ? "Pons" : /four/.test(d) ? "Four.Meme" : d ? d.replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Other"; };
 const MK_SKIP = /^(W?ETH|W?BNB|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
 const num0 = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v)); const mkSupply = (mc, px) => (mc > 0 && px > 0 ? (BigInt(Math.max(1, Math.round(mc / px))) * 10n ** 18n).toString() : null);
-let MK = [], mkNet = null, mkAt = 0, mkBusy = false;
+let MK = [], mkNet = null, mkAt = 0, mkBusy = false, mkTry = 0;
+try { const c = JSON.parse(localStorage.getItem("es-mk:" + PFX) || "null"); if (c && Date.now() - c.at < 6 * 3600e3 && Array.isArray(c.l) && c.l.length) { MK = c.l; mkNet = c.net; mkAt = c.at; } } catch {}
 function mergeMarket() {
   if (!MK.length) return;
   for (const m of MK) { const a = m.address.toLowerCase(); const have = byAddr.get(a); if (have) { if (have.mkt) continue; if (!(have.vol24_hype > 0) && !(have.holders > 0)) Object.assign(have, { change24: have.change24 ?? m.change24 }); continue; } byAddr.set(a, m); tokens.push(m); }
@@ -147,22 +148,27 @@ async function loadMarket() {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const addr = bt.slice(bt.indexOf("_") + 1).toLowerCase(); if (!/^0x[0-9a-f]{40}$/.test(addr)) continue;
           const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim(); if (!sym || MK_SKIP.test(sym)) continue;
           const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 1000) continue;
-          const cur = rows.get(addr); if (cur && cur.liq >= liq) continue;
+          const cur = rows.get(addr); if (cur && (cur.vol_usd > vol || (cur.vol_usd === vol && cur.liq >= liq))) continue;
           const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
           rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: String(a.address || "").toLowerCase(), mkt: true, mkNet: net, liq, pc: { m5: num0(a.price_change_percentage?.m5), h1: num0(a.price_change_percentage?.h1), h6: num0(a.price_change_percentage?.h6) }, supply: mkSupply(mc, Number(a.base_token_price_usd)), vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
         }
       }
-      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mergeMarket(); try { if (!$("home").hidden) renderHome(); } catch {} break; }
+      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); mkTry = 0; try { localStorage.setItem("es-mk:" + PFX, JSON.stringify({ at: mkAt, net, l: MK })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); } catch {} break; }
     }
   } catch {}
   mkBusy = false;
+  if (Date.now() - mkAt > 280e3 && mkTry++ < 4) setTimeout(() => { mkAt = 0; loadMarket(); }, 15000);
 }
 
 /* Market coins: chart candles and trades come from GeckoTerminal, drawn by our own chart and lists (same look, same theme as every other coin) */
 const MKO = new Map(); let mkTrAt = 0;
-const mkBase = (t) => `https://api.geckoterminal.com/api/v2/networks/${t.mkNet}/pools/${t.pool}`;
+/* a coin whose chart and trades come from GeckoTerminal: market coins, and coins from other DEXs that we list from our own database (their stored swaps can stop days before today) */
+const gtOn = (t) => !!t && (t.mkt || (PFX !== "ely_" && EXT(t) && t.launchpad !== "ElyScreener" && !!(t.mkNet || mkNet || GT_NETS[PFX]?.[0]) && !!t.pool));
+const mkBase = (t) => `https://api.geckoterminal.com/api/v2/networks/${t.mkNet || mkNet || GT_NETS[PFX][0]}/pools/${t.pool}`;
+/* carry the last candle forward to now, so a chart with no recent trades still reaches today (like every other coin) */
+const mkFill = (cs) => { if (!cs.length) return cs; const b = tf * 60, now = Math.floor(Date.now() / 1000 / b) * b; let last = cs[cs.length - 1], n = 0; const out = cs.slice(); for (let tm = last.time + b; tm <= now && n < 400; tm += b, n++) out.push({ time: tm, open: last.close, high: last.close, low: last.close, close: last.close, v: 0 }); return out; };
 const mkCs = () => { const k = cmul(); return (MKO.get(`${cur.pool}:${tf}`) || []).map((x) => ({ time: x[0], open: x[1] * k, high: x[2] * k, low: x[3] * k, close: x[4] * k, v: x[5] || 0 })); };
-const mktCs = mkCs;
+const mktCs = () => mkFill(mkCs());
 const mkTfParts = (tf) => (tf >= 240 ? ["hour", 4] : tf >= 60 ? ["hour", 1] : ["minute", tf]);
 async function fetchMktOhlcv(t, tfv, tries = 3) {
   const key = `${t.pool}:${tfv}`; const have = MKO.get(key); if (have && have.ok && Date.now() - have.at < 90e3) return have; if (have && have.busy) return have;
@@ -180,17 +186,17 @@ async function fetchMktOhlcv(t, tfv, tries = 3) {
   return slot;
 }
 async function loadMktOhlcv() {
-  const t = cur; if (!t?.mkt) return; await fetchMktOhlcv(t, tf);
+  const t = cur; if (!gtOn(t)) return; await fetchMktOhlcv(t, tf);
   // then the other timeframes quietly, one at a time, so switching is instant
   if (!t.mkPreBusy && cur === t && !t.mkPreDone) { t.mkPreBusy = true; for (const o of [15, 60, 5, 240, 1]) { if (o === tf || cur !== t) continue; await new Promise((x) => setTimeout(x, 2200)); if (cur !== t) break; await fetchMktOhlcv(t, o, 1); } t.mkPreBusy = false; if (cur === t) t.mkPreDone = true; }
 }
 async function loadMktTrades(t) {
-  if (!t?.mkt || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
+  if (!gtOn(t) || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
   try { const r = await fetch(`${mkBase(t)}/trades`, { headers: { accept: "application/json;version=20230302" } }); if (!r.ok) return; const j = await r.json(); if (cur !== t) return; const px = hypeUsd || 1;
     trades = (j.data || []).map((d) => { const a = d.attributes || {}, buy = a.kind === "buy", pu = Number(buy ? a.price_to_in_usd : a.price_from_in_usd), vu = Number(a.volume_in_usd) || 0; return { at: a.block_timestamp, side: buy ? "buy" : "sell", trader: a.tx_from_address || "", tx: a.tx_hash, hype: vu / px, amount: 0, price_hype: pu > 0 ? pu / px : 0 }; }).filter((x) => x.at);
     renderTrades(); } catch {}
 }
-setInterval(() => { const c = cur; if (c?.mkt && !document.hidden && !$("coin").hidden) { loadMktTrades(c); loadMktOhlcv(); } }, 20000);
+setInterval(() => { const c = cur; if (gtOn(c) && !document.hidden && !$("coin").hidden) { loadMktTrades(c); loadMktOhlcv(); } }, 20000);
 const mkLink = (t) => `https://www.geckoterminal.com/${t.mkNet}/pools/${t.pool}`;
 /* every real Robinhood stock token runs the same contract code as the reference token, a copy with the same name and ticker does not: told apart on-chain, checked once per token and remembered */
 async function verifyStocks(all) {
@@ -596,9 +602,9 @@ async function renderCoin() {
   bal.ok = false; $("amt").value = ""; $("out").textContent = "—"; setSide("buy"); refreshBal();
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
-  if (t.mkt) { loadMktTrades(t); loadMktOhlcv(); drawChart(); }
-  if (!t.mkt) rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
-  if (!t.mkt) rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
+  if (gtOn(t)) { loadMktTrades(t); loadMktOhlcv(); drawChart(); }
+  if (!gtOn(t)) rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
+  if (!gtOn(t)) rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
   bmRows = [];
   rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); loadPnl(t); }).catch(() => ($("holders-list").innerHTML = ""));
   PFX !== "ely_" ? chainBots(t) : rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
@@ -791,15 +797,15 @@ function drawChart() {
   /* a new coin (or timeframe) always starts on a clean chart, so it opens right at the coin's current value instead of the last coin's price range */
   if (fresh && chart) { try { chart.remove(); } catch {} chart = null; $("chart").querySelectorAll(":scope > div:empty").forEach((d) => d.remove()); }
   ensureChart();
-  if (cur?.mkt) loadMktOhlcv();
-  const cs = cur?.mkt ? (() => { const m = mktCs(); return m.length ? m : buildCandles(); })() : buildCandles();
-  $("cempty").hidden = cs.length > 0; if (cur?.mkt) $("cempty").textContent = MKO.get(`${cur.pool}:${tf}`)?.busy || !MKO.has(`${cur.pool}:${tf}`) ? "Loading chart…" : "No chart data yet";
+  if (gtOn(cur)) loadMktOhlcv();
+  const cs = gtOn(cur) ? (() => { const m = mktCs(); return m.length ? m : mkFill(buildCandles()); })() : buildCandles();
+  $("cempty").hidden = cs.length > 0; if (gtOn(cur)) $("cempty").textContent = MKO.get(`${cur.pool}:${tf}`)?.busy || !MKO.has(`${cur.pool}:${tf}`) ? "Loading chart…" : "No chart data yet";
   candles.setData(cs.map(({ v, ...c }) => c));
   vols.setData(cs.map((c) => ({ time: c.time, value: c.v, color: c.close >= c.open ? "rgba(61,220,151,.35)" : "rgba(255,92,92,.35)" })));
   area.setData(cs.map((c) => ({ time: c.time, value: c.close })));
   { const up = cs.length < 2 || cs[cs.length - 1].close >= cs[0].open, css = getComputedStyle(document.documentElement), col = css.getPropertyValue(up ? "--up" : "--dn").trim() || (up ? "#3DDC97" : "#FF5C5C"); area.applyOptions({ lineColor: col, topColor: up ? "rgba(61,220,151,.28)" : "rgba(255,92,92,.28)", bottomColor: up ? "rgba(61,220,151,0)" : "rgba(255,92,92,0)" }); }
   candles.applyOptions({ visible: cstyle === "candle" }); area.applyOptions({ visible: cstyle === "line" });
-  try { const mk = cur?.mkt ? [] : chartMarkers(cs); (cstyle === "candle" ? candles : area).setMarkers(mk); (cstyle === "candle" ? area : candles).setMarkers([]); } catch {}
+  try { const mk = gtOn(cur) ? [] : chartMarkers(cs); (cstyle === "candle" ? candles : area).setMarkers(mk); (cstyle === "candle" ? area : candles).setMarkers([]); } catch {}
   if (fresh) { const fit = () => { try { chart.priceScale("right").applyOptions({ autoScale: true }); chart.timeScale().fitContent(); } catch {} }; fit(); requestAnimationFrame(fit); setTimeout(fit, 250); }
 }
 /* chart markers: the creator's buys (DEV, purple) and sells (DEV, red), plus every whale buy of 30 HYPE or more (🐋, green). At most 40, newest kept. */
@@ -1917,7 +1923,7 @@ async function liveChain() {
 }
 setInterval(() => { if (!document.hidden && cur && !$("coin").hidden) liveChain(); }, 3000);
 // coin page: live trades every 8s
-setInterval(() => { const c0 = cur; if (!document.hidden && c0 && !c0.mkt && !$("coin").hidden) rest(`ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${c0.address}&order=at.desc&limit=400`).then((r0) => { if (cur !== c0) return; const r = ownTr(r0, c0); const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } const mx = r.reduce((m, x) => Math.max(m, Number(x.block || 0)), 0); const keep = trades.filter((x) => Number(x.block || 0) > mx && !r.some((y) => y.tx === x.tx)); trades = [...keep, ...r]; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
+setInterval(() => { const c0 = cur; if (!document.hidden && c0 && !gtOn(c0) && !$("coin").hidden) rest(`ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${c0.address}&order=at.desc&limit=400`).then((r0) => { if (cur !== c0) return; const r = ownTr(r0, c0); const seen = trades[0]?.at; if (seen && Array.isArray(r)) for (const x of r) { if (x.at <= seen) break; coinBM.pulse((x.trader || "").toLowerCase(), x.side === "buy"); } const mx = r.reduce((m, x) => Math.max(m, Number(x.block || 0)), 0); const keep = trades.filter((x) => Number(x.block || 0) > mx && !r.some((y) => y.tx === x.tx)); trades = [...keep, ...r]; renderTrades(); drawChart(); }).catch(() => {}); }, 5000);
 
 
 /* ---------- pull to refresh (phones): pull down at the top, the data reloads, nothing else moves ---------- */
