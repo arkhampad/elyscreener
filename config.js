@@ -68,6 +68,13 @@ window.ES = {
       agg: "hyperevm", launchOpen: false, quickBuy: "0.2", quickEth: ["0.1", "0.5", "1", "5"], quickBuyEth: "0.2", gasReserve: 0.02,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
+    solana: {
+      name: "Solana", short: "Solana", color: "#9945FF", symbol: "SOL", prefix: "sol_", solana: true,
+      chainId: 101, rpcs: ["https://api.mainnet-beta.solana.com"], walletRpc: "https://api.mainnet-beta.solana.com",
+      explorer: "https://solscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
+      launchOpen: false, quickBuy: "0.1", quickEth: ["0.1", "0.5", "1", "5"], quickBuyEth: "0.1", gasReserve: 0.01,
+      pads: { Other: { color: "#8A97A8", site: "" } },
+    },
   },
   chainId: 99901,
   rpcs: ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc.ronspad.fun", "https://rpc-live.boxa.club", "https://elyscreener.com/api/ely-rpc"],
