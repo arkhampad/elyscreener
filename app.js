@@ -16,7 +16,7 @@ const DOL0 = C.dollar || null; // the chain's dollar token: sasa coins are paid 
 const sasaOf = (h) => { h = String(h || "").toLowerCase(); return (C.sasa || []).find((x) => x.hook.toLowerCase() === h) || null; };
 const isDol = (t) => !!DOL0 && !!sasaOf(t?.hooks);
 const dolD = (t) => (isDol(t) ? DOL0.decimals : 18), paySym = (t) => (isDol(t) ? DOL0.symbol : SYM);
-const routerOf = (t) => (t?.venue === "curve" ? C.curveRouter || "" : isDol(t) ? C.router : DOL0 ? C.arkRouter || "" : C.router);
+const routerOf = (t) => (t?.venue === "fourmeme" ? C.fourMeme?.manager || "" : t?.venue === "curve" ? C.curveRouter || "" : isDol(t) ? C.router : DOL0 ? C.arkRouter || "" : C.router);
 const $ = (id) => document.getElementById(id);
 // data functions that only exist for Elysium are refused on other chains (every caller already handles a failed read)
 const REST_ANY = /^rpc\/es_(chat_|promos|order_)/;
@@ -961,7 +961,7 @@ const ZERO = "0x0000000000000000000000000000000000000000";
 /* a coin paired with another token (Montra's KNTQ pairs) can't be bought with HYPE in one step here: only HYPE-paired pools are tradable on the site */
 let okQ = null, okQn = -1;
 const quoteOk = (w) => { w = String(w || "").toLowerCase(); if (!w || /^0x0{40}$/.test(w)) return true; return !(C.tokenQuotes || []).some((q) => String(q).toLowerCase() === w); };
-function poolArg(t) { if (isDol(t)) { const sa = sasaOf(t.hooks); return /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "curve") return C.curveRouter && /^0x[0-9a-f]{40}$/i.test(t.pool || "") && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { curve: getAddress(t.pool), token: getAddress(t.address) } : null; if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
+function poolArg(t) { if (isDol(t)) { const sa = sasaOf(t.hooks); return /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { sasa: getAddress(sa.router), token: getAddress(t.address) } : null; } if (t.venue === "fourmeme") return C.fourMeme?.manager && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { fm: getAddress(C.fourMeme.manager), token: getAddress(t.address) } : null; if (t.venue === "curve") return C.curveRouter && /^0x[0-9a-f]{40}$/i.test(t.pool || "") && /^0x[0-9a-f]{40}$/i.test(t.address || "") ? { curve: getAddress(t.pool), token: getAddress(t.address) } : null; if (t.venue === "cl") return null; if (!quoteOk(t.whype)) return null; const v4 = t.venue === "v4"; const target = v4 ? t.manager : t.pool; if (!target || !/^0x[0-9a-f]{40}$/i.test(target) || t.whype == null) return null; return { venue: v4 ? 4 : 3, target: getAddress(target), token: getAddress(t.address), hype: getAddress(t.whype), tokenIs0: !!t.token_is0, fee: t.fee ?? 0, tickSpacing: t.tick_spacing ?? 0, hooks: getAddress(t.hooks || ZERO) }; }
 function canTrade(t) { return !isStock(t) && !!routerOf(t) && !!poolArg(t); }
 
 let account = null;
@@ -1128,7 +1128,32 @@ async function quoteCurve(t, isBuy, amt) {
     const gross = (rq * amt) / (rt + amt); return (((gross * (10000n - cf)) / 10000n) * (10000n - of)) / 10000n;
   } catch { return null; }
 }
+/* ---------- Four.Meme coins (BNB Chain): bought and sold straight on Four.Meme's own TokenManager2 (its 1% fee, no extra fee from us) ---------- */
+const FM_HELPER_ABI = parseAbi(["function tryBuy(address token, uint256 amount, uint256 funds) view returns (address tokenManager, address quote, uint256 estimatedAmount, uint256 estimatedCost, uint256 estimatedFee, uint256 amountMsgValue, uint256 amountApproval, uint256 amountFunds)", "function trySell(address token, uint256 amount) view returns (address tokenManager, address quote, uint256 funds, uint256 fee)"]);
+const FM_ABI = parseAbi(["function buyTokenAMAP(address token, uint256 funds, uint256 minAmount) payable", "function sellToken(address token, uint256 amount)"]);
+async function quoteFm(t, isBuy, amt) {
+  const p = poolArg(t); if (!p || !p.fm || amt <= 0n || !C.fourMeme?.helper) return null;
+  try {
+    if (isBuy) { const r = await pub.readContract({ address: C.fourMeme.helper, abi: FM_HELPER_ABI, functionName: "tryBuy", args: [p.token, 0n, amt] }); return r[2] > 0n ? r[2] : null; }
+    const r = await pub.readContract({ address: C.fourMeme.helper, abi: FM_HELPER_ABI, functionName: "trySell", args: [p.token, amt] });
+    return r[2] > r[3] ? r[2] - r[3] : null;
+  } catch { return null; }
+}
+async function fmSend(t, s, amt, p, go) {
+  const q = await quoteFm(t, s === "buy", amt);
+  if (q == null || q <= 0n) throw new Error("This coin can't be traded here right now (it may have moved to PancakeSwap). Try a smaller amount or trade it on Four.Meme.");
+  const minOut = (q * BigInt(10000 - C.slippageBps)) / 10000n;
+  if (s === "sell") {
+    const allow = await pub.readContract({ address: p.token, abi: ERC20, functionName: "allowance", args: [account, p.fm] });
+    if (allow < amt) { go.textContent = "Approve in wallet…"; const ah = await send({ to: p.token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [p.fm, (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); go.textContent = "Confirm in wallet…"; }
+  }
+  const data = s === "buy" ? encodeFunctionData({ abi: FM_ABI, functionName: "buyTokenAMAP", args: [p.token, amt, minOut] }) : encodeFunctionData({ abi: FM_ABI, functionName: "sellToken", args: [p.token, amt] });
+  // dry run first: special Four.Meme coins (tax / X Mode) are refused here instead of failing in the wallet
+  try { await pub.call({ account, to: p.fm, data, value: s === "buy" ? amt : undefined }); } catch { throw new Error("This coin can't be traded here (it needs Four.Meme's own page). Nothing was spent."); }
+  return send({ to: p.fm, data, value: s === "buy" ? amt : undefined });
+}
 async function quote(t, isBuy, amt) {
+  if (t.venue === "fourmeme") return quoteFm(t, isBuy, amt);
   if (t.venue === "curve") return quoteCurve(t, isBuy, amt);
   if (isDol(t)) return quoteDol(t, isBuy, amt);
   const p = poolArg(t); if (!p || amt <= 0n) return null;
@@ -1181,7 +1206,8 @@ async function trade(t, s, amt) {
     await ensureChain();
     const q = lastQuote ?? (await quote(t, s === "buy", amt)); const minOut = q ? (q * BigInt(10000 - C.slippageBps)) / 10000n : 0n; const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
     let hash;
-    if (p.curve) hash = await curveSend(t, s, amt, p, go);
+    if (p.fm) hash = await fmSend(t, s, amt, p, go);
+    else if (p.curve) hash = await curveSend(t, s, amt, p, go);
     else if (isDol(t)) hash = await dolSend(t, s, amt, p, go);
     else if (s === "buy") hash = await send({ to: routerOf(t), data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "buy", args: [p, minOut, dl] }), value: amt });
     else {

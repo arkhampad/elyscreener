@@ -20,12 +20,12 @@ window.ES = {
     },
     bnb: {
       name: "BNB Chain", short: "BNB", color: "#F0B90B", symbol: "BNB", prefix: "bnb_",
-      chainId: 56, rpcs: ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io", "https://bsc-rpc.publicnode.com"], walletRpc: "https://bsc-dataseed.bnbchain.org",
+      chainId: 56, fourMeme: { manager: "0x5c952063c7fc8610FFDB798152D69F0B9550762b", helper: "0xF251F83e40a78868FcfA3FA4599Dad6494E46034" }, rpcs: ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io", "https://bsc-rpc.publicnode.com"], walletRpc: "https://bsc-dataseed.bnbchain.org",
       explorer: "https://bscscan.com", router: "0x962856ee534d217529E70478651751d2CC02EcbB", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
       // ElyScreener's own BNB launcher (coins made on elyscreener.com, paid in BNB). Coins launched elsewhere on BNB Chain are not listed here yet.
       launch: { launcher: "0x179Cd8A5FA18A75499e5e8a327f0c7E61DF55e25", wrapped: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", chips: [0.005, 0.01, 0.02, 0.05] },
       launchOpen: true, quickBuy: "0.01", slippageBps: 300, quickEth: ["0.005", "0.01", "0.02", "0.05"], quickBuyEth: "0.01", gasReserve: 0.002,
-      pads: { ElyScreener: { color: "#F0B90B", site: "https://elyscreener.com" }, Other: { color: "#8A97A8", site: "" } },
+      pads: { ElyScreener: { color: "#F0B90B", site: "https://elyscreener.com" }, "Four.Meme": { color: "#00D18F", site: "https://four.meme" }, Other: { color: "#8A97A8", site: "" } },
     },
     base: {
       name: "Base", short: "Base", color: "#0052FF", symbol: "ETH", prefix: "base_",
@@ -34,7 +34,7 @@ window.ES = {
       // ElyScreener's own Base launcher (coins made on elyscreener.com, paid in ETH). Coins launched elsewhere on Base are not listed here yet.
       launch: { launcher: "0xd96dbd1e583b0972b6e13f1a8654823088468753", wrapped: "0x4200000000000000000000000000000000000006", chips: [0.002, 0.005, 0.01, 0.02] },
       launchOpen: true, quickBuy: "0.005", slippageBps: 300, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
-      pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, Other: { color: "#8A97A8", site: "" } },
+      pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, Aerodrome: { color: "#3B6BFF", site: "https://aerodrome.finance" }, Other: { color: "#8A97A8", site: "" } },
     },
   },
   chainId: 99901,
