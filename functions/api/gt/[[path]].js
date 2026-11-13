@@ -8,7 +8,7 @@ export async function onRequest({ request, params }) {
   const path = (params.path || []).join("/");
   if (!OK.test(path)) return new Response("not found", { status: 404 });
   const url = new URL(request.url);
-  const ttl = /ohlcv/.test(path) ? 40 : /trades/.test(path) ? 12 : 150;
+  const ttl = /ohlcv/.test(path) ? 40 : /trades/.test(path) ? 12 : 900;
   const cache = caches.default;
   const key = new Request(url.toString(), { method: "GET" });
   const hit = await cache.match(key);
@@ -21,7 +21,7 @@ export async function onRequest({ request, params }) {
   } catch {}
   if (body) {
     const fresh = new Response(body, { status: 200, headers: { ...head, "cache-control": `public, max-age=${ttl}` } });
-    const old = new Response(body, { status: 200, headers: { ...head, "cache-control": "public, max-age=3600" } });
+    const old = new Response(body, { status: 200, headers: { ...head, "cache-control": "public, max-age=86400" } });
     try { await Promise.all([cache.put(key, fresh.clone()), cache.put(staleKey, old)]); } catch {}
     return fresh;
   }
