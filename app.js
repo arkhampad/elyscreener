@@ -1373,6 +1373,7 @@ async function trade(t, s, amt) {
   if (t?.mkt) { window.open(mkLink(t), "_blank", "noopener"); return; }
   if (!t || amt <= 0n) return; if (await hookGated(t.hooks)) { toast("Trading is off for this coin: its contract can keep a seller\u2019s payout."); updateGo(); return; } const p = poolArg(t); if (!p) { toast("This pool can't be traded here yet."); return; }
   const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
+  eLog("try", "");
   try {
     await ensureChain();
     const q = lastQuote ?? (await quote(t, s === "buy", amt)); const minOut = q ? (q * BigInt(10000 - C.slippageBps)) / 10000n : 0n; const dl = BigInt(Math.floor(Date.now() / 1000) + 600);
@@ -1393,7 +1394,7 @@ async function trade(t, s, amt) {
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refresh, 4000);
   } catch (e) {
-    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? (isDol(t) ? `Not enough ${SYM} for network fees.` : `Not enough ${SYM} for this trade and gas.`) : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+    const m = String(e?.shortMessage || e?.message || e); eLog(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "cancel" : "err", m); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? (isDol(t) ? `Not enough ${SYM} for network fees.` : `Not enough ${SYM} for this trade and gas.`) : /slippage|minOut|TooLittle/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 /* ---------- any coin on a chain without our own router (Arbitrum, Monad, Arc, HyperEVM): the best route across every exchange (KyberSwap's free aggregator), sent from the user's own wallet ---------- */
@@ -1409,13 +1410,16 @@ async function aggRoute(t, isBuy, amt) {
   const d = j?.data; if (!d?.routeSummary) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "No route for this coin and amount right now.");
   return d;
 }
-async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt); try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch { lastRoute = null; return null; } }
+async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt); try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch (e) { lastRoute = null; qLog(e); return null; } }
 const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 async function aggDecimals(t) { if (SOLN) return jupDecimals(t); if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
 const xLog = (hash, usd, s) => { try { fetch(`${C.api}/rpc/es_xswap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_tx: String(hash), p_wallet: String(account || ""), p_usd: Math.round((Number(usd) || 0) * 100) / 100, p_side: s }), keepalive: true }).catch(() => {}); } catch {} };
+const eLog = (stage, msg) => { try { fetch(`${C.api}/rpc/es_err_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_stage: stage, p_msg: String(msg || "").slice(0, 200), p_wallet: String(account || "") }), keepalive: true }).catch(() => {}); } catch {} };
+let qLogAt = 0; const qLog = (e) => { if (Date.now() - qLogAt > 30000) { qLogAt = Date.now(); eLog("quote", e?.message || e); } };
 async function aggTrade(t, s, amt) {
   if (SOLN) return jupTrade(t, s, amt);
   if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
+  eLog("try", "");
   try {
     await ensureChain(); await aggDecimals(t);
     const d = await aggRoute(t, s === "buy", amt); const rs = d.routeSummary;
@@ -1436,7 +1440,7 @@ async function aggTrade(t, s, amt) {
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal();
   } catch (e) {
-    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|too little|return amount/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+    const m = String(e?.shortMessage || e?.message || e); eLog(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "cancel" : "err", m); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|too little|return amount/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 
@@ -1507,9 +1511,10 @@ async function jupGetQuote(t, isBuy, amt, fee) {
   if (!j?.outAmount) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "No route for this coin and amount right now.");
   return j;
 }
-async function jupQuote(t, isBuy, amt) { try { await jupDecimals(t); const q = await jupGetQuote(t, isBuy, amt, feeOk); lastRoute = q; return BigInt(q.outAmount); } catch { lastRoute = null; return null; } }
+async function jupQuote(t, isBuy, amt) { try { await jupDecimals(t); const q = await jupGetQuote(t, isBuy, amt, feeOk); lastRoute = q; return BigInt(q.outAmount); } catch (e) { lastRoute = null; qLog(e); return null; } }
 async function jupTrade(t, s, amt) {
   if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
+  eLog("try", "");
   try {
     const p = solProv(); if (!p || !account) throw new Error("Connect your Solana wallet first.");
     await jupDecimals(t);
@@ -1529,7 +1534,7 @@ async function jupTrade(t, s, amt) {
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓ · <a href="${C.explorer}/tx/${sig}" target="_blank" rel="noopener">view</a>`, 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refreshBal, 4000);
   } catch (e) {
-    const m = String(e?.shortMessage || e?.message || e); toast(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "Cancelled." : /insufficient|0x1\b|lamports/i.test(m) ? "Not enough SOL for this trade and network fees." : /slippage|0x1771|exceeded/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+    const m = String(e?.shortMessage || e?.message || e); eLog(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "cancel" : "err", m); toast(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "Cancelled." : /insufficient|0x1\b|lamports/i.test(m) ? "Not enough SOL for this trade and network fees." : /slippage|0x1771|exceeded/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 $("cbar").addEventListener("click", (e) => { const b = e.target.closest("[data-cb]"); if (!b) return; setSide(b.dataset.cb); $("swap").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("amt").focus({ preventScroll: true }), 400); });

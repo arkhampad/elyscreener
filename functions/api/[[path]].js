@@ -44,6 +44,15 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_xswap_log`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
     return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   }
+  // trade attempts and errors seen in the browser (chain, stage, short message): so /ops can show why a swap did not go through
+  if (request.method === "POST" && path === "rpc/es_err_log") {
+    const raw = await request.text(); if (raw.length > 700) return new Response("too big", { status: 413 });
+    let j; try { j = JSON.parse(raw); } catch { return new Response("bad", { status: 400 }); }
+    if (!/^(try|err|cancel|quote)$/.test(String(j.p_stage || ""))) return new Response("bad", { status: 400 });
+    const body = JSON.stringify({ p_chain: String(j.p_chain || "").slice(0, 10), p_stage: j.p_stage, p_msg: String(j.p_msg || "").slice(0, 200), p_wallet: String(j.p_wallet || "").slice(0, 64) });
+    const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_err_log`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
+    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
   // chat: the browser sends wallet + text; the server adds the visitor's IP (never trusted from the browser) so the database can rate-limit per person
   if (request.method === "POST" && path === "rpc/es_chat_post") {
     const raw = await request.text(); if (raw.length > 1200) return new Response("too big", { status: 413 });
