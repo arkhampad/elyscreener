@@ -2233,6 +2233,21 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     btn.addEventListener("click", (e) => { e.stopPropagation(); if (!e.isTrusted || e.timeStamp - lastT < 400) return; lastT = e.timeStamp; menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", (e) => { if (!e.isTrusted || wrap.contains(e.target)) return; close(); });
     menu.addEventListener("click", (e) => { const b = e.target.closest("[data-chain]"); if (!b) return; const id = b.dataset.chain; if (id !== CHAIN_ID) { try { localStorage.setItem("es-chain", id); } catch {} /* the link itself does the switch (works without any script); this only saves the choice */ } else { e.preventDefault(); close(); } });
+    // desktop: the chains live in the left column, the launchpads of the open chain unfold right under it
+    { const side = $("side"), padside = $("padside"), h4 = padside && padside.previousElementSibling;
+      if (side && padside && h4 && h4.tagName === "H4") {
+        const box = document.createElement("div"); box.id = "chainside";
+        for (const id of ids) {
+          const on = id === CHAIN_ID, a = document.createElement("a");
+          a.className = "cs" + (on ? " on" : ""); a.href = "/?chain=" + id; a.dataset.chain = id; a.setAttribute("aria-expanded", String(on));
+          a.innerHTML = `<i style="background:${CHAINS[id].color || "#888"}"></i><span>${esc(CHAINS[id].name)}</span><svg viewBox="0 0 24 24" width="13" height="13"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+          box.appendChild(a);
+          if (on) { const slot = document.createElement("div"); slot.className = "cs-pads"; slot.appendChild(padside); box.appendChild(slot); }
+        }
+        h4.textContent = "Chains"; side.insertBefore(h4, side.firstChild); side.insertBefore(box, h4.nextSibling);
+        box.addEventListener("click", (e) => { const a = e.target.closest("a.cs"); if (!a) return; if (a.dataset.chain === CHAIN_ID) { e.preventDefault(); const sl = box.querySelector(".cs-pads"); if (sl) { sl.hidden = !sl.hidden; a.setAttribute("aria-expanded", String(!sl.hidden)); } } else { try { localStorage.setItem("es-chain", a.dataset.chain); } catch {} } });
+        const cur = box.querySelector("a.cs.on"); if (cur) setTimeout(() => cur.scrollIntoView({ block: "nearest" }), 50);
+      } }
     // the words that name the chain
     const h = document.querySelector(".htop h1"); if (h && h.firstChild && h.firstChild.nodeType === 3) h.firstChild.textContent = `${C.short || C.name} coins `;
     const hl = $("hype") && $("hype").previousSibling; if (hl && hl.nodeType === 3) hl.textContent = `${SYM} `;
