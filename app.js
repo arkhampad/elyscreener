@@ -183,7 +183,7 @@ const mkCs = () => { const k = cmul(); return mkClean(MKO.get(`${cur.pool}:${tf}
 const mktCs = () => mkFill(mkCs());
 const mkTfParts = (tf) => (tf >= 240 ? ["hour", 4] : tf >= 60 ? ["hour", 1] : ["minute", tf]);
 async function fetchMktOhlcv(t, tfv, tries = 3) {
-  const key = `${t.pool}:${tfv}`; const have = MKO.get(key); if (have && have.ok && Date.now() - have.at < 90e3) return have; if (have && have.busy) return have;
+  const key = `${t.pool}:${tfv}`; const have = MKO.get(key); if (have && have.ok && Date.now() - have.at < 28e3) return have; if (have && have.busy) return have;
   const slot = have || []; slot.busy = true; MKO.set(key, slot);
   try { const sk = "es-mko:" + key; if (!have) { try { const c = JSON.parse(sessionStorage.getItem(sk) || "null"); if (c && Date.now() - c.at < 600e3 && c.l?.length) { for (const r of c.l) slot.push(r); slot.at = c.at; if (cur === t && tfv === tf) drawChart(); } } catch {} }
     const [unit, agg] = mkTfParts(tfv);
@@ -206,9 +206,10 @@ async function loadMktTrades(t) {
   if (!gtOn(t) || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
   try { const r = await gtGet(`${mkBase(t)}/trades`); if (!r.ok) return; const j = await r.json(); if (cur !== t) return; const px = hypeUsd || 1;
     trades = (j.data || []).map((d) => { const a = d.attributes || {}, buy = a.kind === "buy", pu = Number(buy ? a.price_to_in_usd : a.price_from_in_usd), vu = Number(a.volume_in_usd) || 0; return { at: a.block_timestamp, side: buy ? "buy" : "sell", trader: a.tx_from_address || "", tx: a.tx_hash, hype: vu / px, amount: 0, price_hype: pu > 0 ? pu / px : 0 }; }).filter((x) => x.at);
-    renderTrades(); } catch {}
+    { const nw = (j.data || [])[0]?.attributes; if (nw) { const bu = nw.kind === "buy", px0 = Number(bu ? nw.price_to_in_usd : nw.price_from_in_usd); const sl = MKO.get(`${t.pool}:${tf}`); if (px0 > 0 && sl && sl.length) { const lr = sl[sl.length - 1]; if (lr && lr[4] > 0 && px0 / lr[4] < 3 && px0 / lr[4] > 0.33) { lr[4] = px0; if (px0 > lr[2]) lr[2] = px0; if (px0 < lr[3]) lr[3] = px0; } } } }
+    renderTrades(); if (cur === t) drawChart(); } catch {}
 }
-setInterval(() => { const c = cur; if (gtOn(c) && !document.hidden && !$("coin").hidden) { loadMktTrades(c); loadMktOhlcv(); } }, 20000);
+setInterval(() => { const c = cur; if (gtOn(c) && !document.hidden && !$("coin").hidden) { loadMktTrades(c); loadMktOhlcv(); } }, 15000);
 const mkLink = (t) => `https://www.geckoterminal.com/${t.mkNet}/pools/${t.pool}`;
 /* every real Robinhood stock token runs the same contract code as the reference token, a copy with the same name and ticker does not: told apart on-chain, checked once per token and remembered */
 async function verifyStocks(all) {
