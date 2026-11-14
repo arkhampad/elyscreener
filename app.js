@@ -147,7 +147,7 @@ async function loadMarket() {
   try {
     for (const net of nets) {
       const rows = new Map(); const nats = []; let ok = false;
-      const GP = []; for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= (sort === "h24_volume_usd_desc" ? 5 : 3); p++) GP.push(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`);
+      const GP = []; for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= (sort === "h24_volume_usd_desc" ? 10 : 5); p++) GP.push(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`);
       GP.push(`networks/${net}/trending_pools?include=base_token,quote_token&duration=24h`, `networks/${net}/new_pools?page=1&include=base_token,quote_token`, `networks/${net}/new_pools?page=2&include=base_token,quote_token`);
       for (const gp of GP) {
         let j; try { let r = await mkStored(gp); if (!r) r = await gtGet(gp); if (r.status === 429) { await new Promise((z) => setTimeout(z, 2600)); r = await gtGet(gp); } if (!r.ok) { if (r.status === 404) break; await new Promise((z) => setTimeout(z, 500)); continue; } j = await r.json(); } catch { continue; } await new Promise((z) => setTimeout(z, 350));
