@@ -1183,7 +1183,7 @@ async function healthyRpcs() {
 let walletAliveAt = 0;
 async function walletRpcAlive() {
   if (Date.now() - walletAliveAt < 60000) return true;
-  try { await Promise.race([eth().request({ method: "eth_blockNumber" }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000))]); walletAliveAt = Date.now(); return true; } catch { return false; }
+  try { const one = () => Promise.race([eth().request({ method: "eth_blockNumber" }), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000))]); await Promise.all([one(), one(), one()]); /* three at once: a node that throttles fails one of them */ walletAliveAt = Date.now(); return true; } catch { return false; }
 }
 async function addChain(hex, urls) {
   await eth().request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, chainName: C.name, nativeCurrency: CHAIN.nativeCurrency, rpcUrls: urls.slice(0, 3), ...(C.explorer ? { blockExplorerUrls: [C.explorer] } : {}) }] });
@@ -1196,6 +1196,10 @@ async function ensureChain() {
     const urls = await healthyRpcs(); // only needed when the wallet has to add or switch the network
     try { await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }); }
     catch (e) { if (e?.code === 4902 || /unrecognized|not added|4902|not approved/i.test(String(e?.message))) { await addChain(hex, urls); if (wcp && eth() === wcp) await eth().request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }).catch(() => {}); } else throw e; }
+  }
+  if (!(await walletRpcAlive())) {
+    // the wallet's saved address for this network is throttled or dead: hand it our working one (wallets take it with one tap), then re-check
+    try { const u = await healthyRpcs(); await addChain(hex, [C.walletRpc, ...u.filter((x) => x !== C.walletRpc)].filter(Boolean)); walletAliveAt = 0; } catch {}
   }
   if (!(await walletRpcAlive())) {
     // no wallet prompts, nothing scary for the user: wait quietly for the network to come back
