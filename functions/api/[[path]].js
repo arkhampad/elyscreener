@@ -35,6 +35,15 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_swap_log`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
     return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   }
+  // swaps made through the best-price route on other chains: chain, hash, wallet, dollar size (the fee is 0.5% of it)
+  if (request.method === "POST" && path === "rpc/es_xswap_log") {
+    const raw = await request.text(); if (raw.length > 600) return new Response("too big", { status: 413 });
+    let j; try { j = JSON.parse(raw); } catch { return new Response("bad", { status: 400 }); }
+    const tx = String(j.p_tx || ""); if (!/^(0x[0-9a-fA-F]{64}|[1-9A-HJ-NP-Za-km-z]{60,100})$/.test(tx) || !/^[a-z0-9]{2,8}$/.test(String(j.p_chain || ""))) return new Response("bad", { status: 400 });
+    const body = JSON.stringify({ p_chain: j.p_chain, p_tx: tx, p_wallet: String(j.p_wallet || "").slice(0, 64), p_usd: Math.min(Number(j.p_usd) || 0, 1e7), p_side: j.p_side === "sell" ? "sell" : "buy" });
+    const r = await fetch(`${env.DB_URL}/rest/v1/rpc/es_xswap_log`, { method: "POST", headers: { apikey: env.DB_KEY, Authorization: `Bearer ${env.DB_KEY}`, "content-type": "application/json", Accept: "application/json" }, body });
+    return new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
   // chat: the browser sends wallet + text; the server adds the visitor's IP (never trusted from the browser) so the database can rate-limit per person
   if (request.method === "POST" && path === "rpc/es_chat_post") {
     const raw = await request.text(); if (raw.length > 1200) return new Response("too big", { status: 413 });

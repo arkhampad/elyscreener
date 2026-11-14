@@ -1407,6 +1407,7 @@ async function aggRoute(t, isBuy, amt) {
 async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt); try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch { lastRoute = null; return null; } }
 const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 async function aggDecimals(t) { if (SOLN) return jupDecimals(t); if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
+const xLog = (hash, usd, s) => { try { fetch(`${C.api}/rpc/es_xswap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_tx: String(hash), p_wallet: String(account || ""), p_usd: Math.round((Number(usd) || 0) * 100) / 100, p_side: s }), keepalive: true }).catch(() => {}); } catch {} };
 async function aggTrade(t, s, amt) {
   if (SOLN) return jupTrade(t, s, amt);
   if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
@@ -1426,6 +1427,7 @@ async function aggTrade(t, s, amt) {
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
     if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
+    xLog(hash, inU, s);
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal();
   } catch (e) {
@@ -1496,6 +1498,7 @@ async function jupTrade(t, s, amt) {
     if (!sig) throw new Error("The wallet did not return a transaction.");
     go.textContent = "Sending…"; toast(`Sent · <a href="${C.explorer}/tx/${sig}" target="_blank" rel="noopener">view</a>`, 8000);
     let done = false; for (let i = 0; i < 40 && !done; i++) { await new Promise((r) => setTimeout(r, 1500)); try { const r = await solRpc("getSignatureStatuses", [[sig], { searchTransactionHistory: true }]); const v = r?.value?.[0]; if (v?.err) throw new Error("Trade failed on chain. Nothing was spent except the network fee."); if (v && /confirmed|finalized/.test(v.confirmationStatus || "")) done = true; } catch (e) { if (/failed on chain/.test(String(e?.message))) throw e; } }
+    xLog(sig, Number(q.swapUsdValue) || 0, s);
     toast(`${s === "buy" ? "Bought" : "Sold"} ${t.symbol} ✓ · <a href="${C.explorer}/tx/${sig}" target="_blank" rel="noopener">view</a>`, 8000);
     $("amt").value = ""; $("out").textContent = "—"; refreshBal(); setTimeout(refreshBal, 4000);
   } catch (e) {
