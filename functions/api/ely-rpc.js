@@ -3,10 +3,17 @@
 // next one after a short timeout. Swapping or adding nodes is one Cloudflare variable (ELY_UPSTREAMS,
 // comma-separated), with no site change, and upstream nodes only ever see Cloudflare, not our users.
 // (rpc.ronspad.fun dropped Oct 31: thousands of blocks behind, it answered with old balances)
-const DEFAULT = ["https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc-live.elysp.com", "https://rpc-live.boxa.club"];
+const DEFAULT = ["https://rpc-live.elysp.com", "https://rpc-elysium-mainnet.t.conduit.xyz", "https://rpc-live.boxa.club", "https://elyspump-live-rpc.fly.dev"];
 const SEND_ALSO = ["https://rpc.ronspad.fun"];
 const ALLOWED = /^(eth_(chainId|blockNumber|getBalance|call|estimateGas|gasPrice|maxPriorityFeePerGas|feeHistory|getCode|getLogs|getBlockByNumber|getBlockByHash|getTransactionByHash|getTransactionReceipt|getTransactionCount|sendRawTransaction|getStorageAt)|net_version|web3_clientVersion)$/;
 const TIMEOUT = 4000;
+// Short-lived answers kept in memory: every wallet repeats the same few reads (chain id, gas price, head block) and
+// the nodes throttle by address, so we ask them once and share the answer for a moment.
+const MEM = new Map();
+const TTL = { eth_chainId: 3600e3, net_version: 3600e3, eth_gasPrice: 3e3, eth_maxPriorityFeePerGas: 3e3, eth_blockNumber: 1.5e3, eth_feeHistory: 3e3, eth_getBalance: 2e3, eth_call: 2e3, eth_estimateGas: 2e3, eth_getCode: 60e3 };
+const memGet = (k) => { const e = MEM.get(k); if (e && e.t > Date.now()) return e.v; MEM.delete(k); return null; };
+const memSet = (k, v, ttl) => { if (MEM.size > 500) MEM.clear(); MEM.set(k, { v, t: Date.now() + ttl }); };
+
 
 const reply = (body, status = 200) => new Response(typeof body === "string" ? body : JSON.stringify(body), {
   status,
@@ -15,9 +22,7 @@ const reply = (body, status = 200) => new Response(typeof body === "string" ? bo
 
 export const onRequestOptions = () => reply("", 204);
 
-export async function onRequestPost({ request, env, waitUntil }) {
-  let text;
-  try { text = await request.text(); } catch { return reply({ error: "bad request" }, 400); }
+async function handle({ request, env, waitUntil }, text) {
   let calls;
   try { calls = JSON.parse(text); } catch { return reply({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "parse error" } }, 400); }
   const list = Array.isArray(calls) ? calls : [calls];
@@ -111,4 +116,25 @@ export async function onRequestPost({ request, env, waitUntil }) {
   }
   if (rpcError) return reply(rpcError);
   return reply({ jsonrpc: "2.0", id: Array.isArray(calls) ? null : calls.id ?? null, error: { code: -32603, message: "The Elysium network is busy right now. Please try again in a moment.", data: why.join(", ") } });
+}
+
+export async function onRequestPost(ctx) {
+  let text;
+  try { text = await ctx.request.text(); } catch { return reply({ error: "bad request" }, 400); }
+  let one = null; try { one = JSON.parse(text); } catch {}
+  const ttl = one && !Array.isArray(one) ? TTL[String(one.method)] : 0;
+  let key = null;
+  if (ttl) { key = one.method + JSON.stringify(one.params ?? []); const hit = memGet(key); if (hit) return reply({ ...hit, id: one.id ?? null }); }
+  // busy nodes answer "rate limit" for a moment: try again a few times before telling the wallet anything
+  let res;
+  for (let i = 0; i < 3; i++) {
+    res = await handle(ctx, text);
+    const out = await res.clone().text();
+    if (!/network is busy|upstreams unavailable|rate limit|too many requests/i.test(out)) {
+      if (ttl && /"result"/.test(out) && !/"error"/.test(out)) { try { memSet(key, JSON.parse(out), ttl); } catch {} }
+      return res;
+    }
+    await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+  }
+  return res;
 }
