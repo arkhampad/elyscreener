@@ -140,15 +140,17 @@ function mergeMarket() {
   if (!MK.length) return;
   for (const m of MK) { const a = m.address.toLowerCase(); const have = byAddr.get(a); if (have) { if (have.mkt) continue; if (!(have.vol24_hype > 0) && !(have.holders > 0)) Object.assign(have, { change24: have.change24 ?? m.change24 }); continue; } byAddr.set(a, m); tokens.push(m); }
 }
+/* the market lists are fetched on a slow schedule by our own database and kept there: every visitor reads that copy, so GeckoTerminal never limits the page */
+async function mkStored(path) { try { const a = await rest("ely_meta?select=v,updated_at&k=eq." + encodeURIComponent(path)); const x = Array.isArray(a) ? a[0] : null; if (!x || !x.v || !Array.isArray(x.v.data)) return null; if (Date.now() - Date.parse(x.updated_at) > 8 * 3600e3) return null; return new Response(JSON.stringify(x.v), { status: 200 }); } catch { return null; } }
 async function loadMarket() {
   if (PFX === "ely_" || mkBusy || Date.now() - mkAt < 300e3) return; const nets = mkNet ? [mkNet] : GT_NETS[PFX]; if (!nets) return; mkBusy = true;
   try {
     for (const net of nets) {
       const rows = new Map(); const nats = []; let ok = false;
-      const GP = []; for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= 3; p++) GP.push(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`);
+      const GP = []; for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= (sort === "h24_volume_usd_desc" ? 5 : 3); p++) GP.push(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`);
       GP.push(`networks/${net}/trending_pools?include=base_token,quote_token&duration=24h`, `networks/${net}/new_pools?page=1&include=base_token,quote_token`, `networks/${net}/new_pools?page=2&include=base_token,quote_token`);
       for (const gp of GP) {
-        let j; try { let r = await gtGet(gp); if (r.status === 429) { await new Promise((z) => setTimeout(z, 2600)); r = await gtGet(gp); } if (!r.ok) { if (r.status === 404) break; await new Promise((z) => setTimeout(z, 500)); continue; } j = await r.json(); } catch { continue; } await new Promise((z) => setTimeout(z, 350));
+        let j; try { let r = await mkStored(gp); if (!r) r = await gtGet(gp); if (r.status === 429) { await new Promise((z) => setTimeout(z, 2600)); r = await gtGet(gp); } if (!r.ok) { if (r.status === 404) break; await new Promise((z) => setTimeout(z, 500)); continue; } j = await r.json(); } catch { continue; } await new Promise((z) => setTimeout(z, 350));
         ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
         for (const d of j.data || []) {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const SOLC = PFX === "sol_"; const raw = bt.slice(bt.lastIndexOf("_") + 1); const addr = SOLC ? raw : raw.toLowerCase(); if (SOLC ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr) : !/^0x[0-9a-f]{40}$/.test(addr)) continue;
