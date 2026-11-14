@@ -1729,7 +1729,7 @@ const moneyIn = (s) => { const m = s.match(/\$?\s?(\d+(?:\.\d+)?)\s?(k|m|b)?/i);
 async function aiAnswer(q) {
   const s = q.toLowerCase().trim(); const live = tokens.filter((t) => volUsd(t) > 20);
   if (!tokens.length) return `<p>I'm still loading the market. Ask me again in a second.</p>`;
-  if (/^(hi|hey|hello|gm|yo|selam|merhaba)\b/.test(s)) return `<p>Hey 👋 I'm watching <b>${num(tokens.length)}</b> Elysium coins on ${pads().length} launchpads right now. Ask me what's pumping, what's new, which coins look safe, or about any coin by its ticker.</p>` + aiFollow(["What's pumping?", "Safe new coins under $50K", "Who is smart money buying?"]);
+  if (/^(hi|hey|hello|gm|yo|selam|merhaba)\b/.test(s)) return `<p>Hey 👋 I'm watching <b>${num(tokens.length)}</b> ${esc(C.name)} coins on ${pads().length} launchpads right now. Ask me what's pumping, what's new, which coins look safe, or about any coin by its ticker.</p>` + aiFollow(["What's pumping?", "Safe new coins under $50K", "Who is smart money buying?"]);
   const named = aiFind(q); const pad = pads().find((p) => p.name !== "Other" && s.includes(p.name.toLowerCase()));
   if (named.length && /safe|rug|risk|scam|legit|trust|honeypot/.test(s)) {
     const t = named[0], g = safe(t), [k, txt] = lab(g.score);
@@ -1755,7 +1755,7 @@ async function aiAnswer(q) {
   if (/launchpad|which pad|best pad|pads/.test(s) && !pad) { const ps = pads().filter((p) => p.name !== "Other").slice(0, 5); return `<p>Launchpads by 24h volume:</p><div class="ai-list">${ps.map((p, i) => `<a class="ai-c" href="#pad=${encodeURIComponent(p.name)}"><span class="av" style="background:${hue(p.name)}">${i + 1}</span><span class="nm"><b>${esc(p.name)}</b><small>${num(p.coins)} coins</small></span><span class="v"><b>${usd(p.vol)}</b></span></a>`).join("")}</div>`; }
   if (/market|overall|today|summary|how is|how's/.test(s)) {
     const up = live.filter((t) => (t.change24 ?? 0) > 0).length; const vol = tokens.reduce((a, t) => a + cvol(t), 0); const fresh = tokens.filter(isNew).length;
-    return `<p>${live.length && up / live.length > 0.6 ? "A green day" : live.length && up / live.length < 0.4 ? "A red day" : "A mixed day"} on Elysium: ${usd(vol)} traded in 24h, ${live.length ? Math.round((up / live.length) * 100) : 0}% of active coins are up, and ${num(fresh)} new coins launched.</p>` + aiCards([...tokens].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 3));
+    return `<p>${live.length && up / live.length > 0.6 ? "A green day" : live.length && up / live.length < 0.4 ? "A red day" : "A mixed day"} on ${esc(C.name)}: ${usd(vol)} traded in 24h, ${live.length ? Math.round((up / live.length) * 100) : 0}% of active coins are up, and ${num(fresh)} new coins launched.</p>` + aiCards([...tokens].sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 3));
   }
   let list = pad ? tokens.filter((t) => padName(t) === pad.name) : tokens.slice(); let title = pad ? `${pad.name} coins` : "coins";
   if (/safe|legit|trust/.test(s)) { list = list.filter((t) => safe(t).score >= 80); title = "safe " + title; }
@@ -1773,8 +1773,8 @@ async function aiAnswer(q) {
 function aiOpen() {
   const p = $("aip"); if (!p.dataset.ready) {
     p.dataset.ready = 1;
-    p.innerHTML = `<div class="ai-in" role="dialog" aria-label="Ask AI"><div class="ai-h"><span class="ai-face"><img src="/assets/aai/face.png" alt=""></span><div><b>Ask AI</b><span>Reads every Elysium coin, live</span></div><button class="sh-x" data-close aria-label="Close">✕</button></div>
-      <div class="ai-log" id="ai-log"><div class="ai-a"><p>Hi! Ask me anything about Elysium coins: what's pumping, what's safe, who's buying.</p>${aiFollow(["🔥 What's pumping?", "✅ Safe new coins under $50K", "🧠 Who is smart money buying?", "🚨 Any dev selling?", "🏆 Best launchpad today?"])}</div></div>
+    p.innerHTML = `<div class="ai-in" role="dialog" aria-label="Ask AI"><div class="ai-h"><span class="ai-face"><img src="/assets/aai/face.png" alt=""></span><div><b>Ask AI</b><span>Reads every ${esc(C.name)} coin, live</span></div><button class="sh-x" data-close aria-label="Close">✕</button></div>
+      <div class="ai-log" id="ai-log"><div class="ai-a"><p>Hi! Ask me anything about ${esc(C.name)} coins: what's pumping, what's safe, who's buying.</p>${aiFollow(["🔥 What's pumping?", "✅ Safe new coins under $50K", "🧠 Who is smart money buying?", "🚨 Any dev selling?", "🏆 Best launchpad today?"])}</div></div>
       <form class="ai-f" id="ai-f"><input id="ai-q" placeholder="Ask about any coin or launchpad…" autocomplete="off" enterkeyhint="send"><button aria-label="Send">➤</button></form><p class="ai-n">Not financial advice.</p></div>`;
     const ask = async (q) => {
       q = q.replace(/^[^\w$]+/, "").trim(); if (!q) return; const log = $("ai-log");
