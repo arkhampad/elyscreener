@@ -21,11 +21,11 @@ export async function onRequest({ request, params }) {
   } catch {}
   if (body) {
     const fresh = new Response(body, { status: 200, headers: { ...head, "cache-control": `public, max-age=${ttl}` } });
-    const old = new Response(body, { status: 200, headers: { ...head, "cache-control": "public, max-age=86400" } });
+    const old = new Response(body, { status: 200, headers: { ...head, "cache-control": "public, max-age=86400", "x-at": String(Date.now()) } });
     try { await Promise.all([cache.put(key, fresh.clone()), cache.put(staleKey, old)]); } catch {}
     return fresh;
   }
   const s = await cache.match(staleKey);
-  if (s) return new Response(s.body, { status: 200, headers: { ...head, "cache-control": "public, max-age=5", "x-stale": "1" } });
+  if (s) { const age = Math.max(0, Math.round((Date.now() - Number(s.headers.get("x-at") || 0)) / 1000)); return new Response(s.body, { status: 200, headers: { ...head, "cache-control": "public, max-age=5", "x-stale": "1", "x-age": String(age), "access-control-expose-headers": "x-stale, x-age" } }); }
   return new Response(JSON.stringify({ error: "market data is busy" }), { status: r ? r.status : 502, headers: { ...head, "cache-control": "no-store" } });
 }
