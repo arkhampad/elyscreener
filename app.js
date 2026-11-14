@@ -148,7 +148,7 @@ async function loadMarket() {
       const GP = []; for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= 3; p++) GP.push(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`);
       GP.push(`networks/${net}/trending_pools?include=base_token,quote_token&duration=24h`, `networks/${net}/new_pools?page=1&include=base_token,quote_token`, `networks/${net}/new_pools?page=2&include=base_token,quote_token`);
       for (const gp of GP) {
-        let j; try { const r = await gtGet(gp); if (!r.ok) { if (r.status === 404) break; continue; } j = await r.json(); } catch { continue; }
+        let j; try { let r = await gtGet(gp); if (r.status === 429) { await new Promise((z) => setTimeout(z, 2600)); r = await gtGet(gp); } if (!r.ok) { if (r.status === 404) break; await new Promise((z) => setTimeout(z, 500)); continue; } j = await r.json(); } catch { continue; } await new Promise((z) => setTimeout(z, 350));
         ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
         for (const d of j.data || []) {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const SOLC = PFX === "sol_"; const raw = bt.slice(bt.lastIndexOf("_") + 1); const addr = SOLC ? raw : raw.toLowerCase(); if (SOLC ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr) : !/^0x[0-9a-f]{40}$/.test(addr)) continue;
