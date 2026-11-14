@@ -202,7 +202,7 @@ async function fetchMktOhlcv(t, tfv, tries = 3) {
 async function loadMktOhlcv() {
   const t = cur; if (!gtOn(t)) return; await fetchMktOhlcv(t, tf);
   // then the other timeframes quietly, one at a time, so switching is instant
-  if (!t.mkPreBusy && cur === t && !t.mkPreDone) { t.mkPreBusy = true; for (const o of [15, 60, 5, 240, 1]) { if (o === tf || cur !== t) continue; await new Promise((x) => setTimeout(x, 2200)); if (cur !== t) break; await fetchMktOhlcv(t, o, 1); } t.mkPreBusy = false; if (cur === t) t.mkPreDone = true; }
+  if (!t.mkPreBusy && cur === t && !t.mkPreDone) { t.mkPreBusy = true; for (const o of []) { if (o === tf || cur !== t) continue; await new Promise((x) => setTimeout(x, 2200)); if (cur !== t) break; await fetchMktOhlcv(t, o, 1); } t.mkPreBusy = false; if (cur === t) t.mkPreDone = true; }
 }
 async function loadMktTrades(t) {
   if (!gtOn(t) || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
