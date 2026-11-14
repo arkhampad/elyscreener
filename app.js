@@ -775,7 +775,7 @@ function drawPnl() {
   $("pnl-sort").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; pnlSort = b.dataset.s; pnlShown = 4; drawPnl(); };
 }
 let chart = null, candles = null, area = null, vols = null, chartKey = ""; let cstyle = "line"; try { if (localStorage.getItem("es-cs") === "candle") cstyle = "candle"; } catch {}
-let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** cur.decimals : 1);
+let cmode = "mc"; const cmul = () => (cmode === "mc" && cur?.supply && cur?.decimals != null ? Number(cur.supply) / 10 ** (cur.mkt ? 18 : cur.decimals) : 1); /* market coins carry a supply built with 18 decimals, whatever the token really uses */
 function fmtPrice(v) { if (!(v > 0) || v < 1e-15) return "0"; if (cmode === "mc") return usd(v).slice(1); if (v >= 1) return v.toFixed(v >= 100 ? 2 : 4); return price(v).slice(1); }
 function ensureChart() {
   if (chart) return;
