@@ -215,7 +215,7 @@ async function loadMktOhlcv() {
 async function loadMktTrades(t) {
   if (!gtOn(t) || Date.now() - mkTrAt < 15e3) return; mkTrAt = Date.now();
   try { const r = await gtGet(`${mkBase(t)}/trades`); if (!r.ok) return; const j = await r.json(); if (cur !== t) return; const px = hypeUsd || 1;
-    trades = (j.data || []).map((d) => { const a = d.attributes || {}, buy = (a.kind === "buy") !== !!t.mkQ, pu = Number(buy ? a.price_to_in_usd : a.price_from_in_usd), vu = Number(a.volume_in_usd) || 0; return { at: a.block_timestamp, side: buy ? "buy" : "sell", trader: a.tx_from_address || "", tx: a.tx_hash, hype: vu / px, amount: 0, price_hype: pu > 0 ? pu / px : 0 }; }).filter((x) => x.at);
+    trades = (j.data || []).map((d) => { const a = d.attributes || {}, buy = (a.kind === "buy") !== !!t.mkQ, pu = Number(buy ? a.price_to_in_usd : a.price_from_in_usd), vu = Number(a.volume_in_usd) || Number(a.from_token_amount) * Number(a.price_from_in_usd) || Number(a.to_token_amount) * Number(a.price_to_in_usd) || 0; return { at: a.block_timestamp, side: buy ? "buy" : "sell", trader: a.tx_from_address || "", tx: a.tx_hash, hype: vu / px, amount: 0, price_hype: pu > 0 ? pu / px : 0 }; }).filter((x) => x.at);
     { const nw = (j.data || [])[0]?.attributes; if (nw) { const bu = (nw.kind === "buy") !== !!t.mkQ, px0 = Number(bu ? nw.price_to_in_usd : nw.price_from_in_usd); const sl = MKO.get(`${t.pool}:${tf}`); if (px0 > 0 && sl && sl.length) { const lr = sl[sl.length - 1]; if (lr && lr[4] > 0 && px0 / lr[4] < 3 && px0 / lr[4] > 0.33) { lr[4] = px0; if (px0 > lr[2]) lr[2] = px0; if (px0 < lr[3]) lr[3] = px0; } } } }
     renderTrades(); if (cur === t) drawChart(); } catch {}
 }
@@ -602,7 +602,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $(
 /* ---------- coin ---------- */
 let cur = null, tf = 15, trades = [], side = "buy";
 async function renderCoin() {
-  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && (!!C.agg || SOLN));
+  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && (!!C.agg || SOLN || v4On(t)));
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)}${stkB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
