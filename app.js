@@ -2084,13 +2084,16 @@ function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a)
 let bannerI = 0, bannerT = 0; const IMG_OK = new Set(), IMG_TRY = new Set();
 /* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
 const ELY_BANNER = `<a class="elyb" href="#promote"><img class="am" src="/assets/mark.svg" alt="" width="52" height="52"><span class="at"><b>Promote your project here</b><span class="as">Verified profile, boost and banner</span></span><span class="adv">Advertise</span></a>`;
+/* Sasa (sasapad.fun) has a permanent place in the slot: it is always in the rotation, next to paid banners */
+const SASA_BANNER = `<a class="elyb sasab" href="https://sasapad.fun" target="_blank" rel="noopener sponsored"><span class="am sm">S</span><span class="at"><b>Launch your coin on Sasa</b><span class="as">Simple launchpad. Create a token in minutes.</span></span><span class="adv">Launch now</span></a>`;
 function renderBanner() {
   const el = $("pbanner"); if (!el) return;
-  const list = () => [...BANNERS.filter((b) => !/arkhampad\.com|elyai/i.test((b.url || "") + " " + (b.title || ""))), { ely: true }];
+  const list = () => { const paid = BANNERS.filter((b) => !/arkhampad\.com|elyai/i.test((b.url || "") + " " + (b.title || ""))); return [{ sasa: true }, ...paid, { sasa: true }, { ely: true }]; };
   /* a paid banner is only shown once its picture is loaded; until then our own banner fills the slot, so the slot is never an empty grey box (slow phones) */
   for (const b of BANNERS) if (b.image && !IMG_OK.has(b.image) && !IMG_TRY.has(b.image)) { IMG_TRY.add(b.image); const im = new Image(); im.onload = () => { IMG_OK.add(b.image); const e2 = $("pbanner"); if (e2) { e2.dataset.k = ""; renderBanner(); } }; im.src = b.image; }
   const show = () => {
-    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ely || IMG_OK.has(c.image)) b = c; } b = b || { ely: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ely || c.sasa || IMG_OK.has(c.image)) b = c; } b = b || { sasa: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    if (b.sasa) { el.className = "pbanner elyk sasak in"; el.innerHTML = SASA_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     if (b.ely) { el.className = "pbanner elyk in"; el.innerHTML = ELY_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     el.className = "pbanner in";
     el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;

@@ -1493,3 +1493,10 @@ html.whopen{overflow:hidden}
   .side .cs-pads .sp>span{overflow:hidden!important;text-overflow:ellipsis;white-space:nowrap}
   .side .cs-pads .sp small{font-size:11px}
 }
+
+.pbanner.sasak{border-color:rgba(255,140,60,.4)}
+.pbanner .sasab{background:linear-gradient(100deg,#2A1308 0%,#4A200C 55%,#2B1030 100%)}
+.pbanner .sasab .am.sm{display:flex;align-items:center;justify-content:center;font:900 30px var(--f);color:#fff;background:linear-gradient(135deg,#FF8A3D,#FF3D81);padding:0}
+.pbanner .sasab .as{color:#FFD9BF}
+.pbanner .sasab .adv{background:linear-gradient(135deg,#FF8A3D,#FF3D81)}
+@media (max-width:560px){.pbanner .sasab .am.sm{font-size:24px}}
