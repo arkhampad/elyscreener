@@ -604,7 +604,9 @@ $("q").addEventListener("input", () => {
 document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $("hits").hidden = true; });
 
 /* ---------- coin ---------- */
-let cur = null, tf = 15, trades = [], side = "buy";
+let cur = null, tf = 15, trades = [], side = "buy", tfManual = false;
+/* pick the candle size from how much history the coin has, so a new or very busy coin never collapses into one fat candle and a flat line */
+function autoTf() { try { if (tfManual || !trades.length) return; const ts = trades.map((x) => Date.parse(x.at)).filter((n) => n > 0); if (!ts.length) return; const span = (Date.now() - Math.min(...ts)) / 60000; const want = [240, 60, 15, 5, 1].find((o) => span / o >= 30) || 1; if (want !== tf) { tf = want; const el = document.getElementById("tf"); if (el) el.querySelectorAll("button").forEach((x) => x.classList.toggle("on", +x.dataset.tf === tf)); chartKey = ""; } } catch {} }
 async function renderCoin() {
   const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && (!!C.agg || SOLN || v4On(t) || v3On(t)));
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
@@ -631,8 +633,8 @@ async function renderCoin() {
   // trades + chart + holders + clusters in parallel
   const TQ = (n) => `ely_trades?select=token,at,side,hype,amount,price_hype,trader,tx,block&token=eq.${t.address}&order=at.desc&limit=${n}`; let gotTr = false;
   if (gtOn(t)) { loadMktTrades(t); loadMktOhlcv(); drawChart(); }
-  if (!gtOn(t)) rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
-  if (!gtOn(t)) rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = ownTr(r, t); renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
+  if (!gtOn(t)) rest(TQ(80)).then((r) => { if (cur !== t || gotTr || !Array.isArray(r)) return; gotTr = true; trades = ownTr(r, t); autoTf(); renderTrades(); drawChart(); bmBuild(); }).catch(() => {});
+  if (!gtOn(t)) rest(TQ(400)).then((r) => { if (cur !== t) return; gotTr = true; trades = ownTr(r, t); autoTf(); renderTrades(); drawChart(); bmBuild(); }).catch(() => { if (cur === t && !gotTr) { trades = []; renderTrades(); drawChart(); } });
   bmRows = [];
   rest(`ely_balances?select=holder,amount&token=eq.${t.address}&order=amount.desc&limit=80`).then((rows) => { if (cur !== t) return; bmRows = rows; renderHolders(rows); bmBuild(); loadPnl(t); }).catch(() => ($("holders-list").innerHTML = ""));
   PFX !== "ely_" ? chainBots(t) : rest(`rpc/ely_clusters?p_coin=${t.address}`).then((r) => { const c = Array.isArray(r) ? r[0] : r; if (!c) return; const p = Number(c.cluster_supply_pct || 0); $("s-bots").textContent = `${p.toFixed(1)}%`; coinX.bots = p; drawGrade(); $("s-bots").className = p >= 20 ? "dn" : p >= 10 ? "" : "up";
@@ -851,7 +853,7 @@ $("cm").addEventListener("click", (e) => { const b = e.target.closest("button");
 try { const m = localStorage.getItem("es-cm"); if (m === "px" || m === "mc") { cmode = m; $("cm").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cm === m)); } } catch {}
 $("cs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; cstyle = b.dataset.cs; try { localStorage.setItem("es-cs", cstyle); } catch {} $("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); drawChart(); });
 $("cs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.cs === cstyle));
-$("tf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tf = +b.dataset.tf; $("tf").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
+$("tf").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; tfManual = true; tf = +b.dataset.tf; $("tf").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); chartKey = ""; drawChart(); });
 
 $("ctabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $("ctabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ["holders", "bots", "creator", "trades"].forEach((v) => ($("cv-" + v).hidden = v !== b.dataset.c)); if (b.dataset.c === "holders") bmDraw(); if (b.dataset.c === "trades") drawFull(); });
 /* ---------- full trades table on the coin page (filter, sort, 24h / 7d window, load older) ---------- */
