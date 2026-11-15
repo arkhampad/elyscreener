@@ -1437,6 +1437,11 @@ const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 async function aggDecimals(t) { if (SOLN) return jupDecimals(t); if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
 const xLog = (hash, usd, s) => { try { fetch(`${C.api}/rpc/es_xswap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_tx: String(hash), p_wallet: String(account || ""), p_usd: Math.round((Number(usd) || 0) * 100) / 100, p_side: s }), keepalive: true }).catch(() => {}); } catch {} };
 const eLog = (stage, msg) => { try { fetch(`${C.api}/rpc/es_err_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_stage: stage, p_msg: String(msg || "").slice(0, 200), p_wallet: String(account || "") }), keepalive: true }).catch(() => {}); } catch {} };
+/* every problem a visitor hits (launching a coin, promoting a coin or a launchpad, a script error) is written to the same error list as trade errors, so it shows up on /ops and gets fixed */
+const esErrSeen = new Map();
+window.esErr = (area, e) => { try { const m = String(e?.shortMessage || e?.message || e || "").split("\n")[0].slice(0, 150); if (!m || /rejected|denied|cancel|user closed/i.test(m) || e?.code === 4001) return; const k = area + m, now = Date.now(); if (now - (esErrSeen.get(k) || 0) < 60000) return; esErrSeen.set(k, now); eLog("err", area + ": " + m); } catch {} };
+addEventListener("error", (ev) => { try { const f = String(ev.filename || ""); if (f && !f.startsWith(location.origin)) return; if (/ResizeObserver|Script error/i.test(String(ev.message))) return; window.esErr("js", `${ev.message} @${f.split("/").pop()}:${ev.lineno}`); } catch {} });
+addEventListener("unhandledrejection", (ev) => { try { const r = ev.reason; const m = String(r?.message || r || ""); if (/Failed to fetch|NetworkError|Load failed|aborted/i.test(m)) return; window.esErr("js", m); } catch {} });
 let qLogAt = 0; const qLog = (e) => { if (Date.now() - qLogAt > 30000) { qLogAt = Date.now(); eLog("quote", e?.message || e); } };
 async function aggTrade(t, s, amt) {
   if (SOLN) return jupTrade(t, s, amt);
@@ -1745,7 +1750,7 @@ function route() {
   else if (view === "wallet") renderWallet(v || "");
   else if (view === "wallets") renderWalletsHub();
   else if (view === "bridge") import("/bridge.js?v=61").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account })).catch(() => toast("The bridge could not load. Please reload the page."));
-  else if (view === "launch") import(DOL0 || C.launch ? "/launch-eth.js?v=3" : "/launch.js?v=8").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
+  else if (view === "launch") import(DOL0 || C.launch ? "/launch-eth.js?v=4" : "/launch.js?v=9").then((m) => m.open({ chain: CHAIN_ID, eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, hypeUsd: () => hypeUsd, ensureChain, toast, haptic, api: C.api, plans: PLAN_LIST, payHash, submitOrder, addToken })).catch(() => toast("The launch page could not load. Please reload the page."));
   else if (view === "auto") import("/auto.js?v=8").then((m) => m.open({ eth, connect: () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))), account: () => account, pub, ensureChain, send, toast, vault: C.autoVault, fromBlock: C.autoBlock, router: C.router, token: (a) => byAddr.get(String(a).toLowerCase()), poolArg, hookBad: hookGated })).catch(() => toast("Auto Trade could not load. Please reload the page."));
   else if (view === "chat") chatOpen();
   else if (view === "holders") renderHoldersView(v || "");
@@ -2121,7 +2126,7 @@ $("pr-form").addEventListener("submit", async (e) => {
     const r = await fetch(`${C.api}/rpc/es_order_submit`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_plan: plan[0], p_token: prCoin?.address || null, p_asset: prAsset, p_payer: account, p_tx: hash, p_data: data }) });
     if (!r.ok) throw new Error("Payment went through but the order didn't save. Message @elyscreener with this tx: " + hash);
     watchOrder(hash, plan);
-  } catch (err) { go.disabled = false; go.textContent = "Pay & go live"; if (!/rejected|denied/i.test(String(err?.message))) toast(esc(err?.shortMessage || err?.message || "Payment failed")); }
+  } catch (err) { go.disabled = false; go.textContent = "Pay & go live"; window.esErr?.("promo", err); if (!/rejected|denied/i.test(String(err?.message))) toast(esc(err?.shortMessage || err?.message || "Payment failed")); }
 });
 
 /* the launch page: a promotion is paid in HYPE first (payHash), then registered for the new coin (submitOrder). The payment is verified on-chain like on the Promote page */

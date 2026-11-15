@@ -179,7 +179,7 @@ function wire() {
       const r = await fetch("/api/banner-upload", { method: "POST", headers: { "content-type": blob.type }, body: blob }); const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.url) throw new Error(j.error || "Couldn't upload the picture. Try again.");
       S.bimg = j.url; drawPromo(); sync();
-    } catch (err) { m.textContent = err?.message || "Couldn't upload the picture."; }
+    } catch (err) { window.esErr?.("launch upload", err); m.textContent = err?.message || "Couldn't upload the picture."; }
   };
   $("lc-ai").onclick = ai; $("lc-go").onclick = go;
 }
@@ -199,7 +199,7 @@ async function ai() {
     const ir = await fetch(`/api/ai-image`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: j.name, description: j.description || "", picture: j.picture || "" }) });
     if (ir.ok && (ir.headers.get("content-type") || "").startsWith("image/")) { const blob = await ir.blob(); const u = URL.createObjectURL(blob); try { setImg(await shrink(u)); } finally { URL.revokeObjectURL(u); } }
     else { const ij = await ir.json().catch(() => ({})); if (ij.dataUrl) setImg(await shrink(ij.dataUrl)); else msg("The idea is ready. The logo could not be drawn, add your own picture."); }
-  } catch (e) { msg(e?.message || "AI is busy. Try again in a few seconds."); }
+  } catch (e) { window.esErr?.("launch ai", e); msg(e?.message || "AI is busy. Try again in a few seconds."); }
   b.innerHTML = old; b.disabled = false; aiBusy = false;
 }
 
@@ -248,7 +248,7 @@ async function go() {
     const ev = { coin: coinAddr, pool: poolAddr };
     H.addToken({ address: ev.coin.toLowerCase(), name, symbol: sym, decimals: 18, supply: (10n ** 27n).toString(), image: S.img, uri, launchpad: "ElyScreener", venue: "v3", whype: WHYPE, token_is0: ev.coin.toLowerCase() < WHYPE, pool: ev.pool.toLowerCase(), creator: H.account().toLowerCase(), created_at: new Date().toISOString(), startMc: Number(smc) / 1e18 });
     busy = ""; sync(); H.haptic?.(true); celebrate(); const keep = { ...S, paid: { ...S.paid } }; Object.assign(S, { name: "", sym: "", desc: "", img: "", web: "", x: "", tg: "", hype: 0.25, tick: false, boost: "", banner: false, bimg: "", burl: "", paid: {} }); await finish(ev.coin, name, sym, keep);
-  } catch (e) {
+  } catch (e) { window.esErr?.("launch", e);
     busy = ""; sync(); const m = String(e?.message || "");
     if (/reject|denied|cancel|4001/i.test(m)) return msg("Cancelled. Nothing was sent.");
     if (/insufficient/i.test(m)) return msg("Not enough HYPE on Elysium for the first buy and the network fee.");
@@ -278,7 +278,7 @@ async function finish(coin, name, sym, S) {
   async function run() {
     for (let i = 0; i < todo.length; i++) {
       if (st[i] === "ok") continue; st[i] = ""; draw();
-      try { await H.submitOrder(todo[i], coin, S.paid[todo[i]], data[todo[i]] || {}); st[i] = "ok"; } catch { st[i] = "bad"; }
+      try { await H.submitOrder(todo[i], coin, S.paid[todo[i]], data[todo[i]] || {}); st[i] = "ok"; } catch (e) { window.esErr?.("promo order", e); st[i] = "bad"; }
       draw();
     }
   }

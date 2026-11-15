@@ -122,7 +122,7 @@ async function ai() {
     const ir = await fetch(`/api/ai-image`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: j.name, description: j.description || "", picture: j.picture || "" }) });
     if (ir.ok && (ir.headers.get("content-type") || "").startsWith("image/")) { const blob = await ir.blob(); const u = URL.createObjectURL(blob); try { setImg(await shrink(u)); } finally { URL.revokeObjectURL(u); } }
     else { const ij = await ir.json().catch(() => ({})); if (ij.dataUrl) setImg(await shrink(ij.dataUrl)); else msg("The idea is ready. The logo could not be drawn, add your own picture."); }
-  } catch (e) { msg(e?.message || "AI is busy. Try again in a few seconds."); }
+  } catch (e) { window.esErr?.("launch ai", e); msg(e?.message || "AI is busy. Try again in a few seconds."); }
   b.innerHTML = old; b.disabled = false; aiBusy = false;
 }
 
@@ -164,7 +164,7 @@ async function go() {
     const sa = CFG.sasa[0];
     H.addToken({ address: coinAddr.toLowerCase(), name, symbol: sym, decimals: 18, supply: (10n ** 27n).toString(), image: S.img, launchpad: "sasa", venue: "v4", hooks: sa.hook.toLowerCase(), manager: null, whype: "0x0000000000000000000000000000000000000000", token_is0: false, pool: "0x" + "0".repeat(64), creator: me.toLowerCase(), created_at: new Date().toISOString(), startMc: H.hypeUsd() > 0 ? 3000 / H.hypeUsd() : 0 });
     busy = ""; sync(); H.haptic?.(true); celebrate(); Object.assign(S, { name: "", sym: "", desc: "", img: "", usd: 5 }); await finish(coinAddr, name, sym);
-  } catch (e) {
+  } catch (e) { window.esErr?.("launch", e);
     busy = ""; sync(); const m = String(e?.message || "");
     if (/reject|denied|cancel|4001/i.test(m)) return msg("Cancelled. Nothing was sent.");
     if (/insufficient funds/i.test(m)) return msg(`Not enough ${CFG.symbol} on ${CFG.name} for the network fee.`);
