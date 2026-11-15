@@ -134,6 +134,10 @@ const GT_SB = "https://yvdudswzmdziwnfurwir.supabase.co/functions/v1/gt/";
 async function gtGet(path) { let st = null; try { const r = await fetch(GT_SB + path); if (r.ok) { if (r.headers.get("x-stale") === "1" && Number(r.headers.get("x-age") || 0) > 90) st = r; else return r; } } catch {} try { const r = await fetch("/api/gt/" + path, { headers: GT_H }); if (r.ok) { /* our shared door is throttled and only has an old copy: ask GeckoTerminal straight from this visitor's own connection first, keep the old copy as the fallback */ if (r.headers.get("x-stale") === "1" && Number(r.headers.get("x-age") || 0) > 90) { st = r; } else return r; } } catch {} try { const d = await fetch("https://api.geckoterminal.com/api/v2/" + path, { headers: GT_H }); if (d.ok || !st) return d; } catch { if (!st) throw new Error("gt"); } return st; }
 const MK_NATQ = { arb_: /^W?ETH$/i, mon_: /^W?MON$/i, arc_: /^USDC$/i, hyp_: /^W?HYPE$/i, sol_: /^W?SOL$/i, eth_: /^W?ETH$/i, pol_: /^W?(POL|MATIC)$/i, op_: /^W?ETH$/i, avax_: /^W?AVAX$/i, linea_: /^W?ETH$/i, sonic_: /^W?S$/i, bera_: /^W?BERA$/i, uni_: /^W?ETH$/i }; /* the chain coin as the other side of a pool: its dollar price is read from those pools */
 const MK_SKIP = /^(W?ETH|W?BNB|W?MON|WHYPE|EURC|WSOL|JITOSOL|MSOL|BSOL|JUPSOL|INF|PYUSD|USDS|W?POL|WMATIC|W?AVAX|W?S|W?BERA|SAVAX|WEETH|RSETH|EZETH|SFRXETH|RETH|USDC|USDT|USDG|DAI|BUSD|FDUSD|USD1|WBTC|CBBTC|BTCB|CBETH|WSTETH|WEETH|STETH)$|USD/i;
+/* famous coins: a coin everybody knows (on any chain) goes first in Trending, as long as the market is real (a copy with the same ticker has no real market cap or liquidity) */
+const MJ_WRAP = /^(WBTC|CBBTC|BTCB|TBTC)$/i;
+const MAJOR_RE = /^(WBTC|CBBTC|BTCB|TBTC|CAKE|XRP|DOGE|ADA|LINK|UNI|AAVE|SHIB|PEPE|TON|TRX|AVAX|DOT|LTC|ATOM|NEAR|INJ|FIL|FLOKI|BONK|WIF|JUP|RAY|JTO|PYTH|TRUMP|POPCAT|RENDER|HNT|ARB|OP|CRV|LDO|MKR|SNX|COMP|SUSHI|GMX|PENDLE|ENA|ONDO|FET|IMX|AERO|VIRTUAL|BRETT|DEGEN|MORPHO|XVS|TWT|SFP|BAKE|CHZ|SAND|MANA|GALA|AXS|APE|GRT|1INCH|ZRO|STG|WLD|SEI|POL|MATIC|HYPE|PURR|CRO|ZEC|BNB|SOL|ETH|STETH|WSTETH|CBETH|JITOSOL|MSOL|AI16Z|FARTCOIN|GOAT|PENGU|MOODENG|ORCA|W|KMNO|DRIFT|MEW|BOME|MYRO|SAMO|WEN|KAITO|S|BERA|MON|GRASS|IO|TNSR|MNDE|LAYER|ME|PNUT|ACT|CHILLGUY|GIGA|RETARDIO|SPX|MOG|TOSHI|HIGHER|ZORA|CLANKER|USUAL|EIGEN|ETHFI|REZ|ALT|MANTA|STRK|ZK|BLUR|LQTY|RPL|FXS|CVX|YFI|BAL|DYDX|ENS|ANKR|BAT|ZRX|KNC|SUSHI|CTSI|TUSD)$/i;
+const isMajor = (t) => !!t && t.mkt && MAJOR_RE.test(String(t.symbol || "")) && (mcUsd(t) || 0) >= 30e6 && (t.liq || 0) >= 200000 ? 1 : 0;
 const num0 = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Number(v)); const mkSupply = (mc, px) => (mc > 0 && px > 0 ? (BigInt(Math.max(1, Math.round(mc / px))) * 10n ** 18n).toString() : null);
 let MK = [], mkNet = null, mkAt = 0, mkBusy = false, mkTry = 0, MKNAT = 0; /* the chain coin's dollar price, read from the market list: chains without our own price feed (Arbitrum, Monad) use it */
 try { const c = JSON.parse(localStorage.getItem("es-mk2:" + PFX) || "null"); if (c && Date.now() - c.at < 6 * 3600e3 && Array.isArray(c.l) && c.l.length >= 6) { MK = c.l; mkNet = c.net; mkAt = c.at; MKNAT = c.nat || 0; } } catch {}
@@ -157,7 +161,7 @@ async function loadMarket() {
           const a = d.attributes || {}, bt = d.relationships?.base_token?.data?.id; if (!bt) continue; const SOLC = PFX === "sol_"; const raw = bt.slice(bt.lastIndexOf("_") + 1); const addr = SOLC ? raw : raw.toLowerCase(); if (SOLC ? !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr) : !/^0x[0-9a-f]{40}$/.test(addr)) continue;
           const t = toks.get(bt) || {}; const sym = String(t.symbol || "").trim();
           { const re = MK_NATQ[PFX], lq = Number(a.reserve_in_usd) || 0; if (re && lq >= 20000) { const qid = d.relationships?.quote_token?.data?.id, qs = String(toks.get(qid)?.symbol || ""), qu = Number(a.quote_token_price_usd), bu = Number(a.base_token_price_usd); const WS = "So11111111111111111111111111111111111111112"; if (SOLC ? (qid && qid.endsWith(WS) && qu > 0) : (re.test(qs) && qu > 0)) nats.push(qu); else if (SOLC ? (addr === WS && bu > 0) : (re.test(sym) && bu > 0)) nats.push(bu); } }
-          if (!sym || MK_SKIP.test(sym) || (SOLC && addr === "So11111111111111111111111111111111111111112")) continue;
+          if (!sym || (MK_SKIP.test(sym) && !MJ_WRAP.test(sym)) || (SOLC && addr === "So11111111111111111111111111111111111111112")) continue;
           const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 1000) continue;
           const cur = rows.get(addr); if (cur && (cur.vol_usd > vol || (cur.vol_usd === vol && cur.liq >= liq))) continue;
           const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
@@ -179,7 +183,7 @@ const mkBase = (t) => `networks/${t.mkNet || mkNet || GT_NETS[PFX][0]}/pools/${t
 /* carry the last candle forward to now, so a chart with no recent trades still reaches today (like every other coin) */
 /* every coin's chart reaches "now" at the coin's current price, even when its last stored trade is old */
 const fillNow = (cs) => mkFill(cs);
-const mkFill = (cs) => { if (!cs.length) return cs; const b = tf * 60, now = Math.floor(Date.now() / 1000 / b) * b; let last = cs[cs.length - 1], n = 0; const out = cs.slice(); for (let tm = last.time + b; tm <= now && n < 400; tm += b, n++) out.push({ time: tm, open: last.close, high: last.close, low: last.close, close: last.close, v: 0 }); return out; };
+const mkFill = (cs) => { if (!cs.length) return cs; const b = tf * 60, now = Math.floor(Date.now() / 1000 / b) * b; let last = cs[cs.length - 1], n = 0; const out = cs.slice(); for (let tm = last.time + b; tm <= now && n < 120; tm += b, n++) out.push({ time: tm, open: last.close, high: last.close, low: last.close, close: last.close, v: 0 }); /* a long quiet stretch is shortened (the chart still ends at today's price) so the real trades stay readable */ { const lt = out[out.length - 1]; if (lt.time < now) out.push({ time: now, open: last.close, high: last.close, low: last.close, close: last.close, v: 0 }); } return out; };
 /* GeckoTerminal sometimes returns a single bad wick (25x the price for one candle) that flattens the whole chart: cut wicks that are wildly outside the coin's normal range */
 const mkClean = (l) => { if (l.length < 4) return l; const cl = l.map((x) => x[4]).filter((v) => v > 0).sort((a, b) => a - b); const med = cl[cl.length >> 1] || 0; if (!med) return l; return l.map((x) => { const top = Math.max(x[1], x[4]), bot = Math.min(x[1], x[4]); let hi = x[2], lo = x[3]; if (hi > med * 5 && hi > top * 3) hi = top; if (lo < med / 5 && lo * 3 < bot) lo = bot; return [x[0], x[1], hi, lo, x[4], x[5]]; }); };
 const mkCs = () => { const k = cmul(); return mkClean(MKO.get(`${cur.pool}:${tf}`) || []).map((x) => ({ time: x[0], open: x[1] * k, high: x[2] * k, low: x[3] * k, close: x[4] * k, v: x[5] || 0 })); };
@@ -250,7 +254,7 @@ const volUsd = (t) => (t.mkt ? t.vol_usd || 0 : (t.vol24_hype || 0) * hypeUsd);
 const UNS = (t) => PFX !== "ely_" && !((t.holders || 0) > 0);
 const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= (PFX === "ely_" ? 10000 : 3000) && (EXT(t) || UNS(t) || (t.holders || 0) >= 100) && v <= 50 * mc; };
 /* Trending list: the real-interest rules first; on the other chains, when that leaves fewer than 10 coins, the busiest remaining coins fill it up so the first screen is never empty */
-const trendList = (arr) => { let a = arr.filter((t) => !junk(t) && trendOk(t)).sort((x, y) => boostRank(y) - boostRank(x) || trendScore(y) - trendScore(x)); if (PFX !== "ely_" && a.length < 10) { const have = new Set(a.map((t) => t.address)); a = a.concat(arr.filter((t) => !have.has(t.address) && !junk(t) && volUsd(t) > 0 && (mcUsd(t) || 0) >= 1000 && volUsd(t) <= 50 * (mcUsd(t) || 1)).sort((x, y) => cvol(y) - cvol(x))).slice(0, Math.max(10, a.length)); } return a; };
+const trendList = (arr, noMajor) => { let a = arr.filter((t) => !junk(t) && trendOk(t)).sort((x, y) => boostRank(y) - boostRank(x) || (noMajor ? 0 : isMajor(y) - isMajor(x)) || trendScore(y) - trendScore(x)); if (PFX !== "ely_" && a.length < 10) { const have = new Set(a.map((t) => t.address)); a = a.concat(arr.filter((t) => !have.has(t.address) && !junk(t) && volUsd(t) > 0 && (mcUsd(t) || 0) >= 1000 && volUsd(t) <= 50 * (mcUsd(t) || 1)).sort((x, y) => cvol(y) - cvol(x))).slice(0, Math.max(10, a.length)); } return a; };
 const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (EXT(t) || UNS(t) ? 1 : 0.5 + Math.min(t.holders || 0, 1000) / 2000); };
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
 /* volume that counts toward launchpad and site totals: capped at 20x the coin's market cap, and ignored for coins under $1K. One bot-pumped coin can otherwise show billions and flatten every other pad. */
@@ -339,7 +343,7 @@ function homeList() {
 const brow = (t, right, sub) => `<div class="br" data-coin="${t.address}">${avatar(t)}<b>${esc(t.symbol)}</b><small>${sub}</small><em>${right}</em></div>`;
 function renderBoards() {
   const base = homeBase().filter((t) => !junk(t));
-  const top = (PFX === "ely_" ? [...base].filter(trendOk).sort((a, b) => pinned(b) - pinned(a) || trendScore(b) - trendScore(a)) : trendList([...base])).slice(0, 5);
+  const top = (PFX === "ely_" ? [...base].filter(trendOk).sort((a, b) => pinned(b) - pinned(a) || trendScore(b) - trendScore(a)) : trendList([...base], true)).slice(0, 5);
   const agg = new Map(); for (const w of smartBuys) { const t = w.token && byAddr.get(w.token.toLowerCase()); if (!t || !base.includes(t)) continue; const g = agg.get(t) || { t, ws: new Set(), h: 0 }; g.ws.add(w.trader); g.h += w.hype || 0; agg.set(t, g); }
   const sm = [...agg.values()].sort((a, b) => b.ws.size - a.ws.size || b.h - a.h).slice(0, 5);
   const hot = [...base].filter(isNew).sort((a, b) => volUsd(b) - volUsd(a)).slice(0, 5);
@@ -2230,7 +2234,7 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
 /* ---------- chain picker: same screens on every chain; picking one reloads the page on that chain's data ---------- */
 (() => {
   try {
-    const bar = document.querySelector(".bar-in"), conn = $("connect"); const ids = Object.keys(CHAINS); if (!bar || !conn || ids.length < 2) return;
+    const bar = document.querySelector(".bar-in"), conn = $("connect"); const ids = Object.keys(CHAINS).sort((a, b) => (b === "solana") - (a === "solana")); if (!bar || !conn || ids.length < 2) return;
     const q = new URLSearchParams(location.search); let saved = false; try { saved = localStorage.getItem("es-chain") === CHAIN_ID; } catch {}
     if (q.has("chain") && saved) { q.delete("chain"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
     const wrap = document.createElement("div"); wrap.className = "csel";
