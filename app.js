@@ -5,6 +5,9 @@ import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } 
 import { keccak256, encodeAbiParameters, encodePacked } from "/v4h.js?v=2";
 import { mountMascot } from "/askai.js?v=17";
 import { shareTrending, sharePad } from "/share.js?v=20";
+/* holder-movers state lives at the top: the page can open on that tab before the rest of the file has run */
+let hWin = 15, hPad = "", hPrev = new Map(), hTimer = 0, hSince = null;
+let hMostPrev = new Map();
 
 // which chain the visitor picked (Elysium by default): the same site, another chain's data and settings
 const CHAINS = window.ES.chains || {};
@@ -976,7 +979,7 @@ function prefetchHolders() { if (holdPre || !tokens.length) return; const p = pa
 async function renderHoldersView(addr) {
   const mode = addr === "movers" ? "movers" : addr === "bubbles" || (addr && addr.startsWith("0x")) ? "bubbles" : "most";
   $("hmode").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.hm === mode)); $("hmov").hidden = mode !== "movers"; $("hmostv").hidden = mode !== "most"; $("hbub").hidden = mode !== "bubbles";
-  if (mode === "movers") { hLoad(); return; } if (mode === "most") { hMost(); return; }
+  if (mode === "movers") { setTimeout(hLoad, 0); return; } if (mode === "most") { setTimeout(hMost, 0); return; }
   if (addr === "bubbles") addr = "";
   const ps = pads().filter((p) => p.name !== "Other" && p.top); const t = (addr && byAddr.get(addr.toLowerCase())) || bigToken || ps[0]?.top; if (!t) return; bigToken = t;
   $("hchips").innerHTML = ps.map((p) => { const pi = padInfo(p.name); return `<button class="chip${p.top.address === t.address ? " on" : ""}" data-hb="${p.top.address}"><i style="background:${pi.color}"></i>${esc(p.name)}<small>${esc(p.top.symbol)}</small></button>`; }).join("") + (ps.some((p) => p.top.address === t.address) ? "" : `<button class="chip on" data-hb="${t.address}">${esc(t.symbol)}</button>`);
@@ -2327,7 +2330,6 @@ setInterval(() => { const c0 = cur; if (!document.hidden && c0 && !gtOn(c0) && !
 (function cbarAside() { const sw = $("swap"), cb = $("cbar"); if (!sw || !cb || !("IntersectionObserver" in window)) return; new IntersectionObserver((en) => { cb.classList.toggle("hide", en[0].isIntersecting); }, { threshold: 0.35 }).observe(sw); })();
 
 /* ---------- Holders page: movers (15m / 1h / 24h), most holders, bubbles. Every mode is its own hash, so Back works. ---------- */
-let hWin = 15, hPad = "", hPrev = new Map(), hTimer = 0, hSince = null;
 $("hmode").addEventListener("click", (e) => { const b = e.target.closest("[data-hm]"); if (b) location.hash = `holders=${b.dataset.hm}`; });
 $("hwin").addEventListener("click", (e) => { const b = e.target.closest("[data-w]"); if (!b) return; hWin = +b.dataset.w; $("hwin").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); hPrev.clear(); hLoad(true); });
 const hPadChips = () => { const ps = pads().filter((p) => p.name !== "Other"); const h = `<button class="chip${hPad ? "" : " on"}" data-hp="">All</button>` + ps.map((p) => `<button class="chip${hPad === p.name ? " on" : ""}" data-hp="${esc(p.name)}"><i style="background:${padInfo(p.name).color}"></i>${esc(p.name)}</button>`).join(""); $("hpf").innerHTML = h; $("hpf2").innerHTML = h; };
@@ -2350,7 +2352,6 @@ async function hLoad(force) {
   } catch { $("hup").innerHTML = `<div class="empty">Holder history is not switched on yet. Check back soon.</div>`; $("hdn").innerHTML = ""; }
   hTimer = setTimeout(hLoad, 6000);
 }
-let hMostPrev = new Map();
 async function hMost() {
   clearTimeout(hTimer); if ($("holders").hidden || $("hmostv").hidden) return; hPadChips();
   let r, mv; try { [r, mv] = await Promise.all([rest("ely_tokens?select=address,holders&order=holders.desc,address.asc&limit=150"), rest("rpc/es_holder_moves?p_minutes=15").catch(() => null)]); } catch { r = []; }
