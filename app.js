@@ -1237,7 +1237,7 @@ addEventListener("pageshow", syncWallet); addEventListener("focus", syncWallet);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncWallet(); });
 addEventListener("eip6963:announceProvider", () => setTimeout(syncWallet, 50));
 setInterval(() => { if (document.visibilityState === "visible" && account && cur) refreshBal(); }, 15000);
-$("connect").addEventListener("click", () => connect().catch((e) => toast(esc(e?.message || "Could not connect"))));
+$("connect").addEventListener("click", () => { evLog("connect-click"); return connect().catch((e) => toast(esc(e?.message || "Could not connect"))); });
 
 /* ---------- swap panel ---------- */
 let bal = { hype: 0n, tok: 0n, ok: false };
@@ -1372,7 +1372,9 @@ async function doQuote() {
   lastQuote = q; noRoute = aggOn(cur) && q == null; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${qnum(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
 }
 function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt && !aggOn(cur)) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); if (noRoute && aggOn(cur) && amt > 0n) { b.disabled = false; b.textContent = `No route here · open on ${cur.launchpad}`; return; } b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
-$("go").addEventListener("click", async () => { if (cur?.mkt && !aggOn(cur)) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } if (noRoute && aggOn(cur) && amountIn() > 0n) { window.open(mkLink(cur), "_blank", "noopener"); return; } trade(cur, side, amountIn()).catch(() => {}); });
+/* what visitors do before a trade: counted once per page view (no wallet address of anyone who has not connected, no amounts) so /ops can show where they stop */
+const evSeen = new Set(); const evLog = (k) => { if (evSeen.has(k)) return; evSeen.add(k); try { eLog("quote", "ev:" + k); } catch {} };
+$("go").addEventListener("click", async () => { evLog(`go ${side} ${cur?.mkt && !aggOn(cur) ? "external" : account ? "wallet" : "nowallet"}`); if (cur?.mkt && !aggOn(cur)) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } if (noRoute && aggOn(cur) && amountIn() > 0n) { window.open(mkLink(cur), "_blank", "noopener"); return; } trade(cur, side, amountIn()).catch(() => {}); });
 async function send(tx, gasFb = 600000n) { const gas = await Promise.race([pub.estimateGas({ account, ...tx }).then((g) => (g * 13n) / 10n), new Promise((_, rej) => setTimeout(rej, 2500))]).catch(() => gasFb); const hash = await eth().request({ method: "eth_sendTransaction", params: [{ from: account, to: tx.to, data: tx.data, value: tx.value ? "0x" + tx.value.toString(16) : undefined, gas: "0x" + gas.toString(16) }] }); return hash; }
 async function trade(t, s, amt) {
   if (aggOn(t)) return aggTrade(t, s, amt);
