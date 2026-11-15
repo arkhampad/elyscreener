@@ -605,7 +605,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest(".search")) $(
 /* ---------- coin ---------- */
 let cur = null, tf = 15, trades = [], side = "buy";
 async function renderCoin() {
-  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && (!!C.agg || SOLN || v4On(t)));
+  const t = cur; if (!t) return; liveFrom = 0n; document.body.classList.toggle("mkc", !!t.mkt); document.body.classList.toggle("agg", !!t.mkt && (!!C.agg || SOLN || v4On(t) || v3On(t)));
   $("c-back").textContent = `← ${padName(t)}`; $("c-back").href = `#pad=${encodeURIComponent(padName(t))}`;
   $("c-av").outerHTML = `<span id="c-av">${avatar(t)}</span>`;
   $("c-sym").innerHTML = `${esc(t.symbol)}${vfB(t)}${stkB(t)} <span id="c-safe"></span>${favBtn(t)}${bellBtn(t)}`; $("cbar").querySelector(".b").textContent = `Buy ${t.symbol}`; $("c-sub").innerHTML = `<span class="m ca-s">${short(t.address)}</span><button type="button" class="cpbtn" data-copy="${t.address}" title="Copy contract address" aria-label="Copy contract address">Copy</button>`;
