@@ -1406,11 +1406,11 @@ async function trade(t, s, amt) {
     if (p.fm) hash = await fmSend(t, s, amt, p, go);
     else if (p.curve) hash = await curveSend(t, s, amt, p, go);
     else if (isDol(t)) hash = await dolSend(t, s, amt, p, go);
-    else if (s === "buy") hash = await send({ to: routerOf(t), data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "buy", args: [p, minOut, dl] }), value: amt });
+    else if (s === "buy") { const bd0 = encodeFunctionData({ abi: ROUTER_ABI, functionName: "buy", args: [p, minOut, dl] }); await simRevert(routerOf(t), bd0, amt, t, s); hash = await send({ to: routerOf(t), data: bd0, value: amt }); }
     else {
       const allow = await pub.readContract({ address: p.token, abi: ERC20, functionName: "allowance", args: [account, routerOf(t)] });
       if (allow < amt) { go.textContent = "Approve in wallet…"; const ah = await send({ to: p.token, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [routerOf(t), (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: ah, timeout: 120000 }); go.textContent = "Confirm in wallet…"; }
-      hash = await send({ to: routerOf(t), data: encodeFunctionData({ abi: ROUTER_ABI, functionName: "sell", args: [p, amt, minOut, dl] }) });
+      const sd0 = encodeFunctionData({ abi: ROUTER_ABI, functionName: "sell", args: [p, amt, minOut, dl] }); await simRevert(routerOf(t), sd0, undefined, t, s); hash = await send({ to: routerOf(t), data: sd0 });
     }
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
@@ -1439,6 +1439,8 @@ async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt
 const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 async function aggDecimals(t) { if (SOLN) return jupDecimals(t); if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
 const xLog = (hash, usd, s) => { try { fetch(`${C.api}/rpc/es_xswap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_tx: String(hash), p_wallet: String(account || ""), p_usd: Math.round((Number(usd) || 0) * 100) / 100, p_side: s }), keepalive: true }).catch(() => {}); } catch {} };
+/* dry-run the trade first: if the chain would revert it, stop before the wallet spends gas, and log the reason */
+async function simRevert(to, data, value, t, s) { try { await pub.call({ account, to, data, value }); } catch (e) { const m = String(e?.shortMessage || e?.message || ""); if (/revert|execution|custom error|reason/i.test(m) && !/rate|timeout|fetch|network|HTTP|429|limit exceeded/i.test(m)) { eLog("err", "ely sim " + (t?.symbol || "") + " " + s + " " + m.split("\n")[0].slice(0, 140)); throw new Error("This coin can't be traded right now (the swap was refused before sending). Nothing was spent."); } } }
 let stallT = 0;
 const eLog = (stage, msg) => { if (stage === "try") { clearTimeout(stallT); stallT = setTimeout(() => { try { const g = $("go"); if (g && g.disabled && /in wallet/i.test(g.textContent)) { toast("Still waiting for your wallet. Open your wallet app and confirm. Nothing has been sent yet.", 12000); eLog("err", "stall: no wallet response in 30s"); } } catch {} }, 30000); } try { fetch(`${C.api}/rpc/es_err_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: (() => { try { return localStorage.getItem("es-test") === "1" ? "test" : PFX.replace(/_$/, ""); } catch { return PFX.replace(/_$/, ""); } })(), p_stage: stage, p_msg: String(msg || "").slice(0, 200), p_wallet: String(account || "") }), keepalive: true }).catch(() => {}); } catch {} };
 /* every problem a visitor hits (launching a coin, promoting a coin or a launchpad, a script error) is written to the same error list as trade errors, so it shows up on /ops and gets fixed */
