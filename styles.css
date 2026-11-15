@@ -1494,9 +1494,17 @@ html.whopen{overflow:hidden}
   .side .cs-pads .sp small{font-size:11px}
 }
 
-.pbanner.sasak{border-color:rgba(255,140,60,.4)}
-.pbanner .sasab{background:linear-gradient(100deg,#2A1308 0%,#4A200C 55%,#2B1030 100%)}
-.pbanner .sasab .am.sm{display:flex;align-items:center;justify-content:center;font:900 30px var(--f);color:#fff;background:linear-gradient(135deg,#FF8A3D,#FF3D81);padding:0}
-.pbanner .sasab .as{color:#FFD9BF}
-.pbanner .sasab .adv{background:linear-gradient(135deg,#FF8A3D,#FF3D81)}
-@media (max-width:560px){.pbanner .sasab .am.sm{font-size:24px}}
+.pbanner.sasak{border-color:rgba(255,122,40,.45)}
+.pbanner .sasab{min-height:96px;gap:18px;background:radial-gradient(120% 160% at 100% 0,#3a1850 0%,transparent 55%),linear-gradient(100deg,#0D0906 0%,#1d1008 55%,#2a1238 100%)}
+.pbanner .sasab .sl{flex:none;display:flex;align-items:center;gap:10px}
+.pbanner .sasab .sic{width:52px;height:52px;border-radius:13px;display:block}
+.pbanner .sasab .sw{font:italic 900 30px/1 var(--f);letter-spacing:-.04em;color:#fff}
+.pbanner .sasab .sw i{font-style:italic}.pbanner .sasab .sw .o{color:#FF7A1F}
+.pbanner .sasab b{font:800 24px/1.1 var(--f);color:#fff}
+.pbanner .sasab b em{font-style:normal;color:#FF8A2A}
+.pbanner .sasab .as{font:600 13.5px var(--f);color:#E7D9CF}
+.pbanner .sasab .sch{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pbanner .sasab .sch u{text-decoration:none;font:700 11px var(--f);color:#fff;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+.pbanner .sasab .adv{background:linear-gradient(135deg,#FF8A2A,#FF4D7A)}
+@media (max-width:760px){.pbanner .sasab .sch{display:none}.pbanner .sasab b{font-size:18px}}
+@media (max-width:560px){.pbanner .sasab{gap:10px;min-height:84px}.pbanner .sasab .sic{width:38px;height:38px;border-radius:10px}.pbanner .sasab .sl{flex-direction:column;align-items:flex-start;gap:4px}.pbanner .sasab .sw{font-size:20px}.pbanner .sasab b{font-size:15px}.pbanner .sasab .as{font-size:11px}}
