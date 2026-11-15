@@ -1378,14 +1378,14 @@ async function dolSend(t, s, amt, p, go) {
   const minOut = (q * BigInt(10000 - C.slippageBps)) / 10000n;
   return send({ to: p.sasa, data: encodeFunctionData({ abi: DOL_ABI, functionName: s, args: [p.token, amt, minOut, account, dl] }) });
 }
-let noRoute = false;
+let noRoute = false, noLiq = false;
 const qnum = (n) => (n >= 1000 ? num(n) : n >= 1 ? n.toFixed(3).replace(/\.?0+$/, "") : n > 0 ? Number(n.toPrecision(3)).toString() : "0");
 async function doQuote() {
-  const amt = amountIn(); lastQuote = null; noRoute = false; if (!cur || amt <= 0n) { $("out").textContent = "—"; return; }
+  const amt = amountIn(); lastQuote = null; noRoute = false; noLiq = false; if (!cur || amt <= 0n) { $("out").textContent = "—"; return; }
   $("out").textContent = "…"; const q = await quote(cur, side === "buy", amt); if (amountIn() !== amt) return;
-  lastQuote = q; noRoute = aggOn(cur) && q == null; $("out").textContent = q == null ? "no quote" : side === "buy" ? `${qnum(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
+  noLiq = q != null && q <= 0n; lastQuote = q; noRoute = aggOn(cur) && (q == null || noLiq); $("out").textContent = q == null || noLiq ? "no quote" : side === "buy" ? `${qnum(Number(formatUnits(q, cur.decimals ?? 18)))} ${cur.symbol}` : `${Number(formatUnits(q, dolD(cur))).toFixed(isDol(cur) ? 2 : 5)} ${paySym(cur)}`; updateGo();
 }
-function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt && !aggOn(cur)) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); if (noRoute && aggOn(cur) && amt > 0n) { b.disabled = false; b.textContent = `No route here · open on ${cur.launchpad}`; return; } b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
+function updateGo() { const b = $("go"); b.className = "gobtn" + (side === "sell" ? " sell" : ""); if (cur?.mkt && !aggOn(cur)) { b.disabled = false; b.textContent = `Trade ${cur.symbol} on ${cur.launchpad}`; return; } if (!account) { b.textContent = "Connect wallet"; b.disabled = false; return; } if (cur && hookDenied(cur.hooks)) { b.disabled = true; b.textContent = "Trading off: risky contract"; return; } const amt = amountIn(); if (noRoute && aggOn(cur) && amt > 0n) { b.disabled = false; b.textContent = `No route here · open on ${cur.launchpad}`; return; } if (noLiq && amt > 0n) { b.disabled = true; b.textContent = "No liquidity right now"; return; } b.disabled = amt <= 0n; b.textContent = amt <= 0n ? "Enter an amount" : `${side === "buy" ? "Buy" : "Sell"} ${cur?.symbol || ""}`; }
 /* what visitors do before a trade: counted once per page view (no wallet address of anyone who has not connected, no amounts) so /ops can show where they stop */
 const evSeen = new Set(); const evLog = (k) => { if (evSeen.has(k)) return; evSeen.add(k); try { eLog("quote", "ev:" + k); } catch {} };
 $("go").addEventListener("click", async () => { evLog(`go ${side} ${cur?.mkt && !aggOn(cur) ? "external" : account ? "wallet" : "nowallet"}`); if (cur?.mkt && !aggOn(cur)) { window.open(mkLink(cur), "_blank", "noopener"); return; } if (!account) { await connect().catch((e) => toast(esc(e?.message || "Could not connect"))); return; } if (noRoute && aggOn(cur) && amountIn() > 0n) { window.open(mkLink(cur), "_blank", "noopener"); return; } trade(cur, side, amountIn()).catch(() => {}); });
@@ -1574,19 +1574,32 @@ async function v4Trade(t, s, amt) {
 const v3On = (t) => !!t?.mkt && !SOLN && !!C.v4?.w && /uniswap v3/i.test(t.launchpad || "") && /^0x[0-9a-fA-F]{40}$/.test(t.pool || "");
 const V3_ABI = parseAbi(["function token0() view returns (address)", "function token1() view returns (address)", "function fee() view returns (uint24)", "function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)", "function liquidity() view returns (uint128)"]);
 const V3_ONE = "0x0000000000000000000000000000000000000001", V3_ROUTER_SELF = "0x0000000000000000000000000000000000000002";
+const V3_F = parseAbi(["function factory() view returns (address)", "function getPool(address,address,uint24) view returns (address)"]);
 async function v3Plan(t) {
   if (t.v3p) return t.v3p; const pool = getAddress(t.pool), w = getAddress(C.v4.w), coin = getAddress(t.address);
   const [t0, t1, fee] = await Promise.all([pub.readContract({ address: pool, abi: V3_ABI, functionName: "token0" }), pub.readContract({ address: pool, abi: V3_ABI, functionName: "token1" }), pub.readContract({ address: pool, abi: V3_ABI, functionName: "fee" })]);
-  const set = [t0, t1].map((x) => x.toLowerCase()); if (!set.includes(w.toLowerCase()) || !set.includes(coin.toLowerCase())) throw new Error("This pool isn't paired with the chain coin, so it isn't traded here yet.");
-  return (t.v3p = { pool, t0, t1, fee: Number(fee), w, coin });
+  const lc = [t0, t1].map((x) => x.toLowerCase()); if (!lc.includes(coin.toLowerCase())) throw new Error("This pool doesn't hold this coin.");
+  const other = lc[0] === coin.toLowerCase() ? t1 : t0;
+  if (other.toLowerCase() === w.toLowerCase()) return (t.v3p = { hops: [{ pool, t0, t1, fee: Number(fee) }], tokens: [w, coin], fees: [Number(fee)], w, coin });
+  /* the pool is paired with another token: look for a pool of that token against the wrapped coin and go through it in the same swap */
+  const fac = await pub.readContract({ address: pool, abi: V3_F, functionName: "factory" }).catch(() => null); if (!fac) throw new Error("No route for this coin yet.");
+  const cands = await Promise.all([500, 3000, 10000, 100, 2500].map(async (f) => { try { const p = await pub.readContract({ address: fac, abi: V3_F, functionName: "getPool", args: [other, w, f] }); if (!p || /^0x0+$/.test(p)) return null; const L = await pub.readContract({ address: p, abi: V3_ABI, functionName: "liquidity" }); return { p, f, L }; } catch { return null; } }));
+  const best = cands.filter(Boolean).sort((x, y) => (y.L > x.L ? 1 : y.L < x.L ? -1 : 0))[0]; if (!best || !(best.L > 0n)) throw new Error("No route for this coin yet.");
+  const [a0, a1] = await Promise.all([pub.readContract({ address: best.p, abi: V3_ABI, functionName: "token0" }), pub.readContract({ address: best.p, abi: V3_ABI, functionName: "token1" })]);
+  return (t.v3p = { hops: [{ pool: getAddress(best.p), t0: a0, t1: a1, fee: best.f }, { pool, t0, t1, fee: Number(fee) }], tokens: [w, getAddress(other), coin], fees: [best.f, Number(fee)], w, coin });
+}
+async function v3Step(h, tokenIn, amt) {
+  const [s0, L] = await Promise.all([pub.readContract({ address: h.pool, abi: V3_ABI, functionName: "slot0" }), pub.readContract({ address: h.pool, abi: V3_ABI, functionName: "liquidity" })]);
+  const sp = s0[0], Q = 1n << 96n; if (!(L > 0n) || !(sp > 0n)) return null;
+  const zf = tokenIn.toLowerCase() === h.t0.toLowerCase(), a = (amt * BigInt(1000000 - h.fee)) / 1000000n; let out;
+  if (zf) { const sn = ((L * Q) * sp) / (L * Q + a * sp); out = (L * (sp - sn)) / Q; } else { const sn = sp + (a * Q) / L; out = ((L * Q) * (sn - sp)) / (sp * sn); }
+  return out > 0n ? out : null;
 }
 async function v3Quote(t, isBuy, amt) {
   try {
-    await aggDecimals(t); const pl = await v3Plan(t); const [s0, L] = await Promise.all([pub.readContract({ address: pl.pool, abi: V3_ABI, functionName: "slot0" }), pub.readContract({ address: pl.pool, abi: V3_ABI, functionName: "liquidity" })]);
-    const sp = s0[0], Q = 1n << 96n; if (!(L > 0n) || !(sp > 0n)) return null;
-    const tokenIn = isBuy ? pl.w : pl.coin, zf = tokenIn.toLowerCase() === pl.t0.toLowerCase(), a = (amt * BigInt(1000000 - pl.fee)) / 1000000n;
-    let out; if (zf) { const sn = ((L * Q) * sp) / (L * Q + a * sp); out = (L * (sp - sn)) / Q; } else { const sn = sp + (a * Q) / L; out = ((L * Q) * (sn - sp)) / (sp * sn); }
-    return out > 0n ? out : null;
+    await aggDecimals(t); const pl = await v3Plan(t); const toks = isBuy ? pl.tokens : [...pl.tokens].reverse(), hops = isBuy ? pl.hops : [...pl.hops].reverse();
+    let cur = amt; for (let i = 0; i < hops.length; i++) { cur = await v3Step(hops[i], toks[i], cur); if (cur == null) return null; }
+    return cur;
   } catch (e) { qLog(e); return null; }
 }
 async function v3Trade(t, s, amt) {
@@ -1598,10 +1611,10 @@ async function v3Trade(t, s, amt) {
     const px = Number(t.px_usd) || 0, dec = Number(t.decimals) || 18;
     if (px > 0 && MKNAT > 0) { const tokU = (Number(formatUnits(isBuy ? out : amt, dec)) || 0) * px, natU = (Number(formatUnits(isBuy ? amt : out, 18)) || 0) * MKNAT; const inU = isBuy ? natU : tokU, outU = isBuy ? tokU : natU; if (inU > 5 && outU < inU * 0.8) throw new Error(`Price impact is too high (${Math.round((1 - outU / inU) * 100)}%). Try a smaller amount.`); }
     if (isBuy) { const nb = await pub.getBalance({ address: account }).catch(() => null); if (nb != null && nb < amt) throw new Error("insufficient funds"); }
-    const path = (a, b) => encodePacked(["address", "uint24", "address"], [a, pl.fee, b]);
+    const path = (up) => { const tk = up ? pl.tokens : [...pl.tokens].reverse(), fe = up ? pl.fees : [...pl.fees].reverse(); const ty = [], vv = []; tk.forEach((x, i) => { ty.push("address"); vv.push(x); if (i < fe.length) { ty.push("uint24"); vv.push(fe[i]); } }); return encodePacked(ty, vv); };
     let cmds, inputs;
     if (isBuy) {
-      cmds = "0x0b00"; inputs = [encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [V3_ROUTER_SELF, amt]), encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "uint256" }, { type: "bytes" }, { type: "bool" }], [V3_ONE, amt, minOut, path(pl.w, pl.coin), false])];
+      cmds = "0x0b00"; inputs = [encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [V3_ROUTER_SELF, amt]), encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "uint256" }, { type: "bytes" }, { type: "bool" }], [V3_ONE, amt, minOut, path(true), false])];
     } else {
       const tok = getAddress(t.address);
       const a1 = await pub.readContract({ address: tok, abi: ERC20, functionName: "allowance", args: [account, P2] });
@@ -1609,7 +1622,7 @@ async function v3Trade(t, s, amt) {
       const pa = await pub.readContract({ address: P2, abi: P2_ABI, functionName: "allowance", args: [account, tok, ur] });
       if (pa[0] < amt || Number(pa[1]) < Math.floor(Date.now() / 1000) + 3600) { go.textContent = "Approve in wallet…"; const h = await send({ to: P2, data: encodeFunctionData({ abi: P2_ABI, functionName: "approve", args: [tok, ur, (1n << 160n) - 1n, Math.floor(Date.now() / 1000) + 30 * 86400] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: h, timeout: 120000 }); }
       go.textContent = "Confirm in wallet…";
-      cmds = "0x000c"; inputs = [encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "uint256" }, { type: "bytes" }, { type: "bool" }], [V3_ROUTER_SELF, amt, minOut, path(pl.coin, pl.w), true]), encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [V3_ONE, minOut])];
+      cmds = "0x000c"; inputs = [encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "uint256" }, { type: "bytes" }, { type: "bool" }], [V3_ROUTER_SELF, amt, minOut, path(false), true]), encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [V3_ONE, minOut])];
     }
     const data = encodeFunctionData({ abi: V4_EXE, functionName: "execute", args: [cmds, inputs, BigInt(Math.floor(Date.now() / 1000) + 600)] }); const val = isBuy ? amt : undefined;
     try { await pub.call({ account, to: ur, data, value: val }); } catch (e) { const m = String(e?.shortMessage || e?.message || ""); eLog("err", "v3 sim " + m.split("\n")[0].slice(0, 150)); throw new Error(/insufficient|exceeds balance|gas required/i.test(m) ? "insufficient funds" : "This coin can't be traded here right now (the swap was refused before sending). Nothing was spent."); }
