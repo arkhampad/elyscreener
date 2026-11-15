@@ -10,7 +10,7 @@ window.ES = {
   // chains the picker offers (the first is the default). Elysium's own settings are the ones below; any other chain overrides them.
   chains: {
     elysium: { name: "Elysium", short: "Elysium", color: "#FF4FA3", symbol: "HYPE" },
-    robinhood: {
+    robinhood: { v4: { pm: "0x8366a39cc670b4001a1121b8f6a443a643e40951", ur: "0x8876789976decbfcbbbe364623c63652db8c0904", sv: "0xf3334192d15450cdd385c8b70e03f9a6bd9e673b", qt: "0x8dc178efb8111bb0973dd9d722ebeff267c98f94" },
       name: "Robinhood Chain", short: "Robinhood", color: "#C6F01C", symbol: "ETH", prefix: "rh_",
       chainId: 4663, rpcs: ["https://rpc.mainnet.chain.robinhood.com"], walletRpc: "https://rpc.mainnet.chain.robinhood.com",
       explorer: "https://robinhoodchain.blockscout.com", router: "0xd211F61274284DC3Af39C428bd4bDf59c27836AE", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -22,7 +22,7 @@ window.ES = {
       stockRef: "0x322F0929c4625eD5bAd873c95208D54E1c003b2d", arkRouter: "0xf567815133c4b478c5c3b1ef04eac6114656f822", curveRouter: "0x43c9234bb8be8e4f5aa03d14ee3d12213ef92562", curveFeeBps: 50, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0005,
       pads: { Stocks: { color: "#5B9DFF", site: "" }, sasa: { color: "#FF6A3D", site: "https://sasapad.fun" }, Pons: { color: "#C6F01C", site: "" }, Other: { color: "#8A97A8", site: "" } },
     },
-    bnb: {
+    bnb: { v4: { pm: "0x28e2ea090877bf75740558f6bfb36a5ffee9e9df", ur: "0x1906c1d672b88cd1b9ac7593301ca990f94eae07", sv: "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4", qt: "0x95C086d7fE28AdD842ee220fef225a777474d781" },
       name: "BNB Chain", short: "BNB", color: "#F0B90B", symbol: "BNB", prefix: "bnb_", agg: "bsc",
       chainId: 56, fourMeme: { manager: "0x5c952063c7fc8610FFDB798152D69F0B9550762b", helper: "0xF251F83e40a78868FcfA3FA4599Dad6494E46034" }, rpcs: ["https://bsc-dataseed.bnbchain.org", "https://bsc-dataseed1.defibit.io", "https://bsc-rpc.publicnode.com"], walletRpc: "https://bsc-dataseed.bnbchain.org",
       explorer: "https://bscscan.com", router: "0x962856ee534d217529E70478651751d2CC02EcbB", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -31,7 +31,7 @@ window.ES = {
       launchOpen: true, quickBuy: "0.01", slippageBps: 300, quickEth: ["0.005", "0.01", "0.02", "0.05"], quickBuyEth: "0.01", gasReserve: 0.002,
       pads: { ElyScreener: { color: "#F0B90B", site: "https://elyscreener.com" }, "Four.Meme": { color: "#00D18F", site: "https://four.meme" }, Other: { color: "#8A97A8", site: "" } },
     },
-    base: {
+    base: { v4: { pm: "0x498581ff718922c3f8e6a244956af099b2652b2b", ur: "0x6ff5693b99212da76ad316178a184ab56d299b43", sv: "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71", qt: "0xE1A6C5803e3c44368b171BD680c7D32dfc92CA47" },
       name: "Base", short: "Base", color: "#0052FF", symbol: "ETH", prefix: "base_", agg: "base",
       chainId: 8453, rpcs: ["https://mainnet.base.org", "https://base-rpc.publicnode.com", "https://base.llamarpc.com"], walletRpc: "https://mainnet.base.org",
       explorer: "https://basescan.org", router: "0xbfdf97855cae452339811a74789bd167238c7a4a", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -40,7 +40,7 @@ window.ES = {
       launchOpen: true, quickBuy: "0.005", slippageBps: 300, quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
       extPads: ["Uniswap v3", "Aerodrome", "Uniswap v4", "Clanker"], pads: { ElyScreener: { color: "#0052FF", site: "https://elyscreener.com" }, "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, Aerodrome: { color: "#3B6BFF", site: "https://aerodrome.finance" }, "Uniswap v4": { color: "#FF5CA8", site: "https://app.uniswap.org" }, Clanker: { color: "#8B5CF6", site: "https://clanker.world" }, Other: { color: "#8A97A8", site: "" } },
     },
-    arbitrum: {
+    arbitrum: { v4: { pm: "0x360e68faccca8ca495c1b759fd9eee466db9fb32", ur: "0xa51afafe0263b40edaef0df8781ea9aa03e381a3", sv: "0x76fd297e2d437cd7f76d50f01afe6160f86e9990", qt: "0x8928074CA1b241D8Ec02815881c1Af11E8bC5219" },
       name: "Arbitrum", short: "Arbitrum", color: "#28A0F0", symbol: "ETH", prefix: "arb_",
       chainId: 42161, rpcs: ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"], walletRpc: "https://arb1.arbitrum.io/rpc",
       explorer: "https://arbiscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -49,7 +49,7 @@ window.ES = {
       quickBuy: "0.005", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
       pads: { "Uniswap v3": { color: "#FF007A", site: "https://app.uniswap.org" }, "Uniswap v4": { color: "#FF5CA8", site: "https://app.uniswap.org" }, Camelot: { color: "#F5A524", site: "https://camelot.exchange" }, Other: { color: "#8A97A8", site: "" } },
     },
-    monad: {
+    monad: { v4: { pm: "0x188d586ddcf52439676ca21a244753fa19f9ea8e", ur: "0x0d97dc33264bfc1c226207428a79b26757fb9dc3", sv: "0x77395f3b2e73ae90843717371294fa97cc419d64", qt: "0xa222dd357a9076d1091ed6aa2e16c9742dd26891" },
       name: "Monad", short: "Monad", color: "#836EF9", symbol: "MON", prefix: "mon_",
       chainId: 143, rpcs: ["https://rpc.monad.xyz", "https://rpc2.monad.xyz"], walletRpc: "https://rpc.monad.xyz",
       explorer: "https://monadscan.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -63,14 +63,14 @@ window.ES = {
       agg: "arc", launchOpen: false, quickBuy: "10", quickEth: ["5", "10", "50", "100"], quickBuyEth: "10", gasReserve: 1,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
-    hyperevm: {
+    hyperevm: { v4: { pm: "0x12D4Fd9C5DeDd00ab8a0bCe2CF0167bbf94b6B1F", ur: "0x9aFe3C497e19501DB228F28CdBdD29bC98F65DBa", sv: "0x1656326235cb9E34Cb58CaDe53AE30789AB32A1A", qt: "0x108Bfe38532C98f8Cd8D7Ab49c9dDAa3675a1c5e" },
       name: "HyperEVM", short: "HyperEVM", color: "#2DD4BF", symbol: "HYPE", prefix: "hyp_",
       chainId: 999, rpcs: ["https://rpc.hyperliquid.xyz/evm"], walletRpc: "https://rpc.hyperliquid.xyz/evm",
       explorer: "https://hyperevmscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
       agg: "hyperevm", launchOpen: false, quickBuy: "0.2", quickEth: ["0.1", "0.5", "1", "5"], quickBuyEth: "0.2", gasReserve: 0.02,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
-    ethereum: {
+    ethereum: { v4: { pm: "0x000000000004444c5dc75cB358380D2e3dE08A90", ur: "0x66a9893cc07d91d95644aedd05d03f95e1dba8af", sv: "0x7ffe42c4a5deea5b0fec41c94c136cf115597227", qt: "0x99bd42B2B22e531f283b7F8a86dFf631EB16A9D1" },
       name: "Ethereum", short: "Ethereum", color: "#627EEA", symbol: "ETH", prefix: "eth_",
       chainId: 1, rpcs: ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://cloudflare-eth.com"], walletRpc: "https://ethereum-rpc.publicnode.com",
       explorer: "https://etherscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -78,7 +78,7 @@ window.ES = {
       quickBuy: "0.01", quickEth: ["0.005", "0.01", "0.05", "0.1"], quickBuyEth: "0.01", gasReserve: 0.002,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
-    polygon: {
+    polygon: { v4: { pm: "0x67366782805870060151383f4bbff9dab53e5cd6", ur: "0x1095692a6237d83c6a72f3f5efedb9a670c49223", sv: "0x5ea1bd7974c8a611cbab0bdcafcb1d9cc9b3ba5a", qt: "0x31AB0Dea31FC0ad5A54F03cD59C896eCD067447B" },
       name: "Polygon", short: "Polygon", color: "#8247E5", symbol: "POL", prefix: "pol_",
       chainId: 137, rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"], walletRpc: "https://polygon-bor-rpc.publicnode.com",
       explorer: "https://polygonscan.com", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -86,7 +86,7 @@ window.ES = {
       quickBuy: "10", quickEth: ["5", "10", "50", "100"], quickBuyEth: "10", gasReserve: 0.2,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
-    optimism: {
+    optimism: { v4: { pm: "0x9a13f98cb987694c9f086b1f5eb990eea8264ec3", ur: "0x851116d9223fabed8e56c0e6b8ad0c31d98b3507", sv: "0xc18a3169788f4f75a170290584eca6395c75ecdb", qt: "0xd673F731EDFe5AaF1bDa7FD43D13Bbb5150B87Ca" },
       name: "Optimism", short: "Optimism", color: "#FF0420", symbol: "ETH", prefix: "op_",
       chainId: 10, rpcs: ["https://mainnet.optimism.io", "https://optimism-rpc.publicnode.com"], walletRpc: "https://mainnet.optimism.io",
       explorer: "https://optimistic.etherscan.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -94,7 +94,7 @@ window.ES = {
       quickBuy: "0.005", quickEth: ["0.001", "0.005", "0.01", "0.05"], quickBuyEth: "0.005", gasReserve: 0.0003,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
-    avalanche: {
+    avalanche: { v4: { pm: "0x06380c0e0912312b5150364b9dc4542ba0dbbc85", ur: "0x94b75331ae8d42c1b61065089b7d48fe14aa73b7", sv: "0xc3c9e198c735a4b97e3e683f391ccbdd60b69286", qt: "0xf27e532878B622d6b916F524E8711880107D4eF0" },
       name: "Avalanche", short: "Avalanche", color: "#E84142", symbol: "AVAX", prefix: "avax_",
       chainId: 43114, rpcs: ["https://api.avax.network/ext/bc/C/rpc", "https://avalanche-c-chain-rpc.publicnode.com"], walletRpc: "https://api.avax.network/ext/bc/C/rpc",
       explorer: "https://snowtrace.io", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],
@@ -126,7 +126,7 @@ window.ES = {
       quickBuy: "1", quickEth: ["0.5", "1", "5", "10"], quickBuyEth: "1", gasReserve: 0.05,
       pads: { Other: { color: "#8A97A8", site: "" } },
     },
-    unichain: {
+    unichain: { v4: { pm: "0x1f98400000000000000000000000000000000004", ur: "0xef740bf23acae26f6492b10de645d6b98dc8eaf3", sv: "0x86e8631a016f9068c3f085faf484ee3f5fdee8f2", qt: "0xF885781cB68A0BE66AA2AC7eDa5Fe72Bde7dA907" },
       name: "Unichain", short: "Unichain", color: "#FF007A", symbol: "ETH", prefix: "uni_",
       chainId: 130, rpcs: ["https://mainnet.unichain.org", "https://unichain-rpc.publicnode.com"], walletRpc: "https://mainnet.unichain.org",
       explorer: "https://uniscan.xyz", router: "", autoVault: "", autoBlock: 0, official: {}, tokenQuotes: [],

@@ -2,6 +2,7 @@
 import { createPublicClient, http, fallback, encodeFunctionData, decodeErrorResult, decodeFunctionResult, parseAbi, formatUnits, parseUnits, getAddress } from "/viem.js";
 import { createChart, CrosshairMode, ColorType } from "/lw.js";
 import { forceSimulation, forceManyBody, forceCollide, forceCenter, forceLink } from "/d3f.js";
+import { keccak256, encodeAbiParameters } from "/v4h.js?v=1";
 import { mountMascot } from "/askai.js?v=17";
 import { shareTrending, sharePad } from "/share.js?v=20";
 
@@ -167,7 +168,7 @@ async function loadMarket() {
           const liq = Number(a.reserve_in_usd) || 0, vol = Number(a.volume_usd?.h24) || 0; if (liq < 10000 || vol < 500) continue; /* only real coins: a market cap of at least $100K, liquidity in the pool and trades in the last day */ if (!((Number(a.market_cap_usd) || Number(a.fdv_usd) || 0) >= 100000)) continue;
           const cur = rows.get(addr); if (cur && (cur.vol_usd > vol || (cur.vol_usd === vol && cur.liq >= liq))) continue;
           const tx = a.transactions?.h24 || {}; const mc = Number(a.market_cap_usd) || Number(a.fdv_usd) || null;
-          rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: SOLC ? String(a.address || "") : String(a.address || "").toLowerCase(), mkt: true, mkQ: !!Q, mkNet: net, liq, pc: { m5: num0(a.price_change_percentage?.m5), h1: num0(a.price_change_percentage?.h1), h6: num0(a.price_change_percentage?.h6) }, supply: mkSupply(mc, Number(a.base_token_price_usd)), vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, px_usd: Number(a.base_token_price_usd) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
+          rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: SOLC ? String(a.address || "") : String(a.address || "").toLowerCase(), mkt: true, mkQ: !!Q, qaddr: (() => { const q = String(d.relationships?.quote_token?.data?.id || ""); const a = q.slice(q.lastIndexOf("_") + 1).toLowerCase(); return /^0x[0-9a-f]{40}$/.test(a) ? a : ""; })(), mkNet: net, liq, pc: { m5: num0(a.price_change_percentage?.m5), h1: num0(a.price_change_percentage?.h1), h6: num0(a.price_change_percentage?.h6) }, supply: mkSupply(mc, Number(a.base_token_price_usd)), vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, px_usd: Number(a.base_token_price_usd) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
         }
       }
       if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); if (rows.size < 6) mkAt -= 240e3; mkTry = 0; if (nats.length >= 2) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; /* the data source quotes some chains' prices in another coin (Polygon in ETH): the price in the chain coin is worked out from the dollar price */ if (MK_NATQ[PFX] && MKNAT > 0) for (const r of rows.values()) if (r.px_usd > 0) r.price_hype = r.px_usd / MKNAT; if (MK_NATQ[PFX] || !hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk2:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} break; }
@@ -1407,7 +1408,7 @@ async function trade(t, s, amt) {
 }
 /* ---------- any coin on a chain without our own router (Arbitrum, Monad, Arc, HyperEVM): the best route across every exchange (KyberSwap's free aggregator), sent from the user's own wallet ---------- */
 const AGG = C.agg || "", AGG_API = "https://aggregator-api.kyberswap.com/", AGG_NAT = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
-const aggOn = (t) => (SOLN || !!AGG) && !!t?.mkt;
+const aggOn = (t) => (SOLN || !!AGG || v4On(t)) && !!t?.mkt;
 const AGG_H = { "x-client-id": "elyscreener" };
 let lastRoute = null;
 async function aggJson(url, opt) { let j = null, st = 0; for (let i = 0; i < 3; i++) { try { const r = await fetch(url, opt); st = r.status; j = await r.json().catch(() => null); if (r.status !== 429 && r.status < 500) break; } catch {} await new Promise((x) => setTimeout(x, 500 * (i + 1))); } return { j, st }; }
@@ -1418,7 +1419,7 @@ async function aggRoute(t, isBuy, amt) {
   const d = j?.data; if (!d?.routeSummary) throw new Error(st === 429 ? "Busy right now. Try again in a moment." : "No route for this coin and amount right now.");
   return d;
 }
-async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt); try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch (e) { lastRoute = null; qLog(e); return null; } }
+async function aggQuote(t, isBuy, amt) { if (SOLN) return jupQuote(t, isBuy, amt); t.viaV4 = false; if (AGG) { try { await aggDecimals(t); const d = await aggRoute(t, isBuy, amt); lastRoute = d; return BigInt(d.routeSummary.amountOut); } catch (e) { lastRoute = null; if (!v4On(t)) { qLog(e); return null; } } } if (v4On(t)) { const q = await v4Quote(t, isBuy, amt); if (q != null) t.viaV4 = true; return q; } return null; }
 const DEC_ABI = parseAbi(["function decimals() view returns (uint8)"]);
 async function aggDecimals(t) { if (SOLN) return jupDecimals(t); if (t.decDone) return; try { const d = await pub.readContract({ address: getAddress(t.address), abi: DEC_ABI, functionName: "decimals" }); t.decimals = Number(d); t.decDone = true; } catch {} }
 const xLog = (hash, usd, s) => { try { fetch(`${C.api}/rpc/es_xswap_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: PFX.replace(/_$/, ""), p_tx: String(hash), p_wallet: String(account || ""), p_usd: Math.round((Number(usd) || 0) * 100) / 100, p_side: s }), keepalive: true }).catch(() => {}); } catch {} };
@@ -1426,6 +1427,7 @@ const eLog = (stage, msg) => { try { fetch(`${C.api}/rpc/es_err_log`, { method: 
 let qLogAt = 0; const qLog = (e) => { if (Date.now() - qLogAt > 30000) { qLogAt = Date.now(); eLog("quote", e?.message || e); } };
 async function aggTrade(t, s, amt) {
   if (SOLN) return jupTrade(t, s, amt);
+  if (v4On(t) && (!AGG || t.viaV4)) return v4Trade(t, s, amt);
   if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…";
   eLog("try", "");
   try {
@@ -1449,6 +1451,102 @@ async function aggTrade(t, s, amt) {
     $("amt").value = ""; $("out").textContent = "—"; refreshBal();
   } catch (e) {
     const m = String(e?.shortMessage || e?.message || e); eLog(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "cancel" : "err", m); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : /slippage|too little|return amount/i.test(m) ? "Price moved. Try again." : esc(m.split("\n")[0].slice(0, 140)));
+  } finally { go.disabled = false; updateGo(); }
+}
+
+/* ---------- Uniswap v4 direct swaps: coins whose market is a v4 pool, on every chain that has Uniswap's v4 contracts. The swap is sent from the user's own wallet through Uniswap's Universal Router (native coin -> [connector pool] -> coin). ---------- */
+const V4Z = "0x0000000000000000000000000000000000000000", P2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3";
+const v4On = (t) => !!t?.mkt && !SOLN && !!C.v4 && /uniswap v4/i.test(t.launchpad || "");
+const V4_FT = [[100, 1], [200, 4], [400, 8], [500, 10], [2500, 50], [3000, 60], [10000, 200], [0, 1], [0, 10], [0, 60], [0, 200], [300, 6], [1000, 20], [5000, 100], [30000, 600], [20000, 400], [50000, 1000], [100000, 2000]];
+const V4_FEES = [0, 100, 200, 300, 400, 500, 1000, 1500, 2500, 3000, 5000, 10000, 15000, 20000, 30000, 50000, 100000], V4_TS = [1, 2, 4, 8, 10, 16, 32, 50, 60, 64, 100, 128, 200, 256, 500, 1000];
+const V4_PKEY = [{ type: "address" }, { type: "address" }, { type: "uint24" }, { type: "int24" }, { type: "address" }];
+const v4Sort = (a, b) => (a.toLowerCase() < b.toLowerCase() ? [a, b] : [b, a]);
+const v4Id = (a, b, f, ts, h) => { const [c0, c1] = v4Sort(a, b); return keccak256(encodeAbiParameters(V4_PKEY, [c0, c1, f, ts, h || V4Z])); };
+const v4Rpc = (method, params) => pub.request({ method, params });
+const V4_QABI = parseAbi(["function quoteExactInput((address exactCurrency,(address intermediateCurrency,uint24 fee,int24 tickSpacing,address hooks,bytes hookData)[] path,uint128 exactAmount) params) returns (uint256 amountOut,uint256 gasEstimate)"]);
+const V4_EXE = parseAbi(["function execute(bytes commands, bytes[] inputs, uint256 deadline) payable"]);
+const P2_ABI = parseAbi(["function allowance(address,address,address) view returns (uint160 amount,uint48 expiration,uint48 nonce)", "function approve(address token,address spender,uint160 amount,uint48 expiration)"]);
+const V4_PK = [{ name: "intermediateCurrency", type: "address" }, { name: "fee", type: "uint24" }, { name: "tickSpacing", type: "int24" }, { name: "hooks", type: "address" }, { name: "hookData", type: "bytes" }];
+async function v4Other(t) {
+  if (t.v4o) return t.v4o;
+  if (t.qaddr) return (t.v4o = t.qaddr);
+  const r = await gtGet(`/networks/${t.mkNet}/pools/${t.pool}`); const j = await r.json(); const rel = j?.data?.relationships || {}; const ids = [rel.base_token?.data?.id, rel.quote_token?.data?.id].map((x) => String(x || "").slice(String(x || "").lastIndexOf("_") + 1).toLowerCase());
+  const o = ids.find((x) => x && x !== String(t.address).toLowerCase()); if (!o) throw new Error("no pair"); return (t.v4o = o);
+}
+async function v4Key(t) {
+  if (t.v4k) return t.v4k;
+  const ck = "es-v4k:" + PFX + String(t.pool).toLowerCase(); try { const c = JSON.parse(localStorage.getItem(ck) || "null"); if (c?.fee != null) return (t.v4k = c); } catch {}
+  const coin = String(t.address).toLowerCase(), o = await v4Other(t), id = String(t.pool).toLowerCase(); let key = null;
+  for (const oc of [o, V4Z]) for (const f of V4_FEES) for (const ts of V4_TS) { if (v4Id(coin, oc, f, ts, V4Z) === id) { key = { other: oc, fee: f, ts, hooks: V4Z }; break; } if (key) break; }
+  if (!key) { // pools with a hook: read the pool's Initialize event from the PoolManager (newest blocks first)
+    const head = parseInt(await v4Rpc("eth_blockNumber", []), 16), step = 9000000, jobs = [];
+    for (let i = 0; i < 6; i++) { const to = head - i * step, from = Math.max(0, to - step + 1); if (to < 0) break; jobs.push(v4Rpc("eth_getLogs", [{ fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16), address: C.v4.pm, topics: [null, id] }]).catch(() => [])); }
+    for (const logs of await Promise.all(jobs)) { const l = (logs || []).find((x) => x.topics?.length >= 4 && x.topics[1].toLowerCase() === id); if (l) { const c0 = "0x" + l.topics[2].slice(26), c1 = "0x" + l.topics[3].slice(26), d = l.data.slice(2), w = (n) => d.slice(n * 64, n * 64 + 64); const sgn = (h) => { let v = BigInt("0x" + h) & 0xffffffn; return Number(v >= 0x800000n ? v - 0x1000000n : v); }; key = { other: c0.toLowerCase() === coin ? c1 : c0, fee: Number(BigInt("0x" + w(0))), ts: sgn(w(1)), hooks: "0x" + w(2).slice(24) }; break; } }
+  }
+  if (!key) throw new Error("This Uniswap v4 pool can't be traded here yet.");
+  if (key.hooks !== V4Z) { const bits = parseInt(key.hooks.slice(-4), 16); if (bits & 0xc) throw new Error("This pool's hook can change swap amounts, so it isn't traded here."); }
+  try { localStorage.setItem(ck, JSON.stringify(key)); } catch {}
+  return (t.v4k = key);
+}
+/* native coin -> the pair's other currency: one hop when the pool is native-paired, else through the deepest native pool */
+async function v4Conns(o) {
+  if (o === V4Z) return [];
+  C.v4.cn = C.v4.cn || {}; if (C.v4.cn[o] && Date.now() - C.v4.cn[o].at < 600e3) return C.v4.cn[o].l;
+  const calls = V4_FT.map(([f, ts]) => ({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: C.v4.sv, data: "0xfa6793d5" + v4Id(V4Z, o, f, ts, V4Z).slice(2) }, "latest"] }));
+  calls.forEach((c, i) => (c.id = i)); let res = []; try { res = await fetch(C.rpcs[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json()); } catch {}
+  const l = []; for (const r of Array.isArray(res) ? res : []) { try { if (r.result && BigInt(r.result) > 0n) l.push({ fee: V4_FT[r.id][0], ts: V4_FT[r.id][1], liq: BigInt(r.result) }); } catch {} }
+  l.sort((a, b) => (b.liq > a.liq ? 1 : -1)); C.v4.cn[o] = { at: Date.now(), l: l.slice(0, 3) }; return C.v4.cn[o].l;
+}
+const v4Hop = (cur, fee, ts, hooks) => ({ intermediateCurrency: cur, fee, tickSpacing: ts, hooks: hooks || V4Z, hookData: "0x" });
+function v4Path(t, key, conn, isBuy) { // returns { cin, path }
+  const coin = getAddress(t.address); const o = key.other === V4Z ? V4Z : getAddress(key.other);
+  if (isBuy) return { cin: V4Z, path: o === V4Z ? [v4Hop(coin, key.fee, key.ts, key.hooks)] : [v4Hop(o, conn.fee, conn.ts), v4Hop(coin, key.fee, key.ts, key.hooks)] };
+  return { cin: coin, path: o === V4Z ? [v4Hop(V4Z, key.fee, key.ts, key.hooks)] : [v4Hop(o, key.fee, key.ts, key.hooks), v4Hop(V4Z, conn.fee, conn.ts)] };
+}
+async function v4QuotePath(cin, path, amt) { const data = encodeFunctionData({ abi: V4_QABI, functionName: "quoteExactInput", args: [{ exactCurrency: cin, path, exactAmount: amt }] }); const r = await v4Rpc("eth_call", [{ to: C.v4.qt, data }, "latest"]); return BigInt("0x" + String(r).slice(2, 66)); }
+async function v4Best(t, isBuy, amt) {
+  const key = await v4Key(t), o = key.other; const conns = o === V4Z ? [null] : await v4Conns(o); if (!conns.length) throw new Error("No route for this coin right now.");
+  let best = null; for (const conn of conns) { try { const { cin, path } = v4Path(t, key, conn, isBuy); const out = await v4QuotePath(cin, path, amt); if (out > 0n && (!best || out > best.out)) best = { out, cin, path, conn, key }; } catch {} }
+  if (!best) throw new Error("No route for this coin and amount right now."); return best;
+}
+async function v4Quote(t, isBuy, amt) { try { await aggDecimals(t); const b = await v4Best(t, isBuy, amt); return b.out; } catch (e) { qLog(e); return null; } }
+function v4Calldata(b, amt, minOut, slip) {
+  const pk = (x) => x; const pathT = { name: "path", type: "tuple[]", components: V4_PK };
+  const swap = slip ? encodeAbiParameters([{ type: "tuple", components: [{ name: "currencyIn", type: "address" }, pathT, { name: "maxHopSlippage", type: "uint256[]" }, { name: "amountIn", type: "uint128" }, { name: "amountOutMinimum", type: "uint128" }] }], [{ currencyIn: b.cin, path: b.path, maxHopSlippage: [], amountIn: amt, amountOutMinimum: minOut }])
+    : encodeAbiParameters([{ type: "tuple", components: [{ name: "currencyIn", type: "address" }, pathT, { name: "amountIn", type: "uint128" }, { name: "amountOutMinimum", type: "uint128" }] }], [{ currencyIn: b.cin, path: b.path, amountIn: amt, amountOutMinimum: minOut }]);
+  const cout = b.path[b.path.length - 1].intermediateCurrency;
+  const settle = encodeAbiParameters([{ type: "address" }, { type: "uint128" }], [b.cin, amt]), take = encodeAbiParameters([{ type: "address" }, { type: "uint128" }], [cout, minOut]);
+  const inp = encodeAbiParameters([{ type: "bytes" }, { type: "bytes[]" }], ["0x070c0f", [swap, settle, take]]);
+  return encodeFunctionData({ abi: V4_EXE, functionName: "execute", args: ["0x10", [inp], BigInt(Math.floor(Date.now() / 1000) + 600)] });
+}
+async function v4Trade(t, s, amt) {
+  if (!t || amt <= 0n) return; const go = $("go"); go.disabled = true; go.textContent = "Confirm in wallet…"; eLog("try", "v4");
+  try {
+    await ensureChain(); await aggDecimals(t); const isBuy = s === "buy";
+    const b = await v4Best(t, isBuy, amt); const slipBps = BigInt(C.slippageBps || 300), minOut = (b.out * (10000n - slipBps)) / 10000n;
+    const px = Number(t.px_usd) || 0, dec = Number(t.decimals) || 18;
+    if (px > 0 && MKNAT > 0) { const tokU = (Number(formatUnits(isBuy ? b.out : amt, dec)) || 0) * px, natU = (Number(formatUnits(isBuy ? amt : b.out, 18)) || 0) * MKNAT; const inU = isBuy ? natU : tokU, outU = isBuy ? tokU : natU; if (inU > 5 && outU < inU * 0.8) throw new Error(`Price impact is too high (${Math.round((1 - outU / inU) * 100)}%). Try a smaller amount.`); }
+    if (!isBuy) {
+      const tok = getAddress(t.address);
+      const a1 = await pub.readContract({ address: tok, abi: ERC20, functionName: "allowance", args: [account, P2] });
+      if (a1 < amt) { go.textContent = "Approve in wallet…"; const h = await send({ to: tok, data: encodeFunctionData({ abi: ERC20, functionName: "approve", args: [P2, (1n << 256n) - 1n] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: h, timeout: 120000 }); }
+      const pa = await pub.readContract({ address: P2, abi: P2_ABI, functionName: "allowance", args: [account, tok, getAddress(C.v4.ur)] });
+      if (pa[0] < amt || Number(pa[1]) < Math.floor(Date.now() / 1000) + 3600) { go.textContent = "Approve in wallet…"; const h = await send({ to: P2, data: encodeFunctionData({ abi: P2_ABI, functionName: "approve", args: [tok, getAddress(C.v4.ur), (1n << 160n) - 1n, Math.floor(Date.now() / 1000) + 30 * 86400] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: h, timeout: 120000 }); }
+      go.textContent = "Confirm in wallet…";
+    }
+    const val = isBuy ? amt : undefined; let data = null, lastErr = null;
+    const pref = C.v4.slip == null ? [true, false] : C.v4.slip ? [true, false] : [false, true];
+    for (const sl of pref) { const d = v4Calldata(b, amt, minOut, sl); try { await pub.call({ account, to: getAddress(C.v4.ur), data: d, value: val }); data = d; C.v4.slip = sl; break; } catch (e) { lastErr = e; } }
+    if (!data) { const m = String(lastErr?.shortMessage || lastErr?.message || ""); throw new Error(/insufficient funds/i.test(m) ? "insufficient funds" : "This coin can't be traded here right now (the swap was refused before sending). Nothing was spent."); }
+    const hash = await send({ to: getAddress(C.v4.ur), data, value: val }, 700000n);
+    go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
+    const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
+    if (r.status !== "success") throw new Error("Trade failed on chain. Nothing was spent except gas.");
+    xLog(hash, (Number(formatUnits(isBuy ? amt : b.out, 18)) || 0) * (MKNAT || 0), s);
+    toast(`${isBuy ? "Bought" : "Sold"} ${t.symbol} ✓` + (C.explorer ? ` · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : ""), 8000);
+    $("amt").value = ""; $("out").textContent = "—"; refreshBal();
+  } catch (e) {
+    const m = String(e?.shortMessage || e?.message || e); eLog(/rejected|denied|cancel/i.test(m) || e?.code === 4001 ? "cancel" : "err", "v4 " + m); toast(/rejected|denied|cancel/i.test(m) ? "Cancelled." : /insufficient funds/i.test(m) ? `Not enough ${SYM} for this trade and gas.` : esc(m.split("\n")[0].slice(0, 140)));
   } finally { go.disabled = false; updateGo(); }
 }
 
