@@ -155,8 +155,11 @@ async function loadMarket() {
       const rows = new Map(); const nats = []; let ok = false;
       const GP = []; for (const sort of ["h24_volume_usd_desc", "h24_tx_count_desc"]) for (let p = 1; p <= 10; p++) GP.push(`networks/${net}/pools?page=${p}&include=base_token,quote_token&sort=${sort}`);
       GP.push(`networks/${net}/trending_pools?include=base_token,quote_token&duration=24h`, `networks/${net}/trending_pools?page=2&include=base_token,quote_token&duration=24h`, `networks/${net}/trending_pools?page=3&include=base_token,quote_token&duration=24h`, `networks/${net}/new_pools?page=1&include=base_token,quote_token`, `networks/${net}/new_pools?page=2&include=base_token,quote_token`);
-      for (const gp of GP) {
-        let j; try { let r = await mkStored(gp); if (!r) r = await gtGet(gp); if (r.status === 429) { await new Promise((z) => setTimeout(z, 2600)); r = await gtGet(gp); } if (!r.ok) { if (r.status === 404) break; await new Promise((z) => setTimeout(z, 500)); continue; } j = await r.json(); } catch { continue; } await new Promise((z) => setTimeout(z, 350));
+      const fin = () => { if (!(ok && rows.size)) return false; MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); if (rows.size < 6) mkAt -= 240e3; mkTry = 0; if (nats.length >= 2) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; /* the data source quotes some chains' prices in another coin (Polygon in ETH): the price in the chain coin is worked out from the dollar price */ if (MK_NATQ[PFX] && MKNAT > 0) for (const r of rows.values()) if (r.px_usd > 0) r.price_hype = r.px_usd / MKNAT; if (MK_NATQ[PFX] || !hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk2:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} return true; };
+      let gi = 0, early = false;
+      for (const gp of GP) { gi++;
+        if (!early && gi >= 4 && rows.size >= 6) { early = true; fin(); }
+        let j, st = false; try { let r = await mkStored(gp); if (r) st = true; if (!r) r = await gtGet(gp); if (r.status === 429) { await new Promise((z) => setTimeout(z, 2600)); r = await gtGet(gp); } if (!r.ok) { if (r.status === 404) break; await new Promise((z) => setTimeout(z, 500)); continue; } j = await r.json(); } catch { continue; } if (!st) await new Promise((z) => setTimeout(z, 350));
         ok = true; const toks = new Map(); for (const x of j.included || []) if (x.type === "token") toks.set(x.id, x.attributes || {});
         for (const d0 of j.data || []) for (const Q of [0, 1]) {
           /* a pool of a coin against a stablecoin or the chain coin is often listed with the stablecoin first: then the coin is the other side of the pool, and it is read from there */
@@ -171,7 +174,7 @@ async function loadMarket() {
           rows.set(addr, { address: addr, name: String(t.name || sym).slice(0, 60), symbol: sym.slice(0, 18), decimals: 18, image: typeof t.image_url === "string" && t.image_url.startsWith("https://") ? t.image_url : null, launchpad: GT_DEX(d.relationships?.dex?.data?.id), venue: "market", pool: SOLC ? String(a.address || "") : String(a.address || "").toLowerCase(), mkt: true, mkQ: !!Q, qaddr: (() => { const q = String(d.relationships?.quote_token?.data?.id || ""); const a = q.slice(q.lastIndexOf("_") + 1).toLowerCase(); return /^0x[0-9a-f]{40}$/.test(a) ? a : ""; })(), mkNet: net, liq, pc: { m5: num0(a.price_change_percentage?.m5), h1: num0(a.price_change_percentage?.h1), h6: num0(a.price_change_percentage?.h6) }, supply: mkSupply(mc, Number(a.base_token_price_usd)), vol_usd: vol, mcap_usd: mc, price_hype: Number(a.base_token_price_native_currency) || 0, px_usd: Number(a.base_token_price_usd) || 0, change24: a.price_change_percentage?.h24 != null ? Number(a.price_change_percentage.h24) : null, buys24: Number(tx.buys) || 0, sells24: Number(tx.sells) || 0, holders: 0, creator: null, created_at: a.pool_created_at || null, last_trade_at: new Date().toISOString() });
         }
       }
-      if (ok && rows.size) { MK = [...rows.values()]; mkNet = net; mkAt = Date.now(); if (rows.size < 6) mkAt -= 240e3; mkTry = 0; if (nats.length >= 2) { nats.sort((x, y) => x - y); MKNAT = nats[nats.length >> 1]; /* the data source quotes some chains' prices in another coin (Polygon in ETH): the price in the chain coin is worked out from the dollar price */ if (MK_NATQ[PFX] && MKNAT > 0) for (const r of rows.values()) if (r.px_usd > 0) r.price_hype = r.px_usd / MKNAT; if (MK_NATQ[PFX] || !hypeUsd) { hypeUsd = MKNAT; const he = $("hype"); if (he) he.textContent = `$${hypeUsd >= 1 ? hypeUsd.toFixed(2) : hypeUsd.toFixed(3)}`; } } try { localStorage.setItem("es-mk2:" + PFX, JSON.stringify({ at: mkAt, net, l: MK, nat: MKNAT })); } catch {} mergeMarket(); try { if (!$("home").hidden) renderHome(); const hh = location.hash.slice(1); if (hh.startsWith("coin=")) { const ca = hh.slice(5).toLowerCase(); if (byAddr.has(ca) && !(cur && String(cur.address).toLowerCase() === ca)) route(); } } catch {} break; }
+      if (fin()) break;
     }
   } catch {}
   mkBusy = false;
@@ -1237,6 +1240,16 @@ syncWallet(); [400, 1200, 3000].forEach((ms) => setTimeout(syncWallet, ms));
 addEventListener("pageshow", syncWallet); addEventListener("focus", syncWallet);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncWallet(); });
 addEventListener("eip6963:announceProvider", () => setTimeout(syncWallet, 50));
+/* the page comes back from the wallet app (or wakes up) without its wallet: bring the saved connection back by itself, no extra tap */
+const wcSaved = () => { try { return Object.keys(localStorage).some((k) => k.startsWith("wc@2:")); } catch { return false; } };
+let reviveAt = 0;
+async function reviveWallet() {
+  if (SOLN || account || Date.now() - reviveAt < 2500) return; reviveAt = Date.now();
+  try { if (!window.ethereum && !providers.length && WC_ID && wcSaved()) await wcInit(); await syncWallet(); } catch {}
+}
+[1500, 4000, 9000].forEach((ms) => setTimeout(reviveWallet, ms));
+addEventListener("pageshow", reviveWallet); addEventListener("focus", reviveWallet); addEventListener("online", reviveWallet);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reviveWallet(); });
 setInterval(() => { if (document.visibilityState === "visible" && account && cur) refreshBal(); }, 15000);
 $("connect").addEventListener("click", () => { evLog("connect-click"); return connect().catch((e) => toast(esc(e?.message || "Could not connect"))); });
 
