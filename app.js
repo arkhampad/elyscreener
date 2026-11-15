@@ -1534,10 +1534,11 @@ async function v4Trade(t, s, amt) {
       if (pa[0] < amt || Number(pa[1]) < Math.floor(Date.now() / 1000) + 3600) { go.textContent = "Approve in wallet…"; const h = await send({ to: P2, data: encodeFunctionData({ abi: P2_ABI, functionName: "approve", args: [tok, getAddress(C.v4.ur), (1n << 160n) - 1n, Math.floor(Date.now() / 1000) + 30 * 86400] }) }); go.textContent = "Approving…"; await pub.waitForTransactionReceipt({ hash: h, timeout: 120000 }); }
       go.textContent = "Confirm in wallet…";
     }
+    if (isBuy) { const nb = await pub.getBalance({ address: account }).catch(() => null); if (nb != null && nb < amt) throw new Error("insufficient funds"); }
     const val = isBuy ? amt : undefined; let data = null, lastErr = null;
     const pref = C.v4.slip == null ? [true, false] : C.v4.slip ? [true, false] : [false, true];
     for (const sl of pref) { const d = v4Calldata(b, amt, minOut, sl); try { await pub.call({ account, to: getAddress(C.v4.ur), data: d, value: val }); data = d; C.v4.slip = sl; break; } catch (e) { lastErr = e; } }
-    if (!data) { const m = String(lastErr?.shortMessage || lastErr?.message || ""); throw new Error(/insufficient funds/i.test(m) ? "insufficient funds" : "This coin can't be traded here right now (the swap was refused before sending). Nothing was spent."); }
+    if (!data) { const m = String(lastErr?.shortMessage || lastErr?.message || ""); eLog("err", "v4 sim " + m.split("\n")[0].slice(0, 150)); throw new Error(/insufficient|exceeds balance|gas required/i.test(m) ? "insufficient funds" : "This coin can't be traded here right now (the swap was refused before sending). Nothing was spent."); }
     const hash = await send({ to: getAddress(C.v4.ur), data, value: val }, 700000n);
     go.textContent = "Sending…"; toast(C.explorer ? `Sent · <a href="${C.explorer}/tx/${hash}" target="_blank" rel="noopener">view</a>` : "Sent · waiting for confirmation…", 8000);
     const r = await pub.waitForTransactionReceipt({ hash, timeout: 120000 });
