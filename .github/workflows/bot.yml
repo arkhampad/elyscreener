@@ -15,7 +15,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: contracts
@@ -34,12 +34,17 @@ jobs:
         env:
           PRIVATE_KEY: ${{ secrets.OPS_KEY }}
           OWNER: ${{ inputs.owner }}
-          TREASURY: ${{ inputs.owner }}
           FEE_BPS: ${{ inputs.fee_bps }}
         run: |
-          test "$(cast chain-id --rpc-url "$RPC")" = "99901"
-          forge script script/DeployBot.s.sol --rpc-url "$RPC" --broadcast --slow --gas-estimate-multiplier 300
-          cat deployments/bot-99901.json
+          for i in 1 2 3 4 5 6 7 8; do
+            test "$(cast chain-id --rpc-url "$RPC")" = "99901" || { sleep 20; continue; }
+            if forge create src/ElyRouter.sol:ElyRouter --rpc-url "$RPC" --private-key "$PRIVATE_KEY" --broadcast --constructor-args "$OWNER" "$OWNER" "$FEE_BPS" 0x0000000000000000000000000000000000000000 | tee out.txt; then
+              ADDR=$(grep -i "Deployed to" out.txt | awk '{print $3}')
+              test -n "$ADDR" && mkdir -p deployments && echo "{\"router\":\"$ADDR\"}" > deployments/bot-99901.json && cat deployments/bot-99901.json && exit 0
+            fi
+            sleep 20
+          done
+          exit 1
       - name: Save the address
         run: |
           git config user.name "github-actions[bot]"
