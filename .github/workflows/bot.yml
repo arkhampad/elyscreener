@@ -1,0 +1,49 @@
+name: Bot router
+on:
+  workflow_dispatch:
+    inputs:
+      owner:
+        description: "Owner and revenue wallet"
+        required: true
+      fee_bps:
+        description: "Fee in basis points"
+        default: "10"
+permissions:
+  contents: write
+env:
+  RPC: https://rpc-live.elysp.com
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.5
+      - name: Build
+        run: |
+          rm -rf lib && mkdir -p lib
+          git clone -q --depth 1 --branch v1.9.6 https://github.com/foundry-rs/forge-std lib/forge-std
+          forge build
+      - name: Deploy
+        env:
+          PRIVATE_KEY: ${{ secrets.OPS_KEY }}
+          OWNER: ${{ inputs.owner }}
+          TREASURY: ${{ inputs.owner }}
+          FEE_BPS: ${{ inputs.fee_bps }}
+        run: |
+          test "$(cast chain-id --rpc-url "$RPC")" = "99901"
+          forge script script/DeployBot.s.sol --rpc-url "$RPC" --broadcast --slow --gas-estimate-multiplier 300
+          cat deployments/bot-99901.json
+      - name: Save the address
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add deployments/bot-99901.json
+          git commit -m "Bot router deployed"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 10; done
+          exit 1
