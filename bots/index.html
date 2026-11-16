@@ -64,6 +64,13 @@ th{color:var(--mut);font-weight:600}
 }</code></pre>
 <p>Every field is in the public token list: <code>GET https://elyscreener.com/api/ely_tokens?select=address,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks&amp;address=eq.0x...</code>. For venue <code>v4</code> use <code>manager</code> as target and venue 4; otherwise use <code>pool</code> and venue 3.</p>
 
+<h2>New coins feed</h2>
+<p>Newest coins first, across every launchpad on Elysium. Poll it every few seconds; each row has the pool fields the router needs, plus holders, market cap and the creator.</p>
+<pre><code>GET https://elyscreener.com/api/ely_tokens
+  ?select=address,symbol,name,launchpad,created_at,creator,mcap_usd,holders,top10_pct,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks
+  &amp;order=created_at.desc&amp;limit=50</code></pre>
+<p>Add <code>&amp;created_at=gt.2026-11-16T09:00:00Z</code> to fetch only what is new since your last poll. Coins with a hook that can block selling are best skipped: check <code>hooks</code> against the hooks you trust.</p>
+
 <h2>Example (viem)</h2>
 <pre><code>import { createPublicClient, createWalletClient, http, parseAbi, parseEther } from "viem";
 
