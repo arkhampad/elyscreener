@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bot router for Elysium | ElyScreener</title>
+<meta name="description" content="Trade any Elysium coin from your bot at a flat 0.1% fee. One router, every launchpad, native HYPE in and out. Quote, buy and sell calls with copy-paste code.">
+<link rel="canonical" href="https://elyscreener.com/bots/">
+<style>
+:root{--bg:#0d0a17;--fg:#ece9f6;--mut:#9a95b3;--card:#16122a;--line:#2a2447;--a:#a78bfa;--b:#f472b6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px max(16px,env(safe-area-inset-left)) 64px max(16px,env(safe-area-inset-right))}
+main{max-width:760px;margin:0 auto}
+a{color:var(--a)}
+h1{font-size:28px;line-height:1.2;margin:8px 0 6px;background:linear-gradient(90deg,var(--b),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:18px;margin:32px 0 8px}
+p{margin:8px 0;color:var(--mut)}
+.k{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.k div{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.k b{display:block;font-size:22px;color:var(--fg)}
+.k span{font-size:12px;color:var(--mut)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;font-size:12.5px;line-height:1.55;color:var(--fg)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
+.addr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;word-break:break-all;font-family:ui-monospace,monospace;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.w{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<a href="/">&larr; ElyScreener</a>
+<h1>Bot router for Elysium</h1>
+<p>One contract to buy and sell any Elysium coin, whichever launchpad made it. Native HYPE in, native HYPE out. Built for bots and scripts.</p>
+<div class="k">
+<div><b>0.1%</b><span>flat fee per trade, buys and sells</span></div>
+<div><b>1 call</b><span>buy / sell / quote, no approvals for buys</span></div>
+<div><b>No custody</b><span>the router holds nothing between transactions</span></div>
+</div>
+
+<h2>Contract</h2>
+<div class="addr">0xc7024e2Ce1929d6972c6B7493805502Dc6d9f7E7</div>
+<p>Elysium mainnet, chain id 99901. Reads the same pools your bot already trades against (Uniswap v3 style pools and v4 pool managers), so you get the pool's own price. The router fee is the only extra cost.</p>
+
+<h2>Functions</h2>
+<div class="w"><table>
+<tr><th>Call</th><th>What it does</th></tr>
+<tr><td><code>buy(Pool p, uint256 minOut, uint256 deadline) payable</code></td><td>Send HYPE as <code>msg.value</code>, receive at least <code>minOut</code> tokens. Unused HYPE is returned.</td></tr>
+<tr><td><code>sell(Pool p, uint256 amountIn, uint256 minOut, uint256 deadline)</code></td><td>Approve the router for the token first. You receive native HYPE.</td></tr>
+<tr><td><code>quote(Pool p, bool isBuy, uint256 amountIn)</code></td><td>Call with <code>eth_call</code>. Returns the output after the fee, changes nothing.</td></tr>
+</table></div>
+
+<h2>The Pool struct</h2>
+<pre><code>struct Pool {
+  uint8   venue;        // 3 = v3 pool, 4 = v4 pool manager
+  address target;       // v3: the pool address, v4: the pool manager
+  address token;        // the coin
+  address hype;         // wrapped HYPE (or 0x0 for native in v4)
+  bool    tokenIs0;
+  uint24  fee;
+  int24   tickSpacing;
+  address hooks;
+}</code></pre>
+<p>Every field is in the public token list: <code>GET https://elyscreener.com/api/ely_tokens?select=address,venue,pool,manager,whype,token_is0,fee,tick_spacing,hooks&amp;address=eq.0x...</code>. For venue <code>v4</code> use <code>manager</code> as target and venue 4; otherwise use <code>pool</code> and venue 3.</p>
+
+<h2>Example (viem)</h2>
+<pre><code>import { createPublicClient, createWalletClient, http, parseAbi, parseEther } from "viem";
+
+const ROUTER = "0xc7024e2Ce1929d6972c6B7493805502Dc6d9f7E7";
+const abi = parseAbi([
+ "function buy((uint8,address,address,address,bool,uint24,int24,address) p, uint256 minOut, uint256 deadline) payable returns (uint256)",
+ "function sell((uint8,address,address,address,bool,uint24,int24,address) p, uint256 amountIn, uint256 minOut, uint256 deadline) returns (uint256)",
+ "function quote((uint8,address,address,address,bool,uint24,int24,address) p, bool isBuy, uint256 amountIn) returns (uint256)"
+]);
+
+// p comes from /api/ely_tokens, as a tuple in the order above
+const out = await pub.simulateContract({ address: ROUTER, abi, functionName: "quote", args: [p, true, parseEther("1")] });
+const minOut = out.result * 99n / 100n;
+await wallet.writeContract({ address: ROUTER, abi, functionName: "buy",
+  args: [p, minOut, BigInt(Math.floor(Date.now()/1000) + 60)], value: parseEther("1") });</code></pre>
+
+<h2>Notes</h2>
+<p>Always set <code>minOut</code> and a short deadline. Coins with transfer restrictions or whitelist hooks can still refuse a trade; run <code>quote</code> first. The ElyScreener site uses a separate router at 0.5% for people trading in the browser.</p>
+<p>Questions or a pool that does not quote? Message <a href="https://x.com/elyscreener">@elyscreener</a>.</p>
+</main>
+</body>
+</html>
