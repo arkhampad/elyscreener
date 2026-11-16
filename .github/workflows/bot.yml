@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 env:
-  RPC: https://rpc-live.elysp.com
+  RPC: https://rpc-elysium-mainnet.t.conduit.xyz
 jobs:
   deploy:
     runs-on: ubuntu-latest
