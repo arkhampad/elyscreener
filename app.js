@@ -2492,22 +2492,22 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     const ua = navigator.userAgent || "";
     const mobile = /iphone|ipad|android/i.test(ua) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
     let ref = ""; try { ref = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch {}
-    F("visit"); F(mobile ? "visit-mobile" : "visit-desktop");
-    if (window.ethereum) F("visit-haswallet");
-    F(/(^|\.)(x|twitter)\.com$|^t\.co$/.test(ref) ? "visit-from-x" : /google|bing|duckduckgo|yahoo/.test(ref) ? "visit-from-search" : ref && ref !== location.hostname ? "visit-from-other" : "visit-direct");
-    setTimeout(() => { if (!document.hidden) F("stay-30s"); }, 30000);
-    setTimeout(() => { if (!document.hidden) F("stay-2min"); }, 120000);
-    const onHash = () => { const h = location.hash.slice(1); if (/^coin/.test(h) || /[?&]t=|^0x/i.test(h)) F("coin-open"); if (/^launch$/.test(h)) F("launch-open"); if (/^promote|^promo/.test(h)) F("promo-open"); };
+    F("visit"); F(mobile ? "v-mob" : "v-desk");
+    if (window.ethereum) F("v-wal");
+    F(/(^|\.)(x|twitter)\.com$|^t\.co$/.test(ref) ? "v-x" : /google|bing|duckduckgo|yahoo/.test(ref) ? "v-srch" : ref && ref !== location.hostname ? "v-oth" : "v-dir");
+    setTimeout(() => { if (!document.hidden) F("stay30"); }, 30000);
+    setTimeout(() => { if (!document.hidden) F("stay120"); }, 120000);
+    const onHash = () => { const h = location.hash.slice(1); if (/^coin/.test(h) || /[?&]t=|^0x/i.test(h)) F("coin"); if (/^launch$/.test(h)) F("lopen"); if (/^promote|^promo/.test(h)) F("promo"); };
     addEventListener("hashchange", onHash); onHash();
     document.addEventListener("click", (e) => {
       const t = e.target; if (!t || !t.closest) return;
-      if (t.closest("#connect")) F("connect-click");
-      if (t.closest("#go")) { const g = document.getElementById("go"); F(/connect/i.test(g?.textContent || "") ? "go-no-wallet" : "go-click"); }
-      const lm = t.closest("#launch button"); if (lm && /launch|create|deploy/i.test(lm.textContent || "") && !/connect/i.test(lm.textContent || "")) F("launch-click");
-      if (t.closest("#launch button") && /connect/i.test(t.closest("#launch button").textContent || "")) F("launch-connect-click");
+      if (t.closest("#connect")) F("conclk");
+      if (t.closest("#go")) { const g = document.getElementById("go"); F(/connect/i.test(g?.textContent || "") ? "gonowal" : "go"); }
+      const lm = t.closest("#launch button"); if (lm && /launch|create|deploy/i.test(lm.textContent || "") && !/connect/i.test(lm.textContent || "")) F("lclick");
+      if (t.closest("#launch button") && /connect/i.test(t.closest("#launch button").textContent || "")) F("lconn");
     }, true);
-    document.addEventListener("input", (e) => { if (e.target && e.target.id === "amt") F("amount-typed"); }, true);
-    addEventListener("es-account", () => F("wallet-connected"));
-    if (location.hash === "#launch") F("launch-open");
+    document.addEventListener("input", (e) => { if (e.target && e.target.id === "amt") F("amount"); }, true);
+    addEventListener("es-account", () => F("walcon"));
+    if (location.hash === "#launch") F("lopen");
   } catch {}
 })();
