@@ -1906,7 +1906,7 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEv =
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 function appBar() {
   const bar = $("appbar"); const show = !standalone() && !store.get("es_app_x", 0) && matchMedia("(max-width:760px)").matches;
-  bar.hidden = !show; document.body.classList.toggle("has-appbar", show);
+  if (!bar) return; bar.hidden = !show; document.body.classList.toggle("has-appbar", show);
 }
 $("appbar").addEventListener("click", async (e) => {
   if (e.target.closest("[data-x]")) { store.set("es_app_x", Date.now()); appBar(); return; }
@@ -2189,7 +2189,7 @@ function addToken(t) {
   try { localStorage.setItem("es_pending", JSON.stringify([...PENDING.values()])); } catch {}
 }
 async function watchOrder(hash, plan) {
-  const st = $("pf-st"); $("pf").hidden = true; haptic(true);
+  const st = $("pf-st") || document.createElement("div"); { const pfe = $("pf"); if (pfe) pfe.hidden = true; } haptic(true);
   const draw = (s, note) => (st.innerHTML = `<div class="pf-done ${s}"><span>${s === "paid" ? "🎉" : s === "rejected" ? "⚠" : "⏳"}</span><b>${s === "paid" ? "You're live!" : s === "rejected" ? "Payment not accepted" : "Checking your payment on-chain…"}</b><p>${s === "paid" ? `${esc(plan[3])} is now showing on ElyScreener.` : s === "rejected" ? esc(note || "") + ". Message @elyscreener on X with your tx and we'll sort it out." : "This usually takes under a minute. You can leave this page; it goes live by itself."}</p><code>${short(hash)}</code>${s === "paid" && prCoin ? `<a href="#coin=${prCoin.address}">See your coin →</a>` : ""}</div>`);
   draw("pending");
   for (let i = 0; i < 60; i++) {
