@@ -2479,3 +2479,35 @@ document.addEventListener("animationend", (e) => { const c = e.target.classList;
     const fh = document.querySelector(".feed .fh span:last-child"); if (fh) fh.textContent = `${SYM} · wallet`;
   } catch {}
 })();
+
+// Visitor funnel: counts only (no wallet, no personal data). One count per browser session per step, read back on /ops.
+;(() => {
+  try {
+    if (navigator.webdriver) return;
+    const sent = new Set();
+    const F = (step) => {
+      try { const k = "esf-" + step; try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { if (sent.has(k)) return; sent.add(k); }
+        fetch(`${C.api}/rpc/es_err_log`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p_chain: "f-" + step, p_stage: "quote", p_msg: "funnel", p_wallet: "" }), keepalive: true }).catch(() => {}); } catch {}
+    };
+    const ua = navigator.userAgent || "";
+    const mobile = /iphone|ipad|android/i.test(ua) || (navigator.maxTouchPoints > 1 && innerWidth < 900);
+    let ref = ""; try { ref = new URL(document.referrer).hostname.replace(/^www\./, ""); } catch {}
+    F("visit"); F(mobile ? "visit-mobile" : "visit-desktop");
+    if (window.ethereum) F("visit-haswallet");
+    F(/(^|\.)(x|twitter)\.com$|^t\.co$/.test(ref) ? "visit-from-x" : /google|bing|duckduckgo|yahoo/.test(ref) ? "visit-from-search" : ref && ref !== location.hostname ? "visit-from-other" : "visit-direct");
+    setTimeout(() => { if (!document.hidden) F("stay-30s"); }, 30000);
+    setTimeout(() => { if (!document.hidden) F("stay-2min"); }, 120000);
+    const onHash = () => { const h = location.hash.slice(1); if (/^coin/.test(h) || /[?&]t=|^0x/i.test(h)) F("coin-open"); if (/^launch$/.test(h)) F("launch-open"); if (/^promote|^promo/.test(h)) F("promo-open"); };
+    addEventListener("hashchange", onHash); onHash();
+    document.addEventListener("click", (e) => {
+      const t = e.target; if (!t || !t.closest) return;
+      if (t.closest("#connect")) F("connect-click");
+      if (t.closest("#go")) { const g = document.getElementById("go"); F(/connect/i.test(g?.textContent || "") ? "go-no-wallet" : "go-click"); }
+      const lm = t.closest("#launch button"); if (lm && /launch|create|deploy/i.test(lm.textContent || "") && !/connect/i.test(lm.textContent || "")) F("launch-click");
+      if (t.closest("#launch button") && /connect/i.test(t.closest("#launch button").textContent || "")) F("launch-connect-click");
+    }, true);
+    document.addEventListener("input", (e) => { if (e.target && e.target.id === "amt") F("amount-typed"); }, true);
+    addEventListener("es-account", () => F("wallet-connected"));
+    if (location.hash === "#launch") F("launch-open");
+  } catch {}
+})();
