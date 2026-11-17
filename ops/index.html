@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Ops · ElyScreener</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a14;--panel:#141225;--line:#241f3a;--txt:#ece9ff;--dim:#8d88ad;--up:#35d49a;--down:#ff5c7a;--pink:#ff4fa3;--vio:#8b5cf6;--blue:#4f8cff}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 Manrope,system-ui,sans-serif;padding:0 max(14px,env(safe-area-inset-right)) 60px max(14px,env(safe-area-inset-left))}
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:18px 0 8px}
+h1{font-size:22px;margin:0;font-weight:800;background:linear-gradient(90deg,var(--pink),var(--vio),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);font-size:12.5px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+nav a,.chip{border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--dim);text-decoration:none;font-size:12.5px;background:transparent;cursor:pointer;font-family:inherit}
+nav a:hover,.chip.on{color:var(--txt);border-color:var(--vio);background:#1b1733}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 2px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+h2{font-size:16px;margin:0 0 2px;font-weight:800}
+.note{color:var(--dim);font-size:12.5px;margin:2px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#100e1f}
+.card span{display:block;color:var(--dim);font-size:12px}
+.card b{display:block;font-size:20px;margin-top:2px;font-weight:800}
+.card small{color:var(--dim);font-size:12px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
+th{color:var(--dim);font-weight:600;text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+.up{color:var(--up)}.down{color:var(--down)}.dim{color:var(--dim)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--dim);margin-left:4px}
+.tag.ours{color:var(--pink);border-color:#5a2347}
+.msg{border:1px solid #5a2347;background:#1d1020;border-radius:10px;padding:8px 10px;color:#ffb3d1;font-size:12.5px;margin:8px 0}
+.ok{border-color:#1f5a46;background:#0f1f1a;color:#9be8c8}
+a{color:var(--blue)}
+.empty{color:var(--dim);padding:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>ElyScreener ops</h1>
+<span class="sub" id="stamp">Loading…</span>
+</header>
+<nav>
+<a href="#income">Income</a><a href="#swaps">Buys and sells</a><a href="#coins">Coins launched</a><a href="#promos">Promotions</a><a href="#chains">Chains</a><a href="#bots">Bots</a><a href="#errors">Errors</a>
+</nav>
+<div class="bar"><span class="sub">Time window:</span><span id="wins"></span></div>
+
+<section id="income"><h2>Income</h2><div class="note">What ElyScreener earned: the 0.5% swap fee on swaps made on elyscreener.com, plus paid promotions.</div><div id="incomeBody" class="empty">Loading…</div></section>
+
+<section id="swaps"><h2>Buys and sells made on the site</h2><div class="note">Every swap that went through elyscreener.com's own routers, newest first. Trades made on other sites or by bots on-chain are not in this list.</div><div id="swapsBody" class="empty">Loading…</div></section>
+
+<section id="coins"><h2>Coins launched on ElyScreener</h2><div class="note">Every coin created with the Launch button, on every chain. Wallets tagged "ours" belong to the team (tests).</div><div id="coinsBody" class="empty">Loading…</div></section>
+
+<section id="promos"><h2>Promotions bought</h2><div class="note">Verified profiles, Boosts and Banners. Payments go to the elyscreener wallet.</div><div id="promosBody" class="empty">Loading…</div></section>
+
+<section id="chains"><h2>Every chain</h2><div class="note">Swaps made on the site, volume and fees per chain.</div><div id="chainsBody" class="empty">Loading…</div></section>
+
+<section id="bots"><h2>Bot router</h2><div class="note">Bots that trade through elyscreener.com/bots pay 0.1%. Read from the chain, since block 6,992,789 (Nov 16).</div><div id="botsBody" class="empty">Loading…</div></section>
+
+<section id="errors"><h2>Trade errors and attempts</h2><div class="note">What visitors' browsers reported in the last 24 hours. "sseError" lines come from a visitor's wallet extension or browser, not from our code.</div><div id="errorsBody" class="empty">Loading…</div></section>
+
+<section><h2>What this page cannot count</h2>
+<div class="note" style="margin:0">ElyScreener has no accounts, so people who only connect a wallet are not stored anywhere and cannot be counted. The "logged in" and "created a coin" funnel that used to sit on the ArkhamPad ops page belonged to ArkhamPad's own login (email, Google, wallet) and is not ElyScreener traffic.</div></section>
+</div>
+
+<script src="/config.js"></script>
+<script>
+(function () {
+  var ES = window.ES || {};
+  var CH = ES.chains || {};
+  var WINS = [["1h", 3600], ["15h", 54000], ["24h", 86400], ["7d", 604800], ["All", 0]];
+  var win = 54000; // default: last 15 hours
+  var D = null, P = { HYPE: 0, ETH: 0, BNB: 0 };
+  var X = { rh: null, bnb: null, base: null, bots: null };
+  var TEAM = {
+    "0x74c5fbc55daac486550bab90312a98065ec66611": "ElyScreener Ops",
+    "0x3523f40db9428e593e10d002d4935e33f3c4e0ab": "elyscreener wallet",
+    "0x8f7635fabfad137e16e33ad808ddec1d26491af6": "keeper",
+    "0xd9d46eb26c9d753135683b7736fc2be097e7b099": "treasury"
+  };
+  var PLAN = { profile: "Verified profile", boost12: "Boost 12h", boost24: "Boost 24h", boost72: "Boost 72h", banner1: "Banner 1 day", banner7: "Banner 7 days" };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function short(a) { a = String(a || ""); return a.length > 14 ? a.slice(0, 6) + "…" + a.slice(-4) : a; }
+  function usd(n) { n = Number(n) || 0; if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M"; if (n >= 1e4) return "$" + (n / 1e3).toFixed(1) + "K"; if (n >= 100) return "$" + n.toFixed(0); if (n >= 1) return "$" + n.toFixed(2); return "$" + n.toFixed(n > 0 ? 4 : 0); }
+  function nf(n, d) { n = Number(n) || 0; return n.toLocaleString("en-US", { maximumFractionDigits: d == null ? 4 : d }); }
+  function when(ms) { if (!ms) return ""; var d = new Date(ms); return d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function ago(ms) { var s = Math.max(0, (Date.now() - ms) / 1000); if (s < 90) return Math.round(s) + "s ago"; if (s < 5400) return Math.round(s / 60) + "m ago"; if (s < 172800) return Math.round(s / 3600) + "h ago"; return Math.round(s / 86400) + "d ago"; }
+  function who(a) { var t = TEAM[String(a || "").toLowerCase()]; return '<span class="num">' + esc(short(a)) + "</span>" + (t ? '<span class="tag ours">ours · ' + esc(t) + "</span>" : ""); }
+  function inWin(ms) { if (!win) return true; return ms && Date.now() - ms <= win * 1000; }
+  function table(head, rows) { return '<div class="tw"><table><thead><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table></div>"; }
+  function cards(list) { return '<div class="grid">' + list.map(function (c) { return '<div class="card"><span>' + c[0] + "</span><b>" + c[1] + "</b><small>" + (c[2] || "") + "</small></div>"; }).join("") + "</div>"; }
+
+  /* ---------- chain reads ---------- */
+  var TOPIC_A = "0xf7dd8a134438de4c59401760e24ef5c6cc9c74583b2b022085697f3021e59768";
+  var TOPIC_B = "0xb046808c848f4089718a47eab5a01a4b4d7cd3fb244182d9c5a12824e3254ad1";
+  function rpc(urls, method, params) {
+    var i = 0;
+    function next() {
+      if (i >= urls.length) return Promise.reject(new Error("no node answered"));
+      var u = urls[i++];
+      return fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && j.error) throw new Error(j.error.message || "rpc"); return j.result; })
+        .catch(function () { return next(); });
+    }
+    return next();
+  }
+  var hx = function (n) { return "0x" + n.toString(16); };
+  function logs(urls, address, topic, a, b, out, fail) {
+    return rpc(urls, "eth_getLogs", [{ address: address, topics: [topic], fromBlock: hx(a), toBlock: hx(b) }]).then(function (r) { for (var i = 0; i < r.length; i++) out.push(r[i]); }, function () {
+      if (b - a < 500) { fail.n++; return; }
+      var m = Math.floor((a + b) / 2);
+      return logs(urls, address, topic, a, m, out, fail).then(function () { return logs(urls, address, topic, m + 1, b, out, fail); });
+    });
+  }
+  function decode(l, curve) {
+    var w = l.data.slice(2).match(/.{64}/g) || [];
+    var big = function (s) { return Number(BigInt("0x" + s)) / 1e18; };
+    return { tx: l.transactionHash, block: parseInt(l.blockNumber, 16), who: "0x" + l.topics[1].slice(26), token: "0x" + l.topics[2].slice(26), buy: BigInt("0x" + w[0]) !== 0n, amt: big(w[1]), fee: big(w[3]) };
+  }
+  function batches(tasks, n) { var i = 0, res = []; function run() { if (i >= tasks.length) return Promise.resolve(); var part = tasks.slice(i, i + n); i += n; return Promise.all(part.map(function (t) { return t(); })).then(run); } return run().then(function () { return res; }); }
+  function scan(urls, routers, back, step) {
+    return rpc(urls, "eth_blockNumber", []).then(function (h) {
+      var tip = parseInt(h, 16), from0 = Math.max(0, tip - back), out = [], fail = { n: 0 }, tasks = [];
+      for (var a = from0; a <= tip; a += step) (function (a) { var b = Math.min(tip, a + step - 1); routers.forEach(function (r) { tasks.push(function () { return logs(urls, r.addr, r.topic, a, b, out, fail); }); }); })(a);
+      return batches(tasks, 4).then(function () {
+        var rows = out.map(function (l) { return decode(l); });
+        // block times: two anchors give a steady estimate, the newest rows get the exact time
+        return Promise.all([rpc(urls, "eth_getBlockByNumber", [hx(tip), false]), rpc(urls, "eth_getBlockByNumber", [hx(Math.max(1, tip - 20000)), false])]).then(function (bl) {
+          var t1 = parseInt(bl[0].timestamp, 16), t0 = parseInt(bl[1].timestamp, 16), rate = (t1 - t0) / Math.min(20000, tip - 1);
+          rows.forEach(function (r) { r.at = (t1 - (tip - r.block) * rate) * 1000; });
+          rows.sort(function (x, y) { return y.block - x.block; });
+          return { rows: rows, ok: fail.n === 0, tip: tip };
+        });
+      });
+    });
+  }
+  function loadChains() {
+    var rh = CH.robinhood || {}, bn = CH.bnb || {}, bs = CH.base || {};
+    var jobs = [];
+    jobs.push(scan(rh.rpcs || [], [{ addr: rh.arkRouter, topic: TOPIC_A }, { addr: rh.curveRouter, topic: TOPIC_B }], 6000000, 400000).then(function (r) { X.rh = r; }, function () { X.rh = { rows: [], ok: false }; }));
+    jobs.push(scan(bn.rpcs || [], [{ addr: bn.router, topic: TOPIC_A }], 150000, 5000).then(function (r) { X.bnb = r; }, function () { X.bnb = { rows: [], ok: false }; }));
+    jobs.push(scan(bs.rpcs || [], [{ addr: bs.router, topic: TOPIC_A }], 260000, 20000).then(function (r) { X.base = r; }, function () { X.base = { rows: [], ok: false }; }));
+    return Promise.all(jobs).then(render);
+  }
+  var BOT_ROUTER = "0xc7024e2Ce1929d6972c6B7493805502Dc6d9f7E7", BOT_START = 6992789;
+  function loadBotsFromStart() {
+    var urls = [ES.walletRpc || "/api/ely-rpc"].concat(ES.rpcs || []);
+    return rpc(urls, "eth_blockNumber", []).then(function (h) {
+      var tip = parseInt(h, 16);
+      return scan(urls, [{ addr: BOT_ROUTER, topic: TOPIC_A }], tip - BOT_START, 9000);
+    }).then(function (r) { X.bots = r; render(); }, function () { X.bots = { rows: [], ok: false }; render(); });
+  }
+
+  /* ---------- data ---------- */
+  function loadPrices() {
+    return fetch("https://api.coingecko.com/api/v3/simple/price?ids=hyperliquid,ethereum,binancecoin&vs_currencies=usd").then(function (r) { return r.json(); }).then(function (j) {
+      P.HYPE = Number(j && j.hyperliquid && j.hyperliquid.usd) || P.HYPE; P.ETH = Number(j && j.ethereum && j.ethereum.usd) || P.ETH; P.BNB = Number(j && j.binancecoin && j.binancecoin.usd) || P.BNB;
+    }).catch(function () {});
+  }
+  function loadMain() {
+    return fetch("/api/ops-data", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { D = j; }).catch(function () { D = D || { err: true }; });
+  }
+
+  /* ---------- all swaps in one list ---------- */
+  function allSwaps() {
+    var rows = [];
+    ((D && D.swaps) || []).forEach(function (s) { var ms = Date.parse(s.at); rows.push({ chain: "Elysium", sym: "HYPE", px: P.HYPE, who: s.who, coin: s.coin ? "$" + s.coin : short(s.token), buy: s.side === "buy", amt: Number(s.hype) || 0, fee: (Number(s.hype) || 0) * 0.005, at: ms, tx: s.tx }); });
+    [["Robinhood", "ETH", "rh"], ["BNB Chain", "BNB", "bnb"], ["Base", "ETH", "base"]].forEach(function (c) {
+      var d = X[c[2]]; if (!d) return;
+      d.rows.forEach(function (r) { rows.push({ chain: c[0], sym: c[1], px: P[c[1]], who: r.who, coin: short(r.token), buy: r.buy, amt: r.amt, fee: r.fee, at: r.at, tx: r.tx, ex: (CH[c[2] === "rh" ? "robinhood" : c[2]] || {}).explorer }); });
+    });
+    ((D && D.xs && D.xs.recent) || []).forEach(function (s) { if (s.chain === "test") return; rows.push({ chain: s.chain, sym: "USD", px: 1, who: "", coin: "", buy: s.side !== "sell", amt: Number(s.usd) || 0, fee: (Number(s.usd) || 0) * 0.005, at: Date.parse(s.at), tx: s.tx }); });
+    rows.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    return rows;
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    $("stamp").textContent = D && D.t ? "updated " + new Date(D.t).toLocaleTimeString("en-GB") + " · refreshes every 2 minutes" : "Loading…";
+    $("wins").innerHTML = WINS.map(function (w) { return '<button class="chip' + (w[1] === win ? " on" : "") + '" data-w="' + w[1] + '">' + w[0] + "</button>"; }).join(" ");
+    var chipEls = $("wins").querySelectorAll("button");
+    for (var i = 0; i < chipEls.length; i++) chipEls[i].onclick = function () { win = Number(this.getAttribute("data-w")); render(); };
+    if (!D) return;
+    if (D.err) { $("incomeBody").innerHTML = '<div class="msg">Could not load the data right now. Reload in a minute.</div>'; return; }
+
+    var swaps = allSwaps().filter(function (s) { return inWin(s.at); });
+    var orders = ((D.rev && D.rev.orders) || []).filter(function (o) { return inWin(Date.parse(o.paid_at)); });
+    var launches = (D.launches || []).filter(function (l) { return inWin(Date.parse(l.at)); });
+    var promoUsd = orders.reduce(function (a, o) { return a + (Number(o.usd) || 0); }, 0);
+    var feeUsd = swaps.reduce(function (a, s) { return a + s.fee * s.px; }, 0);
+    var volUsd = swaps.reduce(function (a, s) { return a + s.amt * s.px; }, 0);
+    var wallets = {}; swaps.forEach(function (s) { if (s.who) wallets[s.who.toLowerCase()] = 1; });
+    var nWallets = Object.keys(wallets).length;
+    var buys = swaps.filter(function (s) { return s.buy; }).length;
+    var creators = {}; launches.forEach(function (l) { creators[String(l.creator).toLowerCase()] = 1; });
+    var real = launches.filter(function (l) { return !TEAM[String(l.creator).toLowerCase()]; });
+    var winName = (WINS.filter(function (w) { return w[1] === win; })[0] || ["All"])[0];
+
+    var msgs = "";
+    if (!D.rev) msgs += '<div class="msg">Promotion and swap records could not be read right now.</div>';
+    [["Robinhood", X.rh], ["BNB Chain", X.bnb], ["Base", X.base]].forEach(function (c) { if (c[1] && !c[1].ok) msgs += '<div class="msg">Part of the ' + c[0] + ' history could not be read right now. Reload in a minute.</div>'; });
+    if (!X.rh || !X.bnb || !X.base) msgs += '<div class="msg ok">Still reading Robinhood, BNB and Base from the chains…</div>';
+    $("incomeBody").innerHTML = msgs + cards([
+      ["Total income (" + winName + ")", usd(feeUsd + promoUsd), "swap fees + promotions"],
+      ["Swap fees", usd(feeUsd), nf(swaps.length, 0) + " swaps"],
+      ["Promotions", usd(promoUsd), nf(orders.length, 0) + " paid" + (D.rev && D.rev.pending ? " · " + D.rev.pending + " waiting" : "")],
+      ["Volume through the site", usd(volUsd), nf(buys, 0) + " buys · " + nf(swaps.length - buys, 0) + " sells"],
+      ["Wallets that traded", nf(nWallets, 0), "different wallets on the site"],
+      ["Coins launched", nf(launches.length, 0), nf(real.length, 0) + " by outside wallets · " + nf(Object.keys(creators).length, 0) + " creators"]
+    ]) + (D.ely24 != null ? '<div class="note" style="margin:0">For scale: ' + nf(D.ely24, 0) + " trades happened on Elysium in the last 24 hours in total (bots and people, on any site). " + nf(swaps.filter(function (s) { return s.chain === "Elysium" && Date.now() - s.at < 86400000; }).length, 0) + " of them were made on elyscreener.com.</div>" : "");
+
+    $("swapsBody").innerHTML = swaps.length ? table(["Time", "Chain", "Side", "Wallet", "Coin", "Size", "Fee"], swaps.slice(0, 150).map(function (s) {
+      var link = s.ex ? '<a href="' + esc(s.ex) + "/tx/" + esc(s.tx) + '" target="_blank" rel="noopener">' : "";
+      return "<tr><td class=num>" + esc(when(s.at)) + '<div class="dim" style="font-size:11.5px">' + esc(ago(s.at)) + "</div></td><td>" + esc(s.chain) + '</td><td><b class="' + (s.buy ? "up" : "down") + '">' + (s.buy ? "BUY" : "SELL") + "</b></td><td>" + (s.who ? who(s.who) : '<span class="dim">—</span>') + "</td><td>" + (link || "") + esc(s.coin || "—") + (link ? "</a>" : "") + '</td><td class=num>' + nf(s.amt, 4) + " " + esc(s.sym) + '<div class="dim" style="font-size:11.5px">' + usd(s.amt * s.px) + '</div></td><td class="num up">' + usd(s.fee * s.px) + "</td></tr>";
+    })) : '<div class="empty">No swaps made on the site in this time window.</div>';
+
+    var cn = { ely: "Elysium", bnb: "BNB Chain", base: "Base", rh: "Robinhood" };
+    $("coinsBody").innerHTML = launches.length ? table(["Created", "Chain", "Coin", "Creator", "MC", "Holders", "24h trades"], launches.map(function (l) {
+      return "<tr><td class=num>" + esc(when(Date.parse(l.at))) + '<div class="dim" style="font-size:11.5px">' + esc(ago(Date.parse(l.at))) + "</div></td><td>" + esc(cn[l.chain] || l.chain) + "</td><td><b>$" + esc(l.symbol) + '</b><div class="dim" style="font-size:11.5px">' + esc(l.name) + '</div></td><td>' + who(l.creator) + '</td><td class=num>' + usd(l.mc) + "</td><td class=num>" + nf(l.holders, 0) + "</td><td class=num>" + nf((Number(l.buys) || 0) + (Number(l.sells) || 0), 0) + "</td></tr>";
+    })) : '<div class="empty">No coins were launched on ElyScreener in this time window.</div>';
+
+    var by = {}; orders.forEach(function (o) { var k = o.plan; by[k] = by[k] || { n: 0, usd: 0 }; by[k].n++; by[k].usd += Number(o.usd) || 0; });
+    var sum = Object.keys(by).length ? table(["Promotion", "Orders", "Income"], Object.keys(by).map(function (k) { return "<tr><td>" + esc(PLAN[k] || k) + "</td><td class=num>" + by[k].n + '</td><td class="num up">' + usd(by[k].usd) + "</td></tr>"; })) : "";
+    $("promosBody").innerHTML = (orders.length ? sum + '<div style="height:12px"></div>' + table(["Paid", "Promotion", "Coin", "Paid in", "Amount"], orders.slice(0, 200).map(function (o) { return "<tr><td class=num>" + esc(when(Date.parse(o.paid_at))) + "</td><td>" + esc(PLAN[o.plan] || o.plan) + "</td><td>" + (o.token ? '<span class="num">' + esc(short(o.token)) + "</span>" : '<span class="dim">banner</span>') + "</td><td>" + esc(o.pay_asset) + '</td><td class="num up">' + usd(o.usd) + "</td></tr>"; })) : '<div class="empty">No promotions were bought in this time window.</div>') + (D.rev && D.rev.pending ? '<div class="note">' + D.rev.pending + " order(s) are waiting for the payment to be confirmed on-chain.</div>" : "");
+
+    // per chain
+    var all = allSwaps(), rowsC = [];
+    ["Elysium", "Robinhood", "BNB Chain", "Base"].forEach(function (c) {
+      var s = all.filter(function (x) { return x.chain === c && inWin(x.at); });
+      var v = s.reduce(function (a, x) { return a + x.amt * x.px; }, 0), f = s.reduce(function (a, x) { return a + x.fee * x.px; }, 0);
+      var l = launches.filter(function (x) { return cn[x.chain] === c; }).length;
+      rowsC.push("<tr><td><b>" + c + "</b></td><td class=num>" + s.length + "</td><td class=num>" + usd(v) + '</td><td class="num up">' + usd(f) + "</td><td class=num>" + l + "</td></tr>");
+    });
+    ((D.xs && D.xs.chains) || []).forEach(function (c) {
+      if (c.chain === "test") return;
+      rowsC.push("<tr><td><b>" + esc(c.chain) + '</b></td><td class=num>' + (Number(c.n) || 0) + "</td><td class=num>" + usd(c.vol) + '</td><td class="num up">' + usd((Number(c.vol) || 0) * 0.005) + "</td><td class=num>0</td></tr>");
+    });
+    $("chainsBody").innerHTML = table(["Chain", "Swaps", "Volume", "Fees earned", "Coins launched"], rowsC) + '<div class="note">Other chains (HyperEVM and the rest) are counted all time; Elysium, Robinhood, BNB and Base follow the time window above.</div>';
+
+    // bots
+    var b = X.bots;
+    if (!b) { $("botsBody").innerHTML = '<div class="empty">Reading the bot router from the chain…</div>'; }
+    else {
+      var rows = b.rows, day = rows.filter(function (r) { return Date.now() - r.at < 86400000; });
+      var users = {}; rows.forEach(function (r) { users[r.who.toLowerCase()] = 1; });
+      var vol = rows.reduce(function (a, r) { return a + r.amt; }, 0), fee = rows.reduce(function (a, r) { return a + r.fee; }, 0);
+      var vol1 = day.reduce(function (a, r) { return a + r.amt; }, 0), fee1 = day.reduce(function (a, r) { return a + r.fee; }, 0);
+      $("botsBody").innerHTML = (b.ok ? "" : '<div class="msg">Part of the bot history could not be read right now. Reload in a minute.</div>') + cards([
+        ["Bot trades, all time", nf(rows.length, 0), nf(rows.filter(function (r) { return r.buy; }).length, 0) + " buys · " + nf(rows.filter(function (r) { return !r.buy; }).length, 0) + " sells"],
+        ["Last 24 hours", nf(day.length, 0), nf(vol1, 1) + " HYPE · " + usd(vol1 * P.HYPE)],
+        ["Bot volume, all time", nf(vol, 1) + " HYPE", usd(vol * P.HYPE)],
+        ["Bot fees earned", nf(fee, 4) + " HYPE", usd(fee * P.HYPE) + " · 24h " + nf(fee1, 4) + " HYPE"],
+        ["Different bots", nf(Object.keys(users).length, 0), "wallets that traded through the bot router"]
+      ]) + (rows.length ? table(["Time", "Side", "Bot wallet", "Size", "Fee"], rows.slice(0, 15).map(function (r) { return "<tr><td class=num>" + esc(when(r.at)) + '</td><td><b class="' + (r.buy ? "up" : "down") + '">' + (r.buy ? "BUY" : "SELL") + "</b></td><td>" + who(r.who) + "</td><td class=num>" + nf(r.amt, 3) + ' HYPE</td><td class="num up">' + nf(r.fee, 5) + " HYPE</td></tr>"; })) : '<div class="empty">No bot trades yet.</div>');
+    }
+
+    // errors
+    var E = D.errs || { chains: [], recent: [] };
+    $("errorsBody").innerHTML = (E.chains.length ? table(["Chain", "Trade tries", "Errors", "Cancelled", "Price lookups failed"], E.chains.map(function (c) { return "<tr><td><b>" + esc(c.chain) + "</b></td><td class=num>" + c.tries + "</td><td class=num>" + c.errs + "</td><td class=num>" + c.cancels + "</td><td class=num>" + c.quotes + "</td></tr>"; })) : '<div class="empty">No trade tries yet.</div>') + (E.recent && E.recent.length ? '<div style="height:12px"></div>' + table(["Time", "Chain", "Stage", "Message"], E.recent.slice(0, 25).map(function (x) { var noise = /sseError|ResizeObserver|extension/i.test(x.msg || ""); return "<tr><td class=num>" + esc(when(Date.parse(x.at))) + "</td><td>" + esc(x.chain) + "</td><td>" + esc(x.stage === "quote" ? "price lookup" : x.stage) + "</td><td>" + esc(x.msg || "no message") + (noise ? '<span class="tag">visitor browser</span>' : "") + "</td></tr>"; })) : "");
+  }
+
+  function tick() { return Promise.all([loadPrices(), loadMain()]).then(render); }
+  render();
+  tick().then(function () { loadChains(); loadBotsFromStart(); });
+  setInterval(tick, 120000);
+  setInterval(function () { loadChains(); loadBotsFromStart(); }, 600000);
+})();
+</script>
+</body>
+</html>
