@@ -270,6 +270,7 @@ a{color:var(--blue)}
 
     // errors
     var E = D.errs || { chains: [], recent: [] };
+    E = { chains: E.chains || [], recent: (E.recent || []).filter(function (x) { return !/^f-/.test(x.chain); }) };
     // visitor funnel (counts logged by the site as pseudo-chains "f-...")
     var FN = {}; (E.chains || []).forEach(function (c) { if (/^f-/.test(c.chain)) FN[c.chain.slice(2)] = c.quotes || 0; });
     var fv = FN["visit"] || 0;
