@@ -1451,8 +1451,8 @@ const eLog = (stage, msg) => { if (stage === "try") { clearTimeout(stallT); stal
 /* every problem a visitor hits (launching a coin, promoting a coin or a launchpad, a script error) is written to the same error list as trade errors, so it shows up on /ops and gets fixed */
 const esErrSeen = new Map();
 window.esErr = (area, e) => { try { const m = String(e?.shortMessage || e?.message || e || "").split("\n")[0].slice(0, 150); if (!m || /rejected|denied|cancel|user closed/i.test(m) || e?.code === 4001) return; const k = area + m, now = Date.now(); if (now - (esErrSeen.get(k) || 0) < 60000) return; esErrSeen.set(k, now); eLog("err", area + ": " + m); } catch {} };
-addEventListener("error", (ev) => { try { const f = String(ev.filename || ""); if (f && !f.startsWith(location.origin)) return; if (/ResizeObserver|Script error/i.test(String(ev.message))) return; window.esErr("js", `${ev.message} @${f.split("/").pop()}:${ev.lineno}`); } catch {} });
-addEventListener("unhandledrejection", (ev) => { try { const r = ev.reason; const m = String(r?.message || r || ""); if (/Failed to fetch|NetworkError|Load failed|aborted/i.test(m)) return; window.esErr("js", m); } catch {} });
+addEventListener("error", (ev) => { try { const f = String(ev.filename || ""); if (f && !f.startsWith(location.origin)) return; if (/ResizeObserver|Script error/i.test(String(ev.message))) return; window.esErr("js", `${ev.message} @${f.split("/").pop()}:${ev.lineno}:${ev.colno}`); } catch {} });
+addEventListener("unhandledrejection", (ev) => { try { const r = ev.reason; const m = String(r?.message || r || ""); if (/Failed to fetch|NetworkError|Load failed|aborted/i.test(m)) return; const fr = String(r?.stack || "").split("\n").slice(1, 3).map((x) => x.trim().replace(/^at /, "").replace(/https?:\/\/[^/]+/, "").slice(-60)).join(" < "); window.esErr("js", m + (fr ? " | " + fr : "")); } catch {} });
 let qLogAt = 0; const qLog = (e) => { if (Date.now() - qLogAt > 30000) { qLogAt = Date.now(); eLog("quote", e?.message || e); } };
 async function aggTrade(t, s, amt) {
   if (SOLN) return jupTrade(t, s, amt);
@@ -2103,7 +2103,7 @@ function renderBanner() {
     if (b.sasa) { el.className = "pbanner elyk sasak in"; el.innerHTML = SASA_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     if (b.ely) { el.className = "pbanner elyk in"; el.innerHTML = ELY_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     el.className = "pbanner in";
-    el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="this.closest('.pbanner').hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
+    el.innerHTML = `<a href="${esc(b.url || "#")}" target="_blank" rel="noopener sponsored nofollow"><img src="${esc(b.image)}" alt="${esc(b.title || "Sponsored")}" onerror="var p=this.closest('.pbanner');if(p)p.hidden=true"></a><a class="ad" href="#promote" title="Put your coin or launchpad here">Ad<span class="adx"> · Advertise here</span></a>`;
   };
   if (el.dataset.k !== String(BANNERS.length)) { el.dataset.k = String(BANNERS.length); bannerI = 0; show(); }
   if (!bannerT) bannerT = setInterval(() => { const e2 = $("pbanner"); if (e2 && !e2.closest("[hidden]")) show(); }, 60000);
