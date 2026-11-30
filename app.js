@@ -146,6 +146,7 @@ const num0 = (v) => (v == null || v === "" || !isFinite(Number(v)) ? null : Numb
 let MK = [], mkNet = null, mkAt = 0, mkBusy = false, mkTry = 0, MKNAT = 0; /* the chain coin's dollar price, read from the market list: chains without our own price feed (Arbitrum, Monad) use it */
 try { const c = JSON.parse(localStorage.getItem("es-mk3:" + PFX) || "null"); if (c && Date.now() - c.at < 6 * 3600e3 && Array.isArray(c.l) && c.l.length >= 6) { MK = c.l; mkNet = c.net; mkAt = c.at; MKNAT = c.nat || 0; } } catch {}
 /* $ELYS (our own coin on Solana) is always in the Solana lists, even before GeckoTerminal indexes it: it trades through Jupiter like every Solana coin */
+window.__es = () => ({ PFX, n: tokens.length, has: byAddr.has("3wjjyngqt6aspq38cwer3w1agkfircjpbzvhekvrxbyj"), pin: PIN_FIRST.size });
 const ELYS_CA = "3wJJyngqt6ASpQ38cwER3w1AGkFiRcjpbzvhEKvRXByj";
 function addElys() { if (PFX !== "sol_" || byAddr.has(ELYS_CA.toLowerCase())) return; const t = { address: ELYS_CA, name: "ElyScreener", symbol: "ELYS", decimals: 6, image: "https://elyscreener.com/assets/icon-512.png", launchpad: "Polana", venue: "market", pool: "", mkt: true, weak: false, mkQ: false, qaddr: "", mkNet: "solana", liq: 0, pc: { m5: 0, h1: 0, h6: 0 }, supply: 1e9, vol_usd: 0, mcap_usd: null, price_hype: 0, change24: 0, holders: 0, created_at: new Date().toISOString() }; byAddr.set(ELYS_CA.toLowerCase(), t); tokens.push(t); }
 function mergeMarket() {
@@ -272,7 +273,7 @@ const volUsd = (t) => (t.mkt ? t.vol_usd || 0 : (t.vol24_hype || 0) * hypeUsd);
 const UNS = (t) => PFX !== "ely_" && !((t.holders || 0) > 0);
 const trendOk = (t) => { if (boostRank(t) > 0 || pinned(t)) return true; const mc = mcUsd(t) || 0, v = volUsd(t); return mc >= (PFX === "ely_" ? 10000 : 100000) && (EXT(t) || UNS(t) || (t.holders || 0) >= 100) && v <= 50 * mc; };
 /* Trending list: the real-interest rules first; on the other chains, when that leaves fewer than 10 coins, the busiest remaining coins fill it up so the first screen is never empty */
-const trendList = (arr, noMajor) => { let a = arr.filter((t) => !junk(t) && trendOk(t)).sort((x, y) => boostRank(y) - boostRank(x) || (noMajor ? 0 : isMajor(y) - isMajor(x)) || trendScore(y) - trendScore(x)); if (PFX !== "ely_" && a.length < 10) { const have = new Set(a.map((t) => t.address)); a = a.concat(arr.filter((t) => !have.has(t.address) && !junk(t) && volUsd(t) > 0 && (mcUsd(t) || 0) >= 100000 && volUsd(t) <= 50 * (mcUsd(t) || 1)).sort((x, y) => cvol(y) - cvol(x))).slice(0, Math.max(10, a.length)); } return a; };
+const trendList = (arr, noMajor) => { let a = arr.filter((t) => (pinned(t) || !junk(t)) && trendOk(t)).sort((x, y) => boostRank(y) - boostRank(x) || (noMajor ? 0 : isMajor(y) - isMajor(x)) || trendScore(y) - trendScore(x)); if (PFX !== "ely_" && a.length < 10) { const have = new Set(a.map((t) => t.address)); a = a.concat(arr.filter((t) => !have.has(t.address) && !junk(t) && volUsd(t) > 0 && (mcUsd(t) || 0) >= 100000 && volUsd(t) <= 50 * (mcUsd(t) || 1)).sort((x, y) => cvol(y) - cvol(x))).slice(0, Math.max(10, a.length)); } return a; };
 const trendScore = (t) => { const mc = mcUsd(t) || 0; return Math.min(volUsd(t), 20 * mc) * (EXT(t) || UNS(t) ? 1 : 0.5 + Math.min(t.holders || 0, 1000) / 2000); };
 const mcUsd = (t) => t.mcap_usd ?? (t.mcap_hype != null ? t.mcap_hype * hypeUsd : null);
 /* volume that counts toward launchpad and site totals: capped at 20x the coin's market cap, and ignored for coins under $1K. One bot-pumped coin can otherwise show billions and flatten every other pad. */
@@ -1778,6 +1779,7 @@ document.addEventListener("click", async (e) => {
 /* ---------- routing + refresh ---------- */
 if (C.launchOpen) { $("tab-launch").hidden = false; $("nav-launch").hidden = false; $("tabbar").classList.add("l7"); }
 function route() {
+  addElys();
   const h = location.hash.slice(1); const [k, v] = h.split("="); const VIEWS = ["home", "pad", "coin", "coins", "new", "whales", "smart", "devs", "fresh", "launchpads", "bots", "wallet", "holders", "wallets", "chat", "promote", "bridge", "launch", "auto"]; let view = VIEWS.includes(k) ? k : "home"; if (PFX !== "ely_" && ["auto", "smart", "devs"].includes(view)) view = "home";
   if (k === "smart" || k === "devs" || k === "whales") { wTab = k === "smart" ? (v === "board" ? "board" : "buys") : k; view = "wallets"; $("wtabs").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.w === wTab)); }
   if (k === "new") view = "fresh";
