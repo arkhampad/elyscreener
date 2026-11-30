@@ -2094,16 +2094,18 @@ async function loadPromos() {
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
 let bannerI = 0, bannerT = 0; const IMG_OK = new Set(), IMG_TRY = new Set();
 /* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
+const ELYS_BANNER = `<a class="elyb" href="https://x.com/elyscreener/status/2127455950017826940" target="_blank" rel="noopener"><img class="am" src="/assets/mark.svg" alt="" width="52" height="52"><span class="at"><b>$ELYS is live on Solana</b><span class="as">Official CA: 3wJJyngqt6ASpQ38cwER3w1AGkFiRcjpbzvhEKvRXByj</span></span><span class="adv">Official thread</span></a>`;
 const ELY_BANNER = `<a class="elyb" href="#promote"><img class="am" src="/assets/mark.svg" alt="" width="52" height="52"><span class="at"><b>Promote your project here</b><span class="as">Verified profile, boost and banner</span></span><span class="adv">Advertise</span></a>`;
 /* Sasa (sasapad.fun) has a permanent place in the slot: it is always in the rotation, next to paid banners */
 const SASA_BANNER = `<a class="elyb sasab" href="https://sasapad.fun" target="_blank" rel="noopener sponsored"><span class="sl"><svg class="sic" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#18110B"/><circle cx="50" cy="19" r="7" fill="#FBB024"/><path d="M20 58 50 36 80 58" fill="none" stroke="#FBB024" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 80 50 58 80 80" fill="none" stroke="#FF6A1F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sw"><i>sa</i><i class="o">sa</i></span></span><span class="at"><b>Trade any coin. <em>Launch your own.</em></b><span class="as">Spot · Futures · Predictions · WHALES · one USDC balance</span><span class="sch"><u>Solana</u><u>Base</u><u>BNB</u><u>Robinhood</u><u>Arc</u><u>Ethereum</u></span></span><span class="adv">Open sasa</span></a>`;
 function renderBanner() {
   const el = $("pbanner"); if (!el) return;
-  const list = () => { const paid = BANNERS.filter((b) => !/arkhampad\.com|elyai/i.test((b.url || "") + " " + (b.title || ""))); return [{ sasa: true }, ...paid, { sasa: true }, { ely: true }]; };
+  const list = () => { const paid = BANNERS.filter((b) => !/arkhampad\.com|elyai/i.test((b.url || "") + " " + (b.title || ""))); return [{ elys: true }, { sasa: true }, ...paid, { elys: true }, { sasa: true }, { ely: true }]; };
   /* a paid banner is only shown once its picture is loaded; until then our own banner fills the slot, so the slot is never an empty grey box (slow phones) */
   for (const b of BANNERS) if (b.image && !IMG_OK.has(b.image) && !IMG_TRY.has(b.image)) { IMG_TRY.add(b.image); const im = new Image(); im.onload = () => { IMG_OK.add(b.image); const e2 = $("pbanner"); if (e2) { e2.dataset.k = ""; renderBanner(); } }; im.src = b.image; }
   const show = () => {
-    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ely || c.sasa || IMG_OK.has(c.image)) b = c; } b = b || { sasa: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    const L = list(); let b = null; for (let n = 0; n < L.length && !b; n++) { const c = L[bannerI++ % L.length]; if (c.ely || c.elys || c.sasa || IMG_OK.has(c.image)) b = c; } b = b || { sasa: true }; el.hidden = false; el.classList.remove("in"); void el.offsetWidth;
+    if (b.elys) { el.className = "pbanner elyk in"; el.innerHTML = ELYS_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     if (b.sasa) { el.className = "pbanner elyk sasak in"; el.innerHTML = SASA_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     if (b.ely) { el.className = "pbanner elyk in"; el.innerHTML = ELY_BANNER + `<a class="ad" href="#promote" title="Put your coin or launchpad here">Ad</a>`; return; }
     el.className = "pbanner in";
