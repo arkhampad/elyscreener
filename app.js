@@ -403,8 +403,8 @@ $("hmore").addEventListener("click", () => { hShown += 40; homeList(); });
 let curPad = null, sortBy = "vol", shown = 25;
 /* pinned: these coins stay first in every list until the date below, ahead of paid boosts */
 const ARK_ADDR = "0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e"; // $ARKHAM: no pin, no tick, no boost (it ranks like any other coin)
-const PIN_FIRST = new Set();
-const PIN_UNTIL = Date.parse("2026-11-13T23:59:59Z");
+const PIN_FIRST = new Set(["3wjjyngqt6aspq38cwer3w1agkfircjpbzvhekvrxbyj"]);
+const PIN_UNTIL = Date.parse("2027-12-31T23:59:59Z");
 const pinned = (t) => Date.now() < PIN_UNTIL && PIN_FIRST.has((t.address || "").toLowerCase());
 /* sponsored launchpad: shown first in the pad lists with a verified tick and an Ad label */
 const SPONSOR_PAD = "-none-"; /* ArkhamPad is no longer a sponsored pad (no tick, no Ad label, no first place) */
@@ -2051,7 +2051,7 @@ $("ask-btn").addEventListener("click", aiOpen);
 const PROFILE = new Map(), BOOST = new Map(); let BANNERS = [], PLANS = [];
 /* promotions survive a database hiccup: the last good copy is kept in this browser, and our own pinned coin always has its profile */
 const PROMO_CK = "es_promos_v2";
-const HOUSE_PROFILE = new Map([["0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e", { logo: "https://arkhampad.com/icon-512.png", website: "https://arkhampad.com", x: "https://x.com/arkhampad", about: "Arkham is Elysium's launchpad. Launch a coin in one transaction, trade it live, and see what the dev is doing before you buy." }], ["0x0ef67ef106ae33bf670671197512014fe229bf97", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
+const HOUSE_PROFILE = new Map([["3wjjyngqt6aspq38cwer3w1agkfircjpbzvhekvrxbyj", { logo: "https://elyscreener.com/assets/icon-512.png", website: "https://elyscreener.com", x: "https://x.com/elyscreener", about: "The ElyScreener coin on Solana. Official contract address is posted only on @elyscreener." }], ["0x17f46686ffc4b6e01d1ec530d07f3705b76bcf1e", { logo: "https://arkhampad.com/icon-512.png", website: "https://arkhampad.com", x: "https://x.com/arkhampad", about: "Arkham is Elysium's launchpad. Launch a coin in one transaction, trade it live, and see what the dev is doing before you buy." }], ["0x0ef67ef106ae33bf670671197512014fe229bf97", { logo: "https://elyai-4fe.pages.dev/assets/logo-160.png", website: "https://elyai-4fe.pages.dev", x: "https://x.com/Elyai_ely", about: "The AI that reads every coin on Elysium live and answers in plain words. Free for everyone." }]]);
 const mergeHouse = () => { for (const [a, d] of HOUSE_PROFILE) { if (!PROFILE.has(a)) PROFILE.set(a, d); if (!BOOST.has(a)) BOOST.set(a, null); } };
 try { const c = JSON.parse(localStorage.getItem(PROMO_CK) || "null"); if (c && Date.now() - c.at < 3 * 86400e3) { for (const [a, d] of c.profile || []) PROFILE.set(a, d); for (const [a, e] of c.boost || []) if (!e || Date.parse(e) > Date.now()) BOOST.set(a, e); BANNERS = (c.banners || []).filter((b) => !b.ends || Date.parse(b.ends) > Date.now()); } } catch {}
 mergeHouse();
@@ -2094,7 +2094,7 @@ async function loadPromos() {
 function applyPromos() { for (const [a, d] of PROFILE) { const t = byAddr.get(a); if (t && d.logo) t.image = d.logo; } }
 let bannerI = 0, bannerT = 0; const IMG_OK = new Set(), IMG_TRY = new Set();
 /* the launchpad's own banner is drawn in code (not an image) so it stays sharp and can animate; it shares the slot with the other banners, one change a minute */
-const ELYS_BANNER = `<a class="elyb" href="https://x.com/elyscreener/status/2127455950017826940" target="_blank" rel="noopener"><img class="am" src="/assets/mark.svg" alt="" width="52" height="52"><span class="at"><b>$ELYS is live on Solana</b><span class="as">Official CA: 3wJJyngqt6ASpQ38cwER3w1AGkFiRcjpbzvhEKvRXByj</span></span><span class="adv">Official thread</span></a>`;
+const ELYS_BANNER = `<a class="elyb" href="/?chain=solana#coin=3wJJyngqt6ASpQ38cwER3w1AGkFiRcjpbzvhEKvRXByj"><img class="am" src="/assets/mark.svg" alt="" width="52" height="52"><span class="at"><b>$ELYS is live on Solana</b><span class="as">Buy and sell right here on ElyScreener</span></span><span class="adv">Buy $ELYS</span></a>`;
 const ELY_BANNER = `<a class="elyb" href="#promote"><img class="am" src="/assets/mark.svg" alt="" width="52" height="52"><span class="at"><b>Promote your project here</b><span class="as">Verified profile, boost and banner</span></span><span class="adv">Advertise</span></a>`;
 /* Sasa (sasapad.fun) has a permanent place in the slot: it is always in the rotation, next to paid banners */
 const SASA_BANNER = `<a class="elyb sasab" href="https://sasapad.fun" target="_blank" rel="noopener sponsored"><span class="sl"><svg class="sic" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#18110B"/><circle cx="50" cy="19" r="7" fill="#FBB024"/><path d="M20 58 50 36 80 58" fill="none" stroke="#FBB024" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 80 50 58 80 80" fill="none" stroke="#FF6A1F" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sw"><i>sa</i><i class="o">sa</i></span></span><span class="at"><b>Trade any coin. <em>Launch your own.</em></b><span class="as">Spot · Futures · Predictions · WHALES · one USDC balance</span><span class="sch"><u>Solana</u><u>Base</u><u>BNB</u><u>Robinhood</u><u>Arc</u><u>Ethereum</u></span></span><span class="adv">Open sasa</span></a>`;
